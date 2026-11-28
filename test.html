@@ -584,6 +584,8 @@ dialog.login .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
 #pstopList .ps-row .unit-in{display:flex;align-items:center;gap:6px}
 #pstopList .ps-x{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font-size:18px;cursor:pointer}
 #pstopAdd{margin-bottom:4px}
+.lmr-tg{margin-top:8px;font-size:14px}
+.lap-late{color:var(--head);font-weight:700}.lap-tight{color:var(--head)}
 .lap-err{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--head) 12%,transparent);color:var(--head);font-size:13px;font-weight:600;line-height:1.35}
 .week-scroll{overflow-x:auto}
 .week-table{width:100%;border-collapse:collapse;min-width:520px}
@@ -2234,10 +2236,11 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     </div>
     <div class="lap-box" id="lapField">
       <div class="row2">
-        <div class="field"><label class="label" for="laps">Tours de la boucle</label><input type="number" id="laps" min="1" max="50" step="1" inputmode="numeric"></div>
+        <div class="field"><label class="label" for="laps">Tours de la boucle</label><input type="number" id="laps" min="1" max="50" step="1" inputmode="numeric"><label class="arrows-toggle lmr-tg"><input type="checkbox" id="lmrOn"> Mode LMR / Backyard</label></div>
         <div class="field" id="lapPauseField"><label class="label" for="lapPause">Pause (min)</label><input type="number" id="lapPause" min="0" max="240" step="1" inputmode="numeric" title="Pause entre deux tours, en minutes"></div>
       </div>
       <p class="hint">Boucle à faire plusieurs fois (circuit, tours d'un parc…) : la météo de chaque tour s'affiche sous la carte. Pause : entre deux tours.</p>
+      <p class="hint" id="lmrHint" hidden>Last Man Riding / Backyard : un départ toutes les heures pile. Le repos, c'est le temps qui reste avant le départ suivant ; un tour trop long et c'est l'élimination.</p>
       <p class="lap-err" id="lapErr" role="alert" hidden></p>
     </div>
     <div class="taf-box no-guest" id="tafField" hidden>
@@ -2843,7 +2846,7 @@ function applyLaps(opt) {
   const gap = hav(B.pts[0], B.pts[B.n - 1]), loop = gap <= LAP_GAP, n = want > 1 && loop ? want : 1;
   const err = $('#lapErr'); err.hidden = !(want > 1 && !loop);
   if (!err.hidden) err.textContent = T("Ce GPX n'est pas une boucle : l'arrivée est à {0} km du départ. Le mode tours ne fonctionne qu'avec une boucle (arrivée à moins de {1} m du départ).", [gap < 10 ? fD(gap) : fD(gap, 0), fE(LAP_GAP * 1000)]);
-  $('#lapPauseField').hidden = want < 2;
+  $('#lapPauseField').hidden = want < 2 || $('#lmrOn').checked; $('#lmrHint').hidden = !$('#lmrOn').checked;
   if (n === S.lapN) return;
   S.lapN = n; S.tl = null;
   if (n === 1) { S.P = B; S.samples = S.baseSamples; S.sMap = null; S.laps = null; }
@@ -3566,6 +3569,7 @@ function readOpt() {
     // page Sortie : nombre de tours de la boucle et pause entre deux tours (minutes)
     pstops: pstopClean(),
     laps: clamp(Math.round(+$('#laps').value || 1), 1, 50), lapPause: clamp(Math.round(+$('#lapPause').value || 0), 0, 240),
+    lmr: $('#lmrOn').checked, // Last Man Riding / Backyard (28/11/2026, test) : départ de chaque tour à l'heure pile
     // page Vélotaf : heure de départ du retour et trace du retour ('' = l'aller à l'envers)
     tafBack: $('#tafBack').value || '17:30', tafRet: TAF.ret,
     // heures différentes selon le jour de la semaine (1 = lundi … 5 = vendredi) : { go, back }
@@ -3655,9 +3659,10 @@ function simulate(t0, opt, useWx) {
     // mode tours : fin d'un tour, pause avant le suivant (arrêt « lap » = numéro du tour qui commence)
     // page Vélotaf : journée au travail jusqu'à l'heure du retour (pas d'attente si on arrive après)
     if (S.laps && i < N - 1 && P.pts[i + 1].lap > P.pts[i].lap) {
-      let to = t + Math.max(0, opt.lapPause || 0) * 60e3, late = false;
+      let to = t + Math.max(0, opt.lapPause || 0) * 60e3, late = false, due = null;
       if (S.laps.taf) { const r = tafBackMs(t0, opt); late = r < t; to = Math.max(t, r); }
-      stops.push({ km: P.d[i], from: t, to, lap: P.pts[i + 1].lap + 1, work: !!S.laps.taf, late }); t = to;
+      else if (opt.lmr) { due = t0 + P.pts[i + 1].lap * 3600e3; late = t > due; to = Math.max(t, due); } // LMR : départ suivant à l'heure pile
+      stops.push({ km: P.d[i], from: t, to, lap: P.pts[i + 1].lap + 1, work: !!S.laps.taf, late, due }); t = to;
     }
     // fin d'étape : nuit jusqu'au départ du jour suivant (sans repos si l'étape finit après ce départ)
     // (au km de coupe, ou à l'heure de fin choisie pour ce jour)
@@ -6264,7 +6269,7 @@ async function kindSet(id, kind) { // changer le dossier d'un parcours : liste, 
 // Chaque page (Sortie / Ultra) garde ses propres réglages. La page Ultra garde aussi la date de départ (date de la course).
 const optKey = () => (S.mode === 'ultra' ? 'pmr-opt-ultra' : S.mode === 'taf' ? 'pmr-opt-taf' : 'pmr-opt');
 const MODE_DEF = {
-  ride: { time: '08:00', speed: 25, vam: 0, pause: 0, pauseMode: 'pct', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, laps: 1, lapPause: 10 },
+  ride: { time: '08:00', speed: 25, vam: 0, pause: 0, pauseMode: 'pct', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, laps: 1, lapPause: 10, lmr: false },
   taf: { time: '07:45', speed: 20, vam: 0, pause: 0, pauseMode: 'pct', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, tafBack: '17:30', tafRet: '' },
   ultra: { time: '07:00', speed: 22, vam: 0, pause: 0, pauseMode: 'min', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, planDays: 3, planSplit: 'km', planCustom: false, planTimes: [], planEnds: [] }
 };
@@ -6301,6 +6306,7 @@ function initInputs() {
   $('#windOn').checked = !!def.windOn;
   pstopSet(def.pstops);
   $('#laps').value = clamp(Math.round(+def.laps || 1), 1, 50);
+  $('#lmrOn').checked = !!def.lmr;
   $('#lapPause').value = isFinite(+def.lapPause) && def.lapPause !== '' && def.lapPause != null ? clamp(Math.round(+def.lapPause), 0, 240) : 10;
   $('#poiRadius').value = String([200, 500, 1000, 2000].includes(+def.poiRadius) ? def.poiRadius : 500);
   $('#planDays').value = clamp(Math.round(+(GUEST && !(saved && saved.planDays) ? 8 : def.planDays) || 3), 1, 30); setSeg('#planSplitSeg', def.planSplit === 'terrain' ? 'terrain' : 'km');
@@ -7965,7 +7971,8 @@ function lapSummaries(tl = S.tl) {
   for (let k = 0; k < S.laps.n; k++) {
     const s0 = stops[k - 1], s1 = stops[k];
     const a = { km: s0 ? s0.km : 0, t: s0 ? s0.to : tl.start }, b = { km: s1 ? s1.km : P.total, t: s1 ? s1.from : tl.end };
-    const d = { a, b, pause: s1 ? (s1.to - s1.from) / 3600e3 : null, late: !!(s1 && s1.late), dist: b.km - a.km, dplus: up[idxAtKm(b.km)] - up[idxAtKm(a.km)], h: (b.t - a.t) / 3600e3 };
+    const due = s1 ? s1.due : (tl.stops.some(s => s.due != null) ? tl.start + S.laps.n * 3600e3 : null);
+    const d = { a, b, pause: s1 ? (s1.to - s1.from) / 3600e3 : null, late: !!(s1 && s1.late), due, over: due != null ? (b.t - due) / 60e3 : null, dist: b.km - a.km, dplus: up[idxAtKm(b.km)] - up[idxAtKm(a.km)], h: (b.t - a.t) / 3600e3 };
     let tmin = Infinity, tmax = -Infinity, rain = 0, head = 0, tot = 0, hsum = 0, prob = 0, dark = 0, mid = null, tAmin = Infinity, tAmax = -Infinity, sun = 0, gust = 0, wu = 0, wv = 0;
     if (S.wx) for (let t = a.t; t < b.t; t += 300e3) {
       const dt = Math.min(300e3, b.t - t), tm = t + dt / 2, km = kmAtT(tm), i = idxAtKm(km), w = wxAt(sIdx(km), tm); if (!w) continue;
@@ -7981,13 +7988,21 @@ function lapSummaries(tl = S.tl) {
   }
   return out;
 }
+// LMR : repos avant le départ suivant, ou retard (tour hors délai)
+function lmrCell(d, k, out) {
+  if (d.over == null) return '';
+  if (out >= 0 && k > out) return '<span class="hint">—</span>'; // après l'élimination
+  if (d.over > 0) return T("<span class=\"lap-late\" title=\"Tour fini après le départ suivant\">⚠ +{0} min</span>", [Math.ceil(d.over)]);
+  const m = -d.over; return '<span class="' + (m < 5 ? 'lap-tight' : '') + '">' + durShort(m / 60) + '</span>';
+}
 function renderLaps() {
   const on = (S.mode === 'ride' || S.mode === 'taf') && !!S.laps && !!S.tl;
   $('#lapCard').hidden = !on; if (!on) { LAPS.days = []; return; }
   const laps = lapSummaries(), t0 = S.tl.start, opt = readOpt(), taf = !!S.laps.taf;
   $('#lapCard h2').textContent = taf ? T("Aller et retour") : T("Météo tour par tour");
   $('#lapCard thead th:first-child').textContent = taf ? T("Trajet") : T("Tour");
-  $('#lapCard thead th:last-child').textContent = taf ? T("Au travail") : 'Pause';
+  const lmr = !taf && opt.lmr, out = lmr ? laps.findIndex(d => d.over > 0) : -1;
+  $('#lapCard thead th:last-child').textContent = taf ? T("Au travail") : lmr ? T("Repos") : 'Pause';
   if (taf) {
     // Vélotaf : deux colonnes (carte + graphe par trajet) au lieu du tableau
     $('#lapCard').hidden = true; LAPS.days = laps; renderDuo(laps, opt); return;
@@ -7998,14 +8013,19 @@ function renderLaps() {
     $('#lapCardHint').textContent = T("Retour à {0}, {1}.", [tafOpt(opt, opt.date).tafBack, TAF.ret ? T("par un autre parcours") : T("même trace dans l'autre sens")]);
     return;
   }
-  $('#lapRows').innerHTML = laps.map((d, k) => T("<tr><td><b>Tour {0}</b></td><td>{1}</td><td>{2}</td>\n      <td class=\"num\">{3} km<br><span class=\"hint\">km {4} → {5}</span></td><td class=\"num\">{6} m</td><td class=\"num\">{7}</td>\n      <td>{8}</td>\n      <td class=\"num\">{9}</td></tr>\n      <tr class=\"plan-wx\"><td colspan=\"8\"><canvas data-wx=\"{10}\" aria-label=\"Météo du tour {11}\"></canvas></td></tr>", [k + 1, whenTxt(d.a.t, t0), whenTxt(d.b.t, t0), fD(d.dist), fD(d.a.km, 0), fD(d.b.km, 0), fE(d.dplus), durShort(d.h), d.wx ? T("{0} à {1}° ressentis<br><span class=\"hint\">{2} · vent de face {3} %</span>", [fT(d.wx.tmin), fT(d.wx.tmax), d.wx.rain >= 0.1 ? T('pluie {0} mm', [fR(d.wx.rain)]) : T("au sec"), Math.round(d.wx.head * 100)]) : T("<span class=\"hint\">hors prévisions</span>"), d.pause == null ? T("<span class=\"hint\">arrivée</span>") : durShort(d.pause), k, k + 1])).join('');
+  $('#lapRows').innerHTML = laps.map((d, k) => T("<tr><td><b>Tour {0}</b></td><td>{1}</td><td>{2}</td>\n      <td class=\"num\">{3} km<br><span class=\"hint\">km {4} → {5}</span></td><td class=\"num\">{6} m</td><td class=\"num\">{7}</td>\n      <td>{8}</td>\n      <td class=\"num\">{9}</td></tr>\n      <tr class=\"plan-wx\"><td colspan=\"8\"><canvas data-wx=\"{10}\" aria-label=\"Météo du tour {11}\"></canvas></td></tr>", [k + 1, whenTxt(d.a.t, t0), whenTxt(d.b.t, t0), fD(d.dist), fD(d.a.km, 0), fD(d.b.km, 0), fE(d.dplus), durShort(d.h), d.wx ? T("{0} à {1}° ressentis<br><span class=\"hint\">{2} · vent de face {3} %</span>", [fT(d.wx.tmin), fT(d.wx.tmax), d.wx.rain >= 0.1 ? T('pluie {0} mm', [fR(d.wx.rain)]) : T("au sec"), Math.round(d.wx.head * 100)]) : T("<span class=\"hint\">hors prévisions</span>"), lmr ? lmrCell(d, k, out) : d.pause == null ? T("<span class=\"hint\">arrivée</span>") : durShort(d.pause), k, k + 1])).join('');
   LAPS.days = laps; drawPlanWx();
   const sum = f => laps.reduce((s, d) => s + f(d), 0);
   $('#lapFoot').innerHTML = `<tr><td>Total</td><td>${hm.format(new Date(t0))}</td><td>${whenTxt(S.tl.end, t0)}</td><td class="num">${fD(sum(d => d.dist))} ${UL.km}</td><td class="num">${fE(sum(d => d.dplus))} ${UL.m}</td><td class="num">${durShort(sum(d => d.h))}</td><td></td><td class="num">${durShort(sum(d => d.pause || 0))}</td></tr>`;
-  $('#lapCardHint').textContent = T("{0} tours de {1} km{2}.", [S.laps.n, fD(S.lapBase.total), opt.lapPause ? T(", {0} min de pause entre deux tours", [opt.lapPause]) : T(", enchaînés sans pause")]);
+  $('#lapCardHint').textContent = lmr
+    ? (out < 0 ? T("Mode LMR : {0} tours de {1} km, un départ toutes les heures. Tous les tours tiennent dans l'heure.", [S.laps.n, fD(S.lapBase.total)])
+      : out === 0 ? T("Mode LMR : un tour de {0} km prend plus d'une heure à ta vitesse, même le premier. Boucle trop longue ou vitesse trop basse pour ce format.", [fD(S.lapBase.total)])
+      : T("Mode LMR : {0} tours de {1} km, un départ toutes les heures. Le tour {2} dépasse l'heure : tu tiens {3} tours.", [S.laps.n, fD(S.lapBase.total), out + 1, out]))
+    : T("{0} tours de {1} km{2}.", [S.laps.n, fD(S.lapBase.total), opt.lapPause ? T(", {0} min de pause entre deux tours", [opt.lapPause]) : T(", enchaînés sans pause")]);
 }
 $('#laps').addEventListener('input', () => { if (+$('#laps').value >= 1) schedule(); });
 $('#lapPause').addEventListener('input', () => { if ($('#lapPause').value !== '') schedule(); });
+$('#lmrOn').addEventListener('change', () => { if ($('#lmrOn').checked && +$('#laps').value < 2) $('#laps').value = 24; S.lapN = null; schedule(); });
 
 // réglages de la planification : relancent le calcul ; date et heure du jour 1 synchronisées avec celles de gauche
 $('#planDays').addEventListener('input', () => { if (+$('#planDays').value >= 1) schedule(); });
