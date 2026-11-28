@@ -1052,6 +1052,7 @@ window.PMR_I18N = {
     "à activer sur cet appareil": "to turn on for this device",
     "Alerte activée : choisis le parcours, l'heure et les jours dans « Régler les alertes ».": "Alert on: choose the route, time and days in “Set up alerts”.",
     "Alerte coupée. Tes réglages sont gardés.": "Alert off. Your settings are kept.",
+    "Notifications activées sur cet appareil. Choisis ce que tu veux recevoir ci-dessous.": "Notifications on for this device. Choose what you want to get below.",
     "Plutôt ensoleillé": "Mostly sunny",
     "Éclaircies": "Sunny spells",
     "Épicerie": "Grocery",

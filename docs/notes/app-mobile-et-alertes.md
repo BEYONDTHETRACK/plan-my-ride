@@ -52,3 +52,5 @@ Notes détaillées de Sillage, sorties de CLAUDE.md le 23/11/2026 (texte d'origi
 - Table `notif_prefs` (`supabase/sql/2026-11-27_notif_prefs.sql`, RLS ses lignes ; pas de ligne = tout activé), écrite par `ntfSave` (upsert) ; `pmr-taf-al` suit « au moins un créneau Commute » (`tafSync` → `commute_alerts.enabled`).
 - Serveur : `commute-alerts` v6 saute le créneau coupé (`taf_<slot>`), `ride-plans` v2 saute si `ride` = false, `push-alerts` v15 : un envoi « Tout le monde » de la supervision ne va pas aux comptes `news` = false (un envoi à un seul compte part toujours).
 - L'ancien bouton « Couper les alertes » (`#alOff`, qui désinscrivait l'appareil) est masqué : l'interrupteur « Un parcours à surveiller » ne coupe que l'alerte.
+
+- 28/11/2026 : « Activer sur cet appareil » n'allume plus l'alerte d'un parcours (`alSave({ enabled: true })` retiré des deux chemins, natif et web) : un testeur recevait chaque soir à 20 h 02 la météo de son parcours « pour demain » sans l'avoir demandée. L'alerte ne s'allume que par l'interrupteur « Un parcours à surveiller ». App : iOS 18, Android 13.

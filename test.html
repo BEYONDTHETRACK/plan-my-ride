@@ -9922,7 +9922,7 @@ $('#alOn').addEventListener('click', async () => {
       await alFn('device_register', { token, platform: window.SILLAGE_NATIVE });
       AL.tok = token;
       if (FREE) { alNtf(true); alMsg(T("Notifications activées : tu recevras les nouvelles de Sillage sur cet appareil.")); return; }
-      if (await alSave({ enabled: true })) alMsg(T("C'est prêt : tu recevras la météo de « {0} » {1}. « Envoyer l'alerte maintenant » pour voir à quoi elle ressemble.", [AL.row.route_name || T("ton parcours"), AL.row.notify === 'morn' ? T("le matin à 7 h") : T("la veille à 20 h")]));
+      alMsg(T("Notifications activées sur cet appareil. Choisis ce que tu veux recevoir ci-dessous.")); // 28/11/2026 : activer l'appareil n'allume plus l'alerte d'un parcours (retour d'un testeur : météo reçue chaque soir à 20 h sans l'avoir demandée)
       return;
     }
     AL.perm = await Notification.requestPermission();
@@ -9934,7 +9934,7 @@ $('#alOn').addEventListener('click', async () => {
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: alKeyBytes(key) });
     await alFn('subscribe', { sub: sub.toJSON(), ua: navigator.userAgent.slice(0, 200) });
     AL.sub = sub;
-    if (await alSave({ enabled: true })) alMsg(T("C'est prêt : tu recevras la météo de « {0} » {1}. « Envoyer l'alerte maintenant » pour voir à quoi elle ressemble.", [AL.row.route_name || T("ton parcours"), AL.row.notify === 'morn' ? T("le matin à 7 h") : T("la veille à 20 h")]));
+    alMsg(T("Notifications activées sur cet appareil. Choisis ce que tu veux recevoir ci-dessous.")); // 28/11/2026 : activer l'appareil n'allume plus l'alerte d'un parcours (retour d'un testeur : météo reçue chaque soir à 20 h sans l'avoir demandée)
   } catch (e) { alMsg(T("Activation impossible : {0}", [String(e.message || e)])); }
   finally { b.disabled = false; alRender(); }
 });
