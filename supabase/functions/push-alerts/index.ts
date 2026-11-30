@@ -14,8 +14,8 @@ import { localParts, zoned, addDays, isoWd, route, weather, ride, verdict, score
 // Administrateurs (app_users.is_admin) seulement, depuis la supervision :
 //   { action: 'admin_reach' }                          → { ok, ios, android, web, users }   appareils joignables
 //   { action: 'admin_send', title, body, url?, to: 'all' | e-mail, platforms: ['ios','android','web'] } → { ok, devices, sent }
-// POST { action: 'cron' } avec l'en-tête x-cron-token (table push_keys) : appelé chaque heure par pg_cron ;
-// envoie l'alerte de chaque compte à son heure (la veille à 20 h, ou le jour même à 7 h au plus tard : voir alertSlot).
+// POST { action: 'cron' } avec l'en-tête x-cron-token (table push_keys) : appelé toutes les 15 min par pg_cron ;
+// envoie l'alerte de chaque compte à son créneau (la veille à 20 h, ou le jour même 45 min avant le départ : voir alertSlot).
 // Clés VAPID créées au premier appel et gardées dans push_keys (clé de service seulement, jamais dans le dépôt).
 
 const CORS = {
@@ -26,13 +26,15 @@ const CORS = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const SITE = 'https://app.sillage-ride.eu/';
 const SUBJECT = SITE; // contact VAPID (adresse du site plutôt qu'un e-mail)
-// Heure d'envoi (heure locale) : la veille à 20 h ; le matin à 7 h, ou plus tôt quand le départ est avant 7 h 30, pour arriver
-// au moins 30 min avant le départ (30/11/2026 : alerte reçue à 7 h pour un départ à 6 h). Départ avant 0 h 30 : la veille à 20 h.
+// Créneau d'envoi, en minutes depuis minuit (heure locale) : la veille à 20 h, ou le jour même 45 min avant l'heure de départ réglée
+// (30/11/2026, demande d'Antoine : alerte reçue à 7 h pour un départ à 6 h). Le cron passe toutes les 15 min : l'alerte part au
+// premier passage dans la fenêtre `win`. Départ avant 0 h 45 : la veille à 20 h.
 function alertSlot(a: { notify: string; dep_time: string }) {
-  if (a.notify !== 'morn') return { h: 20, eve: true };
+  const eve = { min: 20 * 60, win: 60, eve: true };
+  if (a.notify !== 'morn') return eve;
   const [hh, mm] = String(a.dep_time || '09:00').split(':').map(Number);
-  const h = Math.min(7, Math.floor(((hh || 0) * 60 + (mm || 0) - 30) / 60));
-  return h < 0 ? { h: 20, eve: true } : { h, eve: false };
+  const min = (hh || 0) * 60 + (mm || 0) - 45;
+  return min < 0 ? eve : { min, win: 30, eve: false };
 }
 
 type Admin = ReturnType<typeof createClient>;
@@ -146,8 +148,8 @@ Deno.serve(async (req: Request) => {
     for (const a of (alerts ?? []) as Alert[]) {
       try {
         const tz = a.tz || 'Europe/Paris', L = localParts(now, tz);
-        const slot = alertSlot(a);
-        if (L.hour !== slot.h || a.last_sent === L.date) continue;
+        const slot = alertSlot(a), nowM = L.hour * 60 + L.minute;
+        if (nowM < slot.min || nowM >= slot.min + slot.win || a.last_sent === L.date) continue;
         const day = slot.eve ? addDays(L.date, 1) : L.date;
         await db.from('push_alerts').update({ last_sent: L.date }).eq('user_id', a.user_id);
         if (Array.isArray(a.days) && a.days.length && !a.days.includes(isoWd(day))) { out.push({ u: a.user_id, skip: 'day' }); continue; }
