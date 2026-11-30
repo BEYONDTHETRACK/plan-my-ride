@@ -9083,7 +9083,7 @@ function ntfRender() {
   if ($('#ntfTaf')) $('#ntfTaf').textContent = FREE ? T("Pendant l'essai Commute de 5 jours, la météo de ton trajet arrive quand même.")
     : tafName ? T("Ton trajet : {0}", [tafName]) : T("Choisis ton trajet dans Moi → Mon trajet Commute.");
   if ($('#ntfAlSub')) $('#ntfAlSub').textContent = FREE ? T("La veille ou le matin même, les jours choisis.")
-    : r.route_name ? T("{0} · départ {1} · {2}", [r.route_name, r.dep_time || '09:00', r.notify === 'morn' ? T("le matin à 7 h") : T("la veille à 20 h")]) : T("Choisis un parcours dans « Régler les alertes ».");
+    : r.route_name ? T("{0} · départ {1} · {2}", [r.route_name, r.dep_time || '09:00', r.notify === 'morn' && alMornH(r.dep_time) >= 0 ? T("le matin à {0} h", [alMornH(r.dep_time)]) : T("la veille à 20 h")]) : T("Choisis un parcours dans « Régler les alertes ».");
   if ($('#meNtfSub')) $('#meNtfSub').textContent = (FREE ? (NTF.p.news ? T("Nouvelles de Sillage") : T("Aucune")) : T("{0} sur 6 actives", [NTF_N()]))
     + ' · ' + (dev ? T("ce téléphone ✓") : T("à activer sur cet appareil"));
 }
@@ -9246,6 +9246,7 @@ function alRender() {
   if (r.route_id && !rem.some(x => x.id === r.route_id) && (!cur || kindOf(cur) === AL.kind)) $('#alRoute').insertAdjacentHTML('afterbegin', `<option value="${escH(r.route_id)}" selected>${escH(r.route_name || T("Parcours"))}</option>`);
   else if (rem.length && !rem.some(x => x.id === r.route_id)) $('#alRoute').insertAdjacentHTML('afterbegin', `<option value="" selected>${escH(T("Choisis un parcours…"))}</option>`);
   $('#alTime').value = r.dep_time || '09:00'; $('#alWhen').value = r.notify || 'eve';
+  { const mh = alMornH($('#alTime').value), o = $('#alWhen').querySelector('option[value="morn"]'); if (o) o.textContent = mh >= 0 ? T("Le matin, {0} h", [mh]) : T("La veille, 20 h"); }
   const days = new Set(r.days || []);
   $('#alDays').innerHTML = AL_DAYS.map((l, i) => `<button type="button" data-d="${i + 1}" aria-pressed="${days.has(i + 1)}" title="${AL_DAYN[i]} : ${days.has(i + 1) ? T("alerte activée") : T("pas d'alerte")}">${l}</button>`).join('');
   $('#alBox').classList.toggle('off', !on);
@@ -9253,7 +9254,7 @@ function alRender() {
   // prochaine alerte (page Moi v2.0) : la veille à 20 h ou le jour même à 7 h d'un jour de sortie coché
   let nx = null; if (on && days.size) { const now = new Date();
     for (let k = 0; k < 9 && !nx; k++) { const d = new Date(now); d.setDate(d.getDate() + k); const iso = (d.getDay() + 6) % 7 + 1;
-      if (!days.has(iso)) continue; const at = new Date(d); if (r.notify === 'morn') at.setHours(7, 0, 0, 0); else { at.setDate(at.getDate() - 1); at.setHours(20, 0, 0, 0); }
+      if (!days.has(iso)) continue; const at = new Date(d); const mh = alMornH(r.dep_time); if (r.notify === 'morn' && mh >= 0) at.setHours(mh, 0, 0, 0); else { at.setDate(at.getDate() - 1); at.setHours(20, 0, 0, 0); }
       if (at > now) nx = at; } }
   $('#alNext').hidden = !nx;
   if (nx) { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const dd = Math.round((new Date(nx).setHours(0, 0, 0, 0) - t0) / 864e5);
@@ -9262,6 +9263,8 @@ function alRender() {
   if ($('#meKAl')) { $('#meKAl').textContent = on ? 'ON' : 'OFF'; $('#meKAl').classList.toggle('on', on); }
   if (typeof ntfRender === 'function') ntfRender();
 }
+// heure de l'alerte « le matin » : 7 h, ou plus tôt si le départ est avant 7 h 30 (au moins 30 min avant) ; -1 = la veille à 20 h (même règle que push-alerts, alertSlot)
+function alMornH(dep) { const [h, m] = String(dep || '09:00').split(':').map(Number); return Math.min(7, Math.floor(((h || 0) * 60 + (m || 0) - 30) / 60)); }
 async function alSave(patch) {
   const sb = await sbIfLogged(); if (!sb) { alMsg(T("Connecte-toi pour régler les alertes.")); return false; }
   const { data: { session } } = await sb.auth.getSession(); if (!session) return false;

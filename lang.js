@@ -1060,6 +1060,8 @@ window.PMR_I18N = {
     "Mode LMR : {0} tours de {1} km, un départ toutes les heures. Tous les tours tiennent dans l'heure.": "LMR mode: {0} laps of {1} km, one start every hour. Every lap fits within the hour.",
     "Mode LMR : un tour de {0} km prend plus d'une heure à ta vitesse, même le premier. Boucle trop longue ou vitesse trop basse pour ce format.": "LMR mode: a {0} km lap takes more than an hour at your speed, even the first one. The loop is too long or the speed too low for this format.",
     "Mode LMR : {0} tours de {1} km, un départ toutes les heures. Le tour {2} dépasse l'heure : tu tiens {3} tours.": "LMR mode: {0} laps of {1} km, one start every hour. Lap {2} runs over the hour: you last {3} laps.",
+    "Le matin, {0} h": "In the morning, {0} am",
+    "le matin à {0} h": "in the morning at {0} am",
     "Plutôt ensoleillé": "Mostly sunny",
     "Éclaircies": "Sunny spells",
     "Épicerie": "Grocery",

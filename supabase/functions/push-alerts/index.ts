@@ -15,7 +15,7 @@ import { localParts, zoned, addDays, isoWd, route, weather, ride, verdict, score
 //   { action: 'admin_reach' }                          → { ok, ios, android, web, users }   appareils joignables
 //   { action: 'admin_send', title, body, url?, to: 'all' | e-mail, platforms: ['ios','android','web'] } → { ok, devices, sent }
 // POST { action: 'cron' } avec l'en-tête x-cron-token (table push_keys) : appelé chaque heure par pg_cron ;
-// envoie l'alerte de chaque compte à son heure (la veille à 20 h ou le jour même à 7 h, heure locale).
+// envoie l'alerte de chaque compte à son heure (la veille à 20 h, ou le jour même à 7 h au plus tard : voir alertSlot).
 // Clés VAPID créées au premier appel et gardées dans push_keys (clé de service seulement, jamais dans le dépôt).
 
 const CORS = {
@@ -26,7 +26,14 @@ const CORS = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const SITE = 'https://app.sillage-ride.eu/';
 const SUBJECT = SITE; // contact VAPID (adresse du site plutôt qu'un e-mail)
-const NOTIFY_H: Record<string, number> = { eve: 20, morn: 7 };
+// Heure d'envoi (heure locale) : la veille à 20 h ; le matin à 7 h, ou plus tôt quand le départ est avant 7 h 30, pour arriver
+// au moins 30 min avant le départ (30/11/2026 : alerte reçue à 7 h pour un départ à 6 h). Départ avant 0 h 30 : la veille à 20 h.
+function alertSlot(a: { notify: string; dep_time: string }) {
+  if (a.notify !== 'morn') return { h: 20, eve: true };
+  const [hh, mm] = String(a.dep_time || '09:00').split(':').map(Number);
+  const h = Math.min(7, Math.floor(((hh || 0) * 60 + (mm || 0) - 30) / 60));
+  return h < 0 ? { h: 20, eve: true } : { h, eve: false };
+}
 
 type Admin = ReturnType<typeof createClient>;
 type Alert = { user_id: string; enabled: boolean; route_id: string | null; route_name: string | null; dep_time: string; days: number[];
@@ -139,8 +146,9 @@ Deno.serve(async (req: Request) => {
     for (const a of (alerts ?? []) as Alert[]) {
       try {
         const tz = a.tz || 'Europe/Paris', L = localParts(now, tz);
-        if (L.hour !== (NOTIFY_H[a.notify] ?? 20) || a.last_sent === L.date) continue;
-        const day = a.notify === 'morn' ? L.date : addDays(L.date, 1);
+        const slot = alertSlot(a);
+        if (L.hour !== slot.h || a.last_sent === L.date) continue;
+        const day = slot.eve ? addDays(L.date, 1) : L.date;
         await db.from('push_alerts').update({ last_sent: L.date }).eq('user_id', a.user_id);
         if (Array.isArray(a.days) && a.days.length && !a.days.includes(isoWd(day))) { out.push({ u: a.user_id, skip: 'day' }); continue; }
         const { data: u } = await db.from('app_users').select('status,pmr').eq('user_id', a.user_id).maybeSingle();
