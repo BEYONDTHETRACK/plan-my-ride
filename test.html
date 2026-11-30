@@ -4192,7 +4192,10 @@ function makeBases() {
   });
 }
 const SGL_NAME = 'Sillage';
-function sglOk() { return typeof SillageGL === 'function' && !!window.WebGLRenderingContext; }
+// MapLibre 6 (30/11/2026) demande WebGL2 et un navigateur de 2023 ou plus récent (blocs « static » des classes : Safari 16.4) ;
+// sans cela (iPhone resté sous iOS 16.4, par exemple) le fond Sillage n'est pas proposé et l'ancien fond par défaut sert.
+const SGL_ES = (() => { try { new Function('class A { static { } }'); return true; } catch (e) { return false; } })();
+function sglOk() { return typeof SillageGL === 'function' && !!window.WebGL2RenderingContext && SGL_ES; }
 // fond par défaut de toutes les cartes : Sillage (sinon l'ancien défaut)
 function baseDef() { return sglOk() ? SGL_NAME : location.protocol === 'file:' ? T('Vélo (CyclOSM)') : T('Plan (OSM)'); }
 // fond enregistré (pmr-base2) s'il existe dans la liste, sinon le défaut
@@ -4203,8 +4206,8 @@ try { if (!localStorage.getItem('pmr-sgl-def2')) { localStorage.setItem('pmr-sgl
    gratuit, sans clé) + relief AWS Terrain Tiles, dessinée par MapLibre GL aux couleurs Sillage (thème clair / sombre).
    MapLibre (jsDelivr) n'est chargé que quand ce fond est choisi. La carte MapLibre est un calque sous les volets Leaflet,
    hors du volet tourné par leaflet-rotate : elle suit la vue Leaflet (centre, zoom − 1, cap) à chaque mouvement. */
-const SGL_JS = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
-const SGL_CSS = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+const SGL_JS = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.19.0/dist/maplibre-gl.mjs';
+const SGL_CSS = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.19.0/dist/maplibre-gl.css';
 let sglP = null;
 // ===== Carte hors ligne d'une trace : couloir de tuiles (calcul pur, sans réseau) =====
 // Couloir dégressif : plus on zoome, plus il est étroit (rayons en km autour de la trace).
@@ -4477,7 +4480,13 @@ function ocProtocols() {
 function sglLoad() {
   if (sglP) return sglP;
   if (!document.querySelector('link[data-sgl]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = SGL_CSS; l.dataset.sgl = '1'; document.head.appendChild(l); }
-  return (sglP = loadScript(SGL_JS).then(() => { if (window.maplibregl) ocProtocols(); return !!window.maplibregl; }).catch(() => { sglP = null; return false; }));
+  // MapLibre 6 est un module ES (plus de fichier pour <script>) : chargé par import(), puis rangé dans window.maplibregl comme avant.
+  // Son fil de calcul (worker) est un second fichier à côté : trouvé tout seul depuis un CDN ; dans l'app (fichiers embarqués,
+  // adresse relative) on le lui indique, la détection automatique ne marchant qu'en http(s).
+  return (sglP = import(new URL(SGL_JS, document.baseURI).href).then(m => {
+    if (!/^https?:/i.test(SGL_JS)) m.setWorkerUrl(new URL(SGL_JS.replace(/\.js$/, '-worker.js'), document.baseURI).href);
+    window.maplibregl = m; ocProtocols(); return true;
+  }).catch(() => { sglP = null; return false; }));
 }
 const SGL_PAL = {
   light: { bg: '#EEF0EA', forest: '#D3E1CC', grass: '#E2EADB', farm: '#ECEEE4', urban: '#E6E3DD', rock: '#E4E2DC', water: '#B9D3E6', waterLine: '#8FB6D4', waterLabel: '#3E6E94', build: '#DCD8D1', minor: '#FFFFFF', minorCase: '#D3D6CF', major: '#FFF3D6', majorCase: '#E0C88E', hwy: '#F6D58A', hwyCase: '#C9A24A', path: '#2E7D4F', cyc: '#178A4E', cycCase: '#FFFFFF', dirt: '#A47A45', ink: '#14201B', ink2: '#4C5852', halo: '#F6F7F3', border: '#9A7FB0', shade: '#14201B', hl: '#FFFFFF', ex: 0.3 },
@@ -4541,10 +4550,13 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
     this._anim = e => this._zoomAnim(e);
     map.on('move zoom rotate viewreset resize zoomend', this._sync); map.on('zoomanim', this._anim);
     sglLoad().then(ok => {
-      if (!ok || !this._map) { this._el.innerHTML = `<p class="hint" style="padding:16px">${escH(T("La carte n'a pas pu se charger (connexion requise)."))}</p>`; return; }
+      const ko = () => { this._el.innerHTML = `<p class="hint" style="padding:16px">${escH(T("La carte n'a pas pu se charger (connexion requise)."))}</p>`; };
+      if (!ok || !this._map) { ko(); return; }
       if (!this._gl) {
         this._dark = sglDark();
-        this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1 });
+        // MapLibre 6 lève une erreur si la carte graphique refuse WebGL2 : message, au lieu d'une carte vide
+        try { this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1 }); }
+        catch (e) { this._gl = null; ko(); return; }
         SGL.layers.add(this);
       }
       this._gl.resize(); this._view();

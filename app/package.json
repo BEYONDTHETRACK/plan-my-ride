@@ -2,7 +2,7 @@
   "name": "sillage-app",
   "version": "0.1.0",
   "private": true,
-  "description": "Sillage \u2014 app iPhone et Android (Capacitor) construite \u00e0 partir de index.html",
+  "description": "Sillage — app iPhone et Android (Capacitor) construite à partir de index.html",
   "type": "module",
   "scripts": {
     "build": "node scripts/build-www.mjs",
@@ -24,7 +24,7 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@capgo/capacitor-social-login": "^8.7.6",
-    "maplibre-gl": "4.7.1"
+    "maplibre-gl": "6.19.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
