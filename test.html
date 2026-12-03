@@ -6209,7 +6209,13 @@ function loadRoute(raw, name, rev) {
   $('#routeMeta').textContent = `${fD(P.total)} ${UL.km} · D+ ${fE(P.up)} ${UL.m} · ${n0(P.n)} points`;
   run();
 }
-function handleFile(file) {
+// Tout ce script est dans une fonction : rien n'y est visible de l'extérieur. native.js (app) a besoin de l'import, du message
+// passager et des traductions : on les lui tend ici. (Jusqu'au 03/12/2026 native.js attendait un `window.handleFile` qui n'existait
+// pas : « Ouvrir avec Sillage » n'importait rien, sans message.)
+window.handleFile = (file, ext) => handleFile(file, ext); window.sillageToast = (m, ms) => toast(m, ms); window.sillageT = (k, a) => T(k, a);
+// ext = true : fichier ouvert avec Sillage depuis une autre appli (native.js, « Ouvrir avec », 03/12/2026) ; la trace s'ouvre alors
+// dans le mode de son dossier (règle du 06/11/2026), l'app démarrant toujours en Sortie.
+function handleFile(file, ext) {
   if (!file) return;
   if (GUEST) { guestDlg(T("En mode démo, tu essaies Sillage sur des traces d'exemple. Crée ton compte gratuit pour importer tes propres GPX.")); return; }
   const rd = new FileReader();
@@ -6227,8 +6233,13 @@ function handleFile(file) {
       revSet(LIB.current, false); // un GPX importé repart dans le sens du fichier
       track('gpx', { km: Math.round(S.lapBase.total) });
       logAct('gpx', { detail: String(name).slice(0, 120), km: Math.round(S.lapBase.total * 10) / 10, route_id: LIB.current || null });
+      if (ext && kind !== S.mode && !(kind === 'taf' && tafFixed())) {
+        // on attend que le parcours soit dans la liste (libSave l'y range après l'écriture locale), sinon modeRoute ouvrirait un autre parcours du dossier
+        const id = LIB.current; for (let i = 0; i < 40 && !LIB.list.some(x => x.id === id && x.kind === kind); i++) await new Promise(r => setTimeout(r, 50));
+        if (LIB.current === id && LIB.list.some(x => x.id === id && x.kind === kind)) modeGo(kind);
+      }
     }
-    catch (e) { setStatus(e.message, 'err'); }
+    catch (e) { setStatus(e.message, 'err'); if (ext) toast(e.message); }
   };
   rd.readAsText(file);
 }
@@ -9003,7 +9014,7 @@ async function libDelete(id) {
   libRender();
 }
 async function libInit() {
-  if (GUEST) { demoInit(); return; } // mode démo : traces d'exemple
+  if (GUEST) { demoInit(); window.SILLAGE_BOOTED = true; return; } // mode démo : traces d'exemple
   try { for (const m of await idbRun('meta', 'readonly', st => st.getAll())) libUpsert({ ...m, local: true }); } catch (e) {}
   // parcours de départ : celui du dossier du mode (06/11/2026) ; en Commute, le trajet fixé dans Moi d'abord
   const startId = () => (S.mode === 'taf' && tafDefault()) || lastFor(S.mode);
@@ -9011,6 +9022,7 @@ async function libInit() {
   await kindFix();
   libRender(); tafFixedRet();
   if (last && !S.P) { LIB.keepMode = true; try { await libOpen(last); } finally { LIB.keepMode = false; } }
+  window.SILLAGE_BOOTED = true; // parcours de départ rouvert : native.js peut maintenant importer un GPX reçu d'une autre appli sans se le faire remplacer
   // Compte : récupère la liste, et envoie les parcours qui ne sont que sur ce navigateur.
   const sb = await sbIfLogged(); if (!sb) return;
   const { data, error } = await sb.from('routes').select('id,name,km,dplus,used_at,deleted_at,kind').eq('user_id', SB_UID).order('used_at', { ascending: false }).limit(200);

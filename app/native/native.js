@@ -171,27 +171,64 @@
   // ---- Lien d'alerte ou lien testeur ouvert dans l'app -----------------------
   // https://…/index.html?route=…&date=…&time=… ou ?invite=CODE → même page, mêmes paramètres.
   // Fichier GPX ouvert avec Sillage depuis une autre appli (Partager → Sillage, « Ouvrir avec ») : lu puis passé à l'import.
-  function openGpx(url) {
-    if (!P.Filesystem) return;
-    P.Filesystem.readFile({ path: url, encoding: 'utf8' }).then(function (r) {
-      var txt = typeof r.data === 'string' ? r.data : '', name = decodeURIComponent((url.split('?')[0].split('/').pop() || 'trace.gpx'));
-      if (!/\.gpx/i.test(name)) name += '.gpx';
+  // 03/12/2026 (retour d'Antoine : sur iPhone rien ne s'importait, sans message) : chaque étape qui échoue s'affiche ; lecture par le
+  // module Filesystem puis, à défaut, par la WebView ; (la vraie cause était dans la page : `window.handleFile` n'existait pas, voir test.html)
+  // adresse de lancement relue au démarrage (getLaunchUrl) ; l'import attend que la
+  // page ait rouvert son parcours de départ (window.SILLAGE_BOOTED), sinon celui-ci remplaçait la trace reçue.
+  var TT = function (s, a) { try { return typeof window.sillageT === 'function' ? window.sillageT(s, a) : s.replace(/\{(\d+)\}/g, function (m, i) { return a[i]; }); } catch (e) { return s; } };
+  function note(msg) { // message passager : celui de la page si elle est prête, sinon un bandeau en haut de l'écran
+    try {
+      if (typeof window.sillageToast === 'function' && !document.body.classList.contains('gated')) { window.sillageToast(msg, 9000); return; }
+      var b = document.createElement('div'); b.setAttribute('role', 'status'); b.textContent = msg;
+      b.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99999;background:#14201b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:15px/1.35 system-ui,sans-serif';
+      document.body.appendChild(b); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 9000);
+    } catch (e) {}
+  }
+  function why(e) { return String((e && (e.message || e.errorMessage || e.code)) || e || '?').slice(0, 120); }
+  function readGpx(url) {
+    var fs = P.Filesystem ? P.Filesystem.readFile({ path: url, encoding: 'utf8' }).then(function (r) {
+      if (!r || typeof r.data !== 'string' || !r.data) throw new Error('fichier vide'); return r.data;
+    }) : Promise.reject(new Error('module Filesystem absent'));
+    return fs.catch(function (e1) { // à défaut : la WebView lit le fichier par son adresse convertie (capacitor://…/_capacitor_file_/…)
+      return fetch(Cap.convertFileSrc(url)).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(function (t) { if (!t) throw new Error('fichier vide'); return t; })
+        .catch(function (e2) { throw new Error(why(e1) + ' ; ' + why(e2)); });
+    });
+  }
+  var gpxLast = '', gpxAt = 0;
+  function openGpx(url, launch) {
+    var now = Date.now(); if (url === gpxLast && now - gpxAt < 5000) return; // même fichier annoncé deux fois (événement + adresse de lancement)
+    // l'adresse de lancement reste la même tant que l'app tourne : on ne la reprend pas à chaque rechargement de la page
+    try { if (launch && sessionStorage.getItem('sillage-gpx') === url) return; sessionStorage.setItem('sillage-gpx', url); } catch (e) {}
+    gpxLast = url; gpxAt = now;
+    var name = 'trace.gpx'; try { name = decodeURIComponent(url.split('?')[0].split('/').pop() || name); } catch (e) {}
+    if (!/\.gpx$/i.test(name)) name += '.gpx';
+    readGpx(url).then(function (txt) {
       var tries = 0, t = setInterval(function () {
         tries++;
-        if (typeof window.handleFile === 'function' && !document.body.classList.contains('gated')) {
+        var ready = typeof window.handleFile === 'function' && !document.body.classList.contains('gated');
+        // la page rouvre d'abord son parcours de départ ; sans ce repère au bout de 6 s (ancienne page), on importe quand même
+        if (ready && (window.SILLAGE_BOOTED || tries > 24)) {
           clearInterval(t);
-          window.handleFile(new File([txt], name, { type: 'application/gpx+xml' }));
-        } else if (tries > 80) clearInterval(t);
+          try { window.handleFile(new File([txt], name, { type: 'application/gpx+xml' }), true); }
+          catch (e) { note(TT("« {0} » n'a pas pu être importé : {1}", [name, why(e)])); }
+        } else if (tries > 120) { clearInterval(t); note(TT("Connecte-toi à Sillage, puis rouvre « {0} » avec Sillage.", [name])); }
       }, 250);
-    }).catch(function () {});
+    }).catch(function (e) { note(TT("« {0} » n'a pas pu être lu : {1}", [name, why(e)])); });
+  }
+  function onUrl(url, launch) {
+    if (/^(file|content):/i.test(url || '')) { openGpx(url, launch); return true; }
+    return false;
   }
   if (P.App) P.App.addListener('appUrlOpen', function (ev) {
-    if (/^(file|content):/i.test(ev.url || '')) { openGpx(ev.url); return; }
+    if (onUrl(ev && ev.url)) return;
     try {
       var u = new URL(ev.url), q = u.search;
       if (q && q !== location.search) location.replace(location.pathname + q + (u.hash || ''));
     } catch (e) {}
   });
+  // démarrage par un fichier : si l'événement ne nous est pas parvenu, l'adresse de lancement le donne aussi (fichiers seulement)
+  if (P.App && P.App.getLaunchUrl) P.App.getLaunchUrl().then(function (r) { if (r && r.url) onUrl(r.url, true); }).catch(function () {});
 
   // Toucher une notification (Firebase) : ouvre le lien de l'alerte comme un lien profond.
   // Notification reçue app ouverte (Android ne l'affiche pas dans ce cas) : bandeau en haut de l'écran, 6 s ; le toucher suit le lien.
