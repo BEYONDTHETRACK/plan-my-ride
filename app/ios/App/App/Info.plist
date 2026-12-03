@@ -15,6 +15,8 @@
 		<string>fr</string>
 		<string>en</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Sillage utilise l'appareil photo pour ajouter une photo à un point utile de la carte.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Sillage enregistre dans ta photothèque les images de tes sorties que tu exportes.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
