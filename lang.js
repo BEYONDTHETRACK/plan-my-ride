@@ -1367,6 +1367,7 @@ window.PMR_I18N = {
     "Gratuite ? Eau chaude ? Horaires ?": "Free? Hot water? Opening hours?",
     "Accessible 24 h / 24 ? Où exactement ?": "Available 24/7? Where exactly?",
     "Banque, frais, en service ?": "Bank, fees, working?",
+    "Boutique ? Eau, toilettes ? Ouverte la nuit ?": "Shop? Water, toilets? Open at night?",
     "WC": "WC",
     "Ouvert ? Gratuit ? Propre ?": "Open? Free? Clean?",
     "Robinet d'eau potable": "Drinking water tap",
