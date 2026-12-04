@@ -638,6 +638,8 @@ dialog.login .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
 #pauseMinRow input{width:64px;min-width:0;flex:0 0 64px}
 #pauseMinRow span{white-space:nowrap}
 #pauseSeg{margin-bottom:8px}
+#fromSeg{margin-bottom:8px}.from-km{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:8px}.from-km[hidden]{display:none}.from-km .unit-in{flex:0 0 150px}.from-km .hint{margin:0;white-space:nowrap}
+#fromKm{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;width:100%;font-family:var(--f-mono);font-size:14px}
 .taf-dep{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:14px;line-height:1.35}
 .taf-dep b{font-size:17px;font-family:var(--f-mono)}
 .flow-bar{display:flex;align-items:center;gap:10px 14px;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap;font-size:13px}
@@ -2234,6 +2236,16 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       <button type="button" class="btn small" id="pstopAdd">+ Ajouter une pause</button>
       <p class="hint">Une pause à un kilomètre donné (déjeuner, café…) : elle décale tous les horaires qui suivent et la météo.</p>
     </div>
+    <div class="lap-box" id="fromField">
+      <span class="label" id="fromLbl">Départ sur la trace</span>
+      <div class="seg2" role="group" aria-labelledby="fromLbl" id="fromSeg">
+        <button type="button" data-v="0" aria-pressed="true">Au km 0</button>
+        <button type="button" data-v="km" aria-pressed="false">À un km précis</button>
+      </div>
+      <div class="from-km" id="fromKmRow" hidden><label class="unit-in"><input type="number" id="fromKm" min="0" step="0.5" inputmode="decimal" aria-label="Kilomètre de départ"><span>km</span></label><span class="hint" id="fromMax"></span></div>
+      <p class="hint" id="fromHint">Tu rejoins la trace en cours de route ? Choisis « À un km précis ».</p>
+      <p class="lap-err" id="fromErr" role="alert" hidden></p>
+    </div>
     <div class="lap-box" id="lapField">
       <div class="row2">
         <div class="field"><label class="label" for="laps">Tours de la boucle</label><input type="number" id="laps" min="1" max="50" step="1" inputmode="numeric"><label class="arrows-toggle lmr-tg"><input type="checkbox" id="lmrOn"> Mode LMR / Backyard</label></div>
@@ -2837,19 +2849,44 @@ const sIdx = km => {
 const LAP_GAP = 0.5;
 const wxExpand = a => (a && S.sMap ? S.sMap.map(j => a[j]) : a);
 // points et trace pour lesquels on demande la météo : un tour (mode tours), sinon la trace calculée
-const wxSmp = () => (S.sMap ? S.baseSamples : S.samples), wxTrk = () => (S.sMap ? S.lapBase : S.P);
+// (S.effBase / S.effSamples : le tour réellement roulé, c'est-à-dire S.lapBase, ou la boucle décalée quand le départ n'est pas au km 0)
+const wxSmp = () => (S.sMap ? S.effSamples || S.baseSamples : S.samples), wxTrk = () => (S.sMap ? S.effBase || S.lapBase : S.P);
+/* Départ à un kilomètre de la trace (page Sortie, 04/12/2026, demande d'Antoine). S.lapBase reste le GPX entier (c'est lui qu'on
+   enregistre) ; le calcul se fait sur une trace dérivée : une boucle est faite en entier à partir de ce point (on y revient),
+   une trace d'un point à un autre est roulée de ce km jusqu'à l'arrivée. Les kilomètres affichés repartent de 0 au départ choisi. */
+function fromBuild(B, km, loop) {
+  let i0 = 0; while (i0 < B.n - 1 && B.d[i0] < km) i0++;
+  const pt = i => ({ lat: B.pts[i].lat, lon: B.pts[i].lon, ele: B.pts[i].ele }), raw = [];
+  for (let i = i0; i < B.n; i++) raw.push(pt(i));
+  if (loop) for (let i = 0; i <= i0; i++) raw.push(pt(i));
+  const P = prepare(raw);
+  return { km, base: B, loop, P, samples: makeSamples(P) };
+}
 function applyLaps(opt) {
-  const B = S.lapBase; if (!B) return;
+  const B0 = S.lapBase; if (!B0) return;
+  S.effBase = B0; S.effSamples = S.baseSamples;
   if (S.mode === 'taf') return applyTaf(opt);
   if (typeof S.lapN === 'string') { S.wxBase = S.wxAltBase = null; S.wxKey = ''; } // on quitte la page Vélotaf
   const want = S.mode === 'ride' ? clamp(Math.round(opt.laps || 1), 1, 50) : 1;
-  const gap = hav(B.pts[0], B.pts[B.n - 1]), loop = gap <= LAP_GAP, n = want > 1 && loop ? want : 1;
+  const gap = hav(B0.pts[0], B0.pts[B0.n - 1]), loop = gap <= LAP_GAP, n = want > 1 && loop ? want : 1;
+  // départ à un kilomètre de la trace : la trace roulée (B) n'est plus le GPX entier (B0)
+  let from = S.mode === 'ride' ? Math.max(0, +opt.from || 0) : 0;
+  const fErr = $('#fromErr'); fErr.hidden = !(from > 0 && from > B0.total - 0.2);
+  if (!fErr.hidden) { fErr.textContent = T("La trace fait {0} km : choisis un kilomètre de départ plus petit.", [fD(B0.total)]); from = 0; }
+  if (from > 0) { if (!S.fromC || S.fromC.km !== from || S.fromC.base !== B0) S.fromC = fromBuild(B0, from, loop); } else S.fromC = null;
+  const B = S.fromC ? S.fromC.P : B0, BS = S.fromC ? S.fromC.samples : S.baseSamples;
+  S.effBase = B; S.effSamples = BS;
+  $('#fromMax').textContent = T("sur {0} km", [fD(B0.total)]);
+  $('#fromHint').textContent = !S.fromC ? T("Tu rejoins la trace en cours de route ? Choisis « À un km précis ».")
+    : loop ? T("Boucle : tu la fais en entier à partir du km {0}, et tu y reviens. Les kilomètres affichés repartent de 0 à ton départ.", [fD(from)])
+    : T("Tu roules du km {0} jusqu'à l'arrivée : {1} km. Les kilomètres affichés repartent de 0 à ton départ.", [fD(from), fD(B.total)]);
   const err = $('#lapErr'); err.hidden = !(want > 1 && !loop);
   if (!err.hidden) err.textContent = T("Ce GPX n'est pas une boucle : l'arrivée est à {0} km du départ. Le mode tours ne fonctionne qu'avec une boucle (arrivée à moins de {1} m du départ).", [gap < 10 ? fD(gap) : fD(gap, 0), fE(LAP_GAP * 1000)]);
   $('#lapPauseField').hidden = want < 2 || $('#lmrOn').checked; $('#lmrHint').hidden = !$('#lmrOn').checked;
-  if (n === S.lapN) return;
-  S.lapN = n; S.tl = null;
-  if (n === 1) { S.P = B; S.samples = S.baseSamples; S.sMap = null; S.laps = null; }
+  if (n === S.lapN && from === (S.lapFrom || 0)) return;
+  if (from !== (S.lapFrom || 0)) { S.wxBase = S.wxAltBase = null; S.wxKey = ''; S.fitted = false; } // autres points de la trace : la météo est à redemander, la carte à recadrer
+  S.lapN = n; S.lapFrom = from; S.tl = null;
+  if (n === 1) { S.P = B; S.samples = BS; S.sMap = null; S.laps = null; }
   else {
     const raw = [];
     for (let k = 0; k < n; k++) for (let i = 0; i < B.n; i++) { const p = B.pts[i]; raw.push({ lat: p.lat, lon: p.lon, ele: p.ele, lap: k, bi: i }); }
@@ -2859,7 +2896,7 @@ function applyLaps(opt) {
     P.pts.forEach((p, i) => { idx[p.lap][p.bi] = i; });
     for (const a of idx) { for (let i = a.length - 2; i >= 0; i--) if (a[i] < 0) a[i] = a[i + 1]; }
     const samples = [], map = [];
-    for (let k = 0; k < n; k++) S.baseSamples.forEach((s, j) => { if (k && !j) return; const i = idx[k][s.i]; samples.push({ i, km: P.d[i], lat: P.pts[i].lat, lon: P.pts[i].lon }); map.push(j); });
+    for (let k = 0; k < n; k++) BS.forEach((s, j) => { if (k && !j) return; const i = idx[k][s.i]; samples.push({ i, km: P.d[i], lat: P.pts[i].lat, lon: P.pts[i].lon }); map.push(j); });
     S.P = P; S.samples = samples; S.sMap = map; S.laps = { n, start: idx.map(a => a[0]) };
   }
   S.wx = wxExpand(S.wxBase); S.wxAlt = wxExpand(S.wxAltBase);
@@ -3558,6 +3595,9 @@ function pstopSet(list) { PSTOP.list = (Array.isArray(list) ? list : []).slice(0
 $('#pstopAdd').addEventListener('click', () => { if (PSTOP.list.length >= 8) return; const last = PSTOP.list[PSTOP.list.length - 1]; PSTOP.list.push({ km: S.P ? Math.round(S.P.total / 2) : '', min: 30 }); pstopRender(); schedule(); });
 $('#pstopList').addEventListener('input', e => { const r = e.target.closest('.ps-row'); if (!r || !e.target.dataset.f) return; PSTOP.list[+r.dataset.i][e.target.dataset.f] = e.target.value === '' ? '' : +e.target.value; schedule(); });
 $('#pstopList').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; PSTOP.list.splice(+b.dataset.x, 1); pstopRender(); schedule(); });
+// Départ à un kilomètre de la trace (page Sortie, 04/12/2026, demande d'Antoine) : 0 = au début du GPX
+function fromVal() { return segVal('#fromSeg') === 'km' ? Math.max(0, +$('#fromKm').value || 0) : 0; }
+function fromSet(km) { km = +km > 0 ? Math.round(+km * 10) / 10 : 0; setSeg('#fromSeg', km ? 'km' : '0'); $('#fromKm').value = km || ''; $('#fromKmRow').hidden = !km; }
 function readOpt() {
   return { date: $('#date').value, time: $('#time').value || '08:00', speed: +$('#speed').value, vam: +$('#vam').value,
     pause: pausePct(), pauseMode: segVal('#pauseSeg'), pauseMin: pauseMinVal(), pauseEvery: pauseEveryVal(), windOn: $('#windOn').checked,
@@ -3569,6 +3609,7 @@ function readOpt() {
     // page Sortie : nombre de tours de la boucle et pause entre deux tours (minutes)
     pstops: pstopClean(),
     laps: clamp(Math.round(+$('#laps').value || 1), 1, 50), lapPause: clamp(Math.round(+$('#lapPause').value || 0), 0, 240),
+    from: fromVal(), // page Sortie : départ à un kilomètre de la trace (04/12/2026)
     lmr: $('#lmrOn').checked, // Last Man Riding / Backyard (28/11/2026, test) : départ de chaque tour à l'heure pile
     // page Vélotaf : heure de départ du retour et trace du retour ('' = l'aller à l'envers)
     tafBack: $('#tafBack').value || '17:30', tafRet: TAF.ret,
@@ -4038,7 +4079,7 @@ function renderSummary(opt) {
   const pct = x => covered > 0 ? Math.round(x / covered * 100) : 0;
   const elapsed = (tl.end - tl.start) / 3600e3;
   const tiles = [
-    ['Distance', `${fD(P.total)} <small>${UL.km}</small>`, (S.laps ? T("{0} tours de {1} km · ", [S.laps.n, fD(S.lapBase.total)]) : '') + (P.hasEle ? `D+ ${fE(P.up)} ${UL.m} · D− ${fE(P.down)} ${UL.m}` : T("Pas d'altitude dans le GPX"))],
+    ['Distance', `${fD(P.total)} <small>${UL.km}</small>`, (S.fromC ? T("départ au km {0} de la trace · ", [fD(S.fromC.km)]) : '') + (S.laps ? T("{0} tours de {1} km · ", [S.laps.n, fD(S.lapBase.total)]) : '') + (P.hasEle ? `D+ ${fE(P.up)} ${UL.m} · D− ${fE(P.down)} ${UL.m}` : T("Pas d'altitude dans le GPX"))],
     [T("Arrivée"), whenTxt(tl.end, tl.start), T("{0} au total{1}", [durTxt(elapsed), tl.stops.some(isNight) ? ` · ${tl.stops.filter(s => isNight(s) && s.to - s.from > 3600e3 * 3).length} ${T('nuit(s)')}` : ''])],
   ];
   if (has) {
@@ -6195,7 +6236,7 @@ function revSet(id, on) {
 function loadRoute(raw, name, rev) {
   const P = prepare(rev ? [...raw].reverse() : raw);
   if (P.total < 0.2) throw new Error(T("La trace est trop courte pour être planifiée."));
-  S.lapBase = P; S.baseSamples = makeSamples(P); S.lapN = 1; S.laps = null; S.sMap = null;
+  S.lapBase = P; S.baseSamples = makeSamples(P); S.lapN = 1; S.lapFrom = 0; S.fromC = null; S.effBase = P; S.effSamples = S.baseSamples; S.laps = null; S.sMap = null;
   S.P = P; S.samples = S.baseSamples; S.wxKey = ''; S.wx = S.wxAlt = S.wxBase = S.wxAltBase = null; S.fitted = false;
   S.fwd = raw; S.rev = !!rev; S.baseName = name; S.name = rev ? T("{0} (sens inverse)", [name || T("Trace")]) : name;
   // Les lieux déjà trouvés pour cette trace restent valables : on les rattache à la trace dans le nouveau sens.
@@ -6228,7 +6269,7 @@ function handleFile(file, ext) {
       // dossier de Mes parcours (06/11/2026) : demandé à l'import, sauf pour un parcours déjà rangé
       const known = LIB.list.find(x => x.id === id0), kind = known && known.kind ? known.kind : await kindAsk(name);
       if (!kind) { setStatus(T("Import abandonné : « {0} » n'a pas été enregistré.", [name || T("Trace sans nom")])); return; } // croix de la fenêtre
-      loadRoute(pts, name, false);
+      fromSet(0); loadRoute(pts, name, false);
       libSave(pts, name, undefined, true, kind); // fixe LIB.current avant sa première attente
       revSet(LIB.current, false); // un GPX importé repart dans le sens du fichier
       track('gpx', { km: Math.round(S.lapBase.total) });
@@ -6350,7 +6391,7 @@ function applyModeUI() {
   document.body.dataset.mode = S.mode; try { tabModeRender(); } catch (e) {}
   for (const a of document.querySelectorAll('.modes a, .tabbar a[data-mode]')) { if (a.dataset.mode === S.mode) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   const taf = S.mode === 'taf';
-  $('#ultraSettings').hidden = !ultra; $('#lapField').hidden = S.mode !== 'ride'; $('#pstopField').hidden = S.mode !== 'ride'; $('#tafField').hidden = true; $('#tafTimes').hidden = !taf; // la trace du retour se choisit dans « Mes trajets » (#tafTrips)
+  $('#ultraSettings').hidden = !ultra; $('#lapField').hidden = S.mode !== 'ride'; $('#fromField').hidden = S.mode !== 'ride'; $('#pstopField').hidden = S.mode !== 'ride'; $('#tafField').hidden = true; $('#tafTimes').hidden = !taf; // la trace du retour se choisit dans « Mes trajets » (#tafTrips)
   // Vélotaf : vitesse moyenne seulement (pas de VAM, d'arrêts courts ni de calage)
   for (const el of ['#vam', '#pause']) $(el).closest('.field').hidden = taf;
   $('label[for="speed"]').textContent = taf ? T("Vitesse moyenne") : T("Vitesse sur le plat");
@@ -6834,6 +6875,7 @@ async function placesEnsure() {
   // par rectangles (40 km de trace chacun, élargis de ~3 km) : requête par zone, très rapide pour le serveur
   // (un « around » sur des centaines de points est trop lent) ; le tri à 2 km de la trace se fait ensuite ici.
   const P = S.P, boxes = [];
+  if (!P) return; // la trace a été fermée pendant l'attente (changement de mode)
   let b = null;
   for (let i = 0; i < P.n; i += 4) {
     const p = P.pts[i];
@@ -8048,6 +8090,14 @@ function renderLaps() {
       : T("Mode LMR : {0} tours de {1} km, un départ toutes les heures. Le tour {2} dépasse l'heure : tu tiens {3} tours.", [S.laps.n, fD(S.lapBase.total), out + 1, out]))
     : T("{0} tours de {1} km{2}.", [S.laps.n, fD(S.lapBase.total), opt.lapPause ? T(", {0} min de pause entre deux tours", [opt.lapPause]) : T(", enchaînés sans pause")]);
 }
+$('#fromSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  setSeg('#fromSeg', b.dataset.v); $('#fromKmRow').hidden = b.dataset.v !== 'km';
+  if (b.dataset.v === 'km') { $('#fromKm').focus(); if (!(+$('#fromKm').value > 0)) return; } // rien à recalculer tant qu'aucun km n'est saisi
+  rwSave(); schedule();
+});
+$('#fromKm').addEventListener('input', () => schedule());
+$('#fromKm').addEventListener('change', () => rwSave());
 $('#laps').addEventListener('input', () => { if (+$('#laps').value >= 1) schedule(); });
 $('#lapPause').addEventListener('input', () => { if ($('#lapPause').value !== '') schedule(); });
 $('#lmrOn').addEventListener('change', () => { if ($('#lmrOn').checked && +$('#laps').value < 2) $('#laps').value = 24; S.lapN = null; schedule(); });
@@ -8983,7 +9033,7 @@ async function libOpen(id) {
     const d = DEMO.find(x => x.id === id); let pts = null;
     setStatus(T("Chargement du parcours…"), 'load');
     try { pts = await demoPts(d); } catch (e) { setStatus(T("Les traces de démo ne sont pas encore disponibles. Reviens bientôt, ou crée ton compte gratuit pour importer tes GPX."), 'err'); return; }
-    LIB.current = id;
+    LIB.current = id; fromSet(0);
     try { loadRoute(unpackPts(pts), m.name, false); } catch (e) { setStatus(e.message, 'err'); return; }
     if (S.P) libUpsert({ id, km: +S.P.total.toFixed(1), dplus: Math.round(S.P.up) });
     $('#routeTag').textContent = T("Trace d'exemple"); libRender(); return;
@@ -9084,7 +9134,9 @@ const rwAll = () => { try { return JSON.parse(localStorage.getItem(RW_KEY) || '{
 function rwSave() {
   if (!LIB.current || S.mode === 'taf') return;
   const d = $('#date').value, t = $('#time').value; if (!/^\d{2}:\d{2}$/.test(t)) return;
-  const all = rwAll(); all[LIB.current] = { date: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '', time: t, at: Date.now() };
+  const all = rwAll(), old = all[LIB.current] || {};
+  // le km de départ (page Sortie) est gardé avec la trace ; hors Sortie on garde celui déjà noté
+  all[LIB.current] = { date: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '', time: t, from: S.mode === 'ride' ? fromVal() : old.from || 0, at: Date.now() };
   const ids = Object.keys(all).sort((a, b) => all[b].at - all[a].at); for (const k of ids.slice(200)) delete all[k]; // 200 traces au plus
   try { localStorage.setItem(RW_KEY, JSON.stringify(all)); } catch (e) {}
   rwSync(LIB.current, all[LIB.current]);
@@ -9102,9 +9154,10 @@ async function rwSync(id, w) {
       speed: +o.speed || null, vam: +o.vam || null, notified_at: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id,route_id' });
   } catch (e) {}
 }
-function rwApply(id) { // avant le calcul : remet la date et l'heure gardées pour cette trace
+function rwApply(id) { // avant le calcul : remet la date et l'heure gardées pour cette trace, et son km de départ (0 sinon)
+  const w0 = rwAll()[id]; fromSet(w0 && !window.PMR_ALERT_LINK ? w0.from : 0);
   if (S.mode === 'taf' || window.PMR_ALERT_LINK) return false;
-  const w = rwAll()[id]; if (!w || !/^\d{2}:\d{2}$/.test(w.time)) return false;
+  const w = w0; if (!w || !/^\d{2}:\d{2}$/.test(w.time)) return false;
   const today = ymd(new Date());
   $('#date').value = w.date && w.date >= today ? w.date : today; $('#time').value = w.time;
   return true;
@@ -9406,7 +9459,7 @@ $('#lpDlg').addEventListener('click', async e => {
   if (b.dataset.renx) { LP.ren = ''; lpSheetFill(); return; }
   if (b.dataset.renok) { const v = $('#lpRenIn').value; LP.ren = ''; await lpRename(id, v); lpSheetFill(); lpRender(); return; }
   if (act === 'ren') { LP.ren = id; lpSheetFill(); return; }
-  if (act === 'rev') { const rev = !revGet(id); revSet(id, rev); if (id === LIB.current && S.fwd) { try { loadRoute(S.fwd, S.baseName, rev); } catch (err) { setStatus(err.message, 'err'); } } lpSheetFill(); return; }
+  if (act === 'rev') { const rev = !revGet(id); revSet(id, rev); if (id === LIB.current && S.fwd) { try { fromSet(0); loadRoute(S.fwd, S.baseName, rev); rwSave(); } catch (err) { setStatus(err.message, 'err'); } } lpSheetFill(); return; }
   if (act === 'gpx') { lpGpx(id); return; }
   if (act === 'oc') { ocAction(id); return; }
   if (act === 'del') {
@@ -9507,7 +9560,7 @@ function chipsRender() {
   const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${CHIP_I[k]}</svg>`;
   box.innerHTML = `<button type="button" class="chip qs-route" data-go="@lib">${ico('route')}<span>${esc(S.name || T("Parcours"))}${S.P ? `<small class="qs-meta">${fD((S.lapBase || S.P).total)} ${UL.km} · ${fE((S.lapBase || S.P).up)} ${UL.m} D+</small>` : ''}</span><svg class="qs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`
     + `<div class="qs-row">`
-    + `<button type="button" class="chip qs-cell" data-go="${S.mode === 'ultra' ? '#planStartSlot' : '#startRow'}"><small>${S.mode === 'taf' ? T("Aller") : T("Départ")}</small><b>${d ? esc(dayFmt.format(d)) + ' · ' : ''}<span class="qs-num">${esc(tm)}</span></b></button>`
+    + `<button type="button" class="chip qs-cell" data-go="${S.mode === 'ultra' ? '#planStartSlot' : '#startRow'}"><small>${S.mode === 'taf' ? T("Aller") : T("Départ")}${S.mode === 'ride' && S.fromC ? ' · ' + UL.km + ' ' + fD(S.fromC.km) : ''}</small><b>${d ? esc(dayFmt.format(d)) + ' · ' : ''}<span class="qs-num">${esc(tm)}</span></b></button>`
     + `<button type="button" class="chip qs-cell" data-go="${S.mode === 'ultra' ? '#planSpeedSlot' : '#speed'}"><small>${T("Vitesse")}</small><b class="qs-num">${fV(+$('#speed').value, 1)} ${UL.kmh}</b></button>`
     + `<button type="button" class="chip qs-set" data-go="" aria-label="${T("Réglages")}" title="${T("Réglages")}">${ico('set')}</button>`
     + `</div>`;
@@ -9517,7 +9570,7 @@ $('#chips').addEventListener('click', e => { const b = e.target.closest('.chip')
 $('#revBtn').addEventListener('click', () => {
   if (!S.fwd) return;
   const rev = !S.rev;
-  try { loadRoute(S.fwd, S.baseName, rev); revSet(LIB.current, rev); } catch (e) { setStatus(e.message, 'err'); }
+  try { fromSet(0); loadRoute(S.fwd, S.baseName, rev); revSet(LIB.current, rev); rwSave(); } catch (e) { setStatus(e.message, 'err'); } // sens inverse : le km de départ ne veut plus rien dire
 });
 $('#csv').addEventListener('click', exportCsv);
 // Feuille de route : on peut masquer toutes les lignes (choix mémorisé). L'export CSV reste complet.
