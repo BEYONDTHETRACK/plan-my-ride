@@ -4615,7 +4615,7 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
         catch (e) { this._gl = null; ko(); return; }
         SGL.layers.add(this);
       }
-      this._gl.resize(); this._view();
+      this._sz = ''; this._view();
     });
   },
   onRemove(map) { this._unanim(); map.off('move zoom rotate viewreset resize zoomend', this._sync); map.off('zoomanim', this._anim); if (this._el) { this._el.style.display = 'none'; this._el.remove(); } this._map = null; },
@@ -4632,14 +4632,24 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
     cv.style.transition = 'transform .25s cubic-bezier(0,0,0.25,1)';
     cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
     this._animOn = true;
+    // filet de sécurité : si la fin du zoom n'arrive pas jusqu'ici, l'agrandissement ne reste pas collé au fond
+    clearTimeout(this._animT); this._animT = setTimeout(() => { if (this._animOn && this._map && !this._map._animatingZoom) this._view(); }, 450);
   },
-  _unanim() { if (!this._animOn || !this._gl) return; const cv = this._gl.getCanvasContainer(); cv.style.transition = 'none'; cv.style.transform = ''; this._animOn = false; },
+  _unanim() { clearTimeout(this._animT); if (!this._animOn || !this._gl) return; const cv = this._gl.getCanvasContainer(); cv.style.transition = 'none'; cv.style.transform = ''; this._animOn = false; },
+  /* Taille du fond : recalculée seulement quand la carte change vraiment de taille à l'écran (11/12/2026). Avant, on comparait
+     la largeur du canvas à « largeur × densité d'écran » arrondie : MapLibre arrondit vers le bas, nous au plus proche. Sur un
+     téléphone à densité non entière (2,75 sur beaucoup d'Android), selon la largeur de la carte les deux ne tombaient jamais
+     d'accord, et le fond était réalloué à chaque déplacement : pendant un pincement il ne suivait plus la trace, puis restait
+     à la mauvaise échelle (vidéo d'un Redmi Note 13 Pro). */
+  _fit() {
+    const g = this._gl, w = this._el.clientWidth, h = this._el.clientHeight, k = w + 'x' + h + '@' + devicePixelRatio;
+    if (k !== this._sz && w && h) { this._sz = k; g.resize(); }
+  },
   _view() {
     const m = this._map, g = this._gl; if (!m || !g) return;
     if (m._animatingZoom) return; // transition en cours : le canvas suit par la transformation CSS
     const c = m.getCenter(), z = m.getZoom();
-    if (g.getCanvas().width !== Math.round(this._el.clientWidth * devicePixelRatio)) g.resize();
-    g.jumpTo({ center: [c.lng, c.lat], zoom: Math.max(0, z - 1), bearing: m.getBearing ? -m.getBearing() : 0 });
+    try { this._fit(); g.jumpTo({ center: [c.lng, c.lat], zoom: Math.max(0, z - 1), bearing: m.getBearing ? -m.getBearing() : 0 }); } catch (er) {}
     if (this._animOn) { try { g.redraw(); } catch (er) {} this._unanim(); } // nouvelle vue dessinée avant de retirer l'agrandissement
   },
   retheme() { const d = sglDark(); if (this._gl && d !== this._dark) { this._dark = d; this._gl.setStyle(sglStyle(SGL_PAL[d ? 'dark' : 'light'])); } }
