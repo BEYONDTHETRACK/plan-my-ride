@@ -57,6 +57,9 @@ cp(path.join(ROOT, 'lang.js'), path.join(WWW, 'lang.js'));
 for (const f of fs.readdirSync(path.join(ROOT, 'icons'))) cp(path.join(ROOT, 'icons', f), path.join(WWW, 'icons', f));
 // traces d'exemple du mode démo (dossier demo/, s'il existe)
 if (fs.existsSync(path.join(ROOT, 'demo'))) for (const f of fs.readdirSync(path.join(ROOT, 'demo'))) if (f.endsWith('.gpx')) cp(path.join(ROOT, 'demo', f), path.join(WWW, 'demo', f));
+// itinéraires EuroVelo de la Carte (dossier data/eurovelo/, s'il existe) : lus à la même adresse relative que sur le web
+const EVD = path.join(ROOT, 'data', 'eurovelo');
+if (fs.existsSync(EVD)) for (const f of fs.readdirSync(EVD, { recursive: true })) if (String(f).endsWith('.json')) cp(path.join(EVD, String(f)), path.join(WWW, 'data', 'eurovelo', String(f)));
 cp(path.join(APP, 'native', 'native.js'), path.join(WWW, 'native.js'));
 cp(path.join(APP, 'native', 'btt-logo.png'), path.join(WWW, 'btt-logo.png')); // écran de démarrage animé
 
