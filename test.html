@@ -1018,11 +1018,17 @@ body:not(.guest) .guest-only{display:none!important}
 body.lim .no-lim{display:none!important}
 html.demo-web body.lim #flowOnLbl,html.demo-web body.lim #flowBar{display:revert!important}
 body:not(.free) .free-only{display:none!important}
-dialog.plus-dlg .p-prices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
-dialog.plus-dlg .p-prices div{padding:10px;border:1px solid var(--line);border-radius:10px;text-align:center}
-dialog.plus-dlg .p-prices b{display:block;font-size:18px}
-dialog.plus-dlg .p-prices span{font-size:12.5px;color:var(--muted)}
-@media (max-width:480px){dialog.plus-dlg .p-prices div{padding:8px 4px}dialog.plus-dlg .p-prices b{font-size:16px}dialog.plus-dlg .p-prices span{font-size:11.5px}}
+/* Sillage.cc + : les 4 formules (11/12/2026). Boutons à choisir quand l'achat est possible sur ce téléphone, simple grille sinon */
+dialog.plus-dlg .p-prices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+dialog.plus-dlg .p-offer{appearance:none;font:inherit;color:var(--ink);background:var(--panel);min-height:64px;padding:10px 4px;border:1.5px solid var(--line);border-radius:10px;text-align:center;cursor:pointer}
+dialog.plus-dlg .p-offer:disabled{cursor:default;opacity:1}
+dialog.plus-dlg .p-offer[aria-checked="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 16%,var(--panel));box-shadow:inset 0 0 0 1px var(--brand)}
+dialog.plus-dlg .p-offer b{display:block;font-size:17px}
+dialog.plus-dlg .p-offer span{display:block;font-size:12.5px;color:var(--muted)}
+dialog.plus-dlg .p-legal{font-size:12px;line-height:1.45}
+dialog.plus-dlg .p-err{background:color-mix(in srgb,var(--bad,#c0392b) 14%,var(--panel))}
+dialog.plus-dlg .ft{gap:10px}
+@media (max-width:480px){dialog.plus-dlg .p-prices{grid-template-columns:repeat(2,1fr)}}
 .me-plan p{margin:0 0 10px}
 .demo-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--brand) 22%,var(--panel));font-size:11.5px;font-weight:700;color:var(--ink)}
 .gate-soc{display:flex;flex-direction:column;gap:8px;margin-bottom:4px}
@@ -2023,6 +2029,8 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
   </div>
   <div class="me-card me-plan free-only"><h3>Compte gratuit</h3><p class="hint" id="mePlanTxt"></p>
     <div class="me-btns"><button type="button" class="btn small primary" data-plus>Découvrir Sillage.cc +</button></div></div>
+  <div class="me-card me-plan" id="meSubCard" hidden><h3>Sillage.cc +</h3><p class="hint" id="meSubTxt"></p>
+    <div class="me-btns"><button type="button" class="btn small" id="meSubManage" hidden>Gérer mon abonnement</button></div></div>
   <div class="me-card"><h3>Ma façon de rouler</h3><p class="hint">Sert à calculer tes horaires de passage. Chaque mode garde les siens.</p>
     <div class="me-mseg" id="meModeSeg" role="group" aria-label="Mode"></div>
     <div id="meModes"></div></div>
@@ -2547,16 +2555,23 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
   <div class="hd"><h2 id="plusTitle">Sillage.cc +</h2><button type="button" class="x" id="plusX" aria-label="Fermer">×</button></div>
   <div class="bd">
     <p class="g-msg" id="plusMsg" hidden></p>
-    <div class="p-prices"><div><b>2,99 €</b><span>Pass 10 jours, sans renouvellement</span></div><div><b>4,99 €</b><span>par mois</span></div><div><b>34,99 €</b><span>par an, 7 jours d'essai</span></div></div>
+    <div class="p-prices" id="plusOffers" role="radiogroup" aria-label="Formules">
+      <button type="button" class="p-offer" role="radio" aria-checked="false" data-plan="week" disabled><span>1 semaine</span><b>1,99 €</b></button>
+      <button type="button" class="p-offer" role="radio" aria-checked="false" data-plan="month" disabled><span>1 mois</span><b>5,99 €</b></button>
+      <button type="button" class="p-offer" role="radio" aria-checked="false" data-plan="quarter" disabled><span>3 mois</span><b>19 €</b></button>
+      <button type="button" class="p-offer" role="radio" aria-checked="false" data-plan="year" disabled><span>1 an</span><b>49,99 €</b></button>
+    </div>
     <ul class="g-rules">
       <li><b>Sans limite</b><span>Autant de traces que tu veux, tous tes parcours enregistrés, sur ton téléphone et sur ordinateur.</span></li>
       <li><b>Une vingtaine de modèles météo</b><span>Le plus précis selon le lieu (AROME, ICON, Met Office, GFS…) et jusqu'à 16 jours. Deux semaines de trajets.</span></li>
       <li><b>Mes sorties, alertes météo, vent animé</b><span>Tes parcours classés selon la météo, une notification la veille ou le matin même, le vent qui souffle sur la carte.</span></li>
       <li><b>Export image sans filigrane</b><span>En image complète, en écran large ou en story.</span></li>
     </ul>
-    <p class="note">Les abonnements arrivent bientôt dans l'app.</p>
+    <p class="note" id="plusNote">Les abonnements arrivent bientôt dans l'app.</p>
+    <p class="note p-legal" id="plusLegal" hidden>Abonnement à renouvellement automatique : il se renouvelle au même prix à la fin de chaque période, sauf si tu l'arrêtes au moins 24 heures avant. Tu le gères et tu l'arrêtes quand tu veux, dans les réglages de ton compte App Store ou Google Play. <span id="plusTerms"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Conditions d'utilisation</a> · </span><a href="https://sillage-ride.eu/confidentialite/" target="_blank" rel="noopener">Confidentialité</a></p>
+    <p class="g-msg p-err" id="plusErr" role="alert" hidden></p>
   </div>
-  <div class="ft"><button type="button" class="btn primary" id="plusOk" autofocus>OK</button></div>
+  <div class="ft"><button type="button" class="btn" id="plusRestore" hidden>Restaurer mes achats</button><button type="button" class="btn primary" id="plusBuy" hidden>S'abonner</button><button type="button" class="btn primary" id="plusOk" autofocus>OK</button></div>
 </dialog>
 <dialog class="help guest-dlg" id="mapSoonDlg" aria-labelledby="mapSoonTitle">
   <div class="hd"><h2 id="mapSoonTitle">🎁 La Carte, c'est une surprise</h2><button type="button" class="x" id="mapSoonX" aria-label="Fermer">×</button></div>
@@ -8830,7 +8845,122 @@ const FT = { known: new Set(), left: null };
 const ftKind = m => (m === 'ultra' ? 'ultra' : 'std');
 function plusDlg(msg) {
   $('#plusMsg').hidden = !msg; $('#plusMsg').textContent = msg || '';
+  plusErr(''); plusRender();
   if (!$('#plusDlg').open) $('#plusDlg').showModal();
+  iapLoad().then(plusRender);
+}
+/* Sillage.cc + acheté dans l'app (11/12/2026, page de test) : abonnement App Store ou Google Play, par le plugin
+   NativePurchases de l'app (rien sur le web). 4 formules : Apple = 4 produits d'un même groupe, Google = 1 abonnement
+   « sillage_plus » à 4 plans de base (mêmes identifiants que la fonction serveur `store`, core.ts).
+   L'app ne décide jamais de l'accès : après un achat ou une restauration, elle envoie la preuve à la fonction `store`, qui
+   redemande l'état au store et écrit le droit ; app_users.plus_until suit, puis la page se recharge en Sillage.cc +.
+   Tant que les produits n'existent pas dans les stores (ou sur le web), l'écran garde la grille et « bientôt ». */
+const IAP = { apple: { week: 'cc.sillage.plus.week', month: 'cc.sillage.plus.month', quarter: 'cc.sillage.plus.quarter', year: 'cc.sillage.plus.year' },
+  gSub: 'sillage_plus', plans: ['week', 'month', 'quarter', 'year'], items: null, pick: 'month', busy: false, loading: null };
+const IAP_NAME = { week: T("1 semaine"), month: T("1 mois"), quarter: T("3 mois"), year: T("1 an") };
+const iapP = () => { try { const C = window.Capacitor; return (window.SILLAGE_NATIVE && C && C.Plugins && C.Plugins.NativePurchases) || null; } catch (e) { return null; } };
+const iapIos = () => window.SILLAGE_NATIVE === 'ios';
+function iapLoad() { // formules vendues par le store de ce téléphone ({ week: produit, … }) ; null si l'achat n'est pas possible ici
+  if (IAP.items) return Promise.resolve(IAP.items);
+  if (IAP.loading) return IAP.loading;
+  const P = iapP(); if (!P || GUEST) return Promise.resolve(null);
+  IAP.loading = (async () => {
+    try {
+      const ok = await P.isBillingSupported(); if (ok && ok.isBillingSupported === false) return null;
+      const { products } = await P.getProducts({ productIdentifiers: iapIos() ? IAP.plans.map(k => IAP.apple[k]) : [IAP.gSub], productType: 'subs' });
+      const items = {};
+      for (const p of products || []) {
+        let k = null;
+        if (iapIos()) k = IAP.plans.find(x => IAP.apple[x] === p.identifier);
+        else if (!p.offerId) k = p.planIdentifier === IAP.gSub ? p.identifier : p.identifier === IAP.gSub ? p.planIdentifier : null; // une entrée par plan de base
+        if (k && IAP.plans.includes(k) && !items[k]) items[k] = p;
+      }
+      IAP.items = Object.keys(items).length ? items : null;
+    } catch (e) { IAP.items = null; }
+    IAP.loading = null; return IAP.items;
+  })();
+  return IAP.loading;
+}
+function plusErr(msg) { $('#plusErr').hidden = !msg; $('#plusErr').textContent = msg || ''; }
+function plusRender() {
+  const it = IAP.items, can = !!it && FREE;
+  if (can && !it[IAP.pick]) IAP.pick = IAP.plans.find(k => it[k]);
+  document.querySelectorAll('#plusOffers .p-offer').forEach(b => {
+    const k = b.dataset.plan, p = it && it[k];
+    b.hidden = !!it && !p; b.disabled = !can || IAP.busy; b.setAttribute('aria-checked', String(can && k === IAP.pick));
+    if (p && p.priceString) b.querySelector('b').textContent = p.priceString; // prix du store, dans la monnaie du compte
+  });
+  $('#plusNote').hidden = can; $('#plusLegal').hidden = !can; $('#plusTerms').hidden = !iapIos();
+  $('#plusBuy').hidden = !can; $('#plusRestore').hidden = !(iapP() && FREE); $('#plusOk').hidden = can;
+  $('#plusBuy').disabled = $('#plusRestore').disabled = IAP.busy;
+  $('#plusBuy').textContent = IAP.busy ? T("Un instant…") : T("S'abonner");
+}
+async function iapSend(mode, list) { // la fonction serveur vérifie ces achats auprès du store et écrit le droit du compte
+  try {
+    const sb = await sbIfLogged(), tok = sb && (await sb.auth.getSession()).data.session?.access_token;
+    if (!tok) return { ok: false, error: 'auth' };
+    const r = await fetch(SB_URL + '/functions/v1/store', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ platform: iapIos() ? 'ios' : 'android', mode, purchases: list }) });
+    return (await r.json()) || { ok: false, error: 'store' };
+  } catch (e) { return { ok: false, error: 'store' }; }
+}
+const iapItem = t => (iapIos() ? { transactionId: t.transactionId, jws: t.jwsRepresentation } : { purchaseToken: t.purchaseToken || t.transactionId });
+const iapMine = list => (list || []).filter(t => t && (iapIos() ? Object.values(IAP.apple).includes(t.productIdentifier) : (t.purchaseToken || t.transactionId))).slice(0, 6).map(iapItem);
+const iapOwned = P => P.getPurchases(iapIos() ? { onlyCurrentEntitlements: true } : { productType: 'subs' }).then(r => iapMine(r && r.purchases));
+function iapDone(msg) { // le compte est passé en Sillage.cc + : le drapeau du navigateur suit, puis la page se recharge
+  try { localStorage.setItem('pmr-plan', 'plus'); } catch (e) {}
+  if ($('#plusDlg').open) $('#plusDlg').close();
+  toast(msg || T("Bienvenue dans Sillage.cc + !"), 4000); setTimeout(() => location.reload(), 1200);
+}
+async function iapBuy() {
+  const P = iapP(), it = IAP.items && IAP.items[IAP.pick]; if (!P || !it || IAP.busy) return;
+  IAP.busy = true; plusErr(''); plusRender();
+  try {
+    await sbIfLogged();
+    const o = iapIos() ? { productIdentifier: it.identifier } : { productIdentifier: IAP.gSub, planIdentifier: IAP.pick, productType: 'subs' };
+    if (!iapIos() && it.offerToken) o.offerToken = it.offerToken;
+    if (SB_UID) o.appAccountToken = SB_UID; // l'achat porte le compte Sillage : les notifications du store le retrouvent
+    const t = await P.purchaseProduct(o);
+    const r = await iapSend('buy', [iapItem(t)]);
+    if (r && r.ok && r.plus) { IAP.busy = false; iapDone(); return; }
+    plusErr(r && r.conflict ? T("Cet abonnement est rattaché à un autre compte Sillage. Touche « Restaurer mes achats » pour l'utiliser avec ce compte.")
+      : T("Ton achat est enregistré par le store, mais Sillage n'a pas encore pu le vérifier. Touche « Restaurer mes achats » dans un instant : tu ne paieras pas deux fois."));
+  } catch (e) {
+    const m = String((e && e.code) || '') + ' ' + String((e && e.message) || e || '');
+    if (/ALREADY_OWNED/i.test(m)) plusErr(T("Tu as déjà un abonnement Sillage.cc + avec ce compte App Store ou Google Play. Touche « Restaurer mes achats »."));
+    else if (!/cancel/i.test(m)) plusErr(T("L'achat n'a pas abouti. Réessaie dans un instant."));
+  }
+  IAP.busy = false; plusRender();
+}
+async function iapRestore() {
+  const P = iapP(); if (!P || IAP.busy) return;
+  IAP.busy = true; plusErr(''); plusRender();
+  try {
+    try { await P.restorePurchases(); } catch (e) {}
+    const list = await iapOwned(P);
+    if (!list.length) plusErr(T("Aucun abonnement Sillage.cc + en cours avec ce compte App Store ou Google Play."));
+    else {
+      const r = await iapSend('restore', list);
+      if (r && r.ok && r.plus) { IAP.busy = false; iapDone(T("Abonnement retrouvé : bienvenue dans Sillage.cc + !")); return; }
+      plusErr(r && r.ok ? T("Aucun abonnement Sillage.cc + en cours avec ce compte App Store ou Google Play.") : T("La vérification n'a pas abouti. Réessaie dans un instant."));
+    }
+  } catch (e) { plusErr(T("La vérification n'a pas abouti. Réessaie dans un instant.")); }
+  IAP.busy = false; plusRender();
+}
+async function iapSync() { // au démarrage, compte gratuit dans l'app : un abonnement en cours sur ce téléphone que le serveur n'aurait pas vu ?
+  const P = iapP(); if (!P || !FREE) return;
+  try { if (sessionStorage.getItem('pmr-iap-sync')) return; sessionStorage.setItem('pmr-iap-sync', '1'); } catch (e) { return; }
+  try { const list = await iapOwned(P); if (!list.length) return; const r = await iapSend('sync', list); if (r && r.ok && r.plus) iapDone(T("Abonnement retrouvé : bienvenue dans Sillage.cc + !")); } catch (e) {}
+}
+// « Moi », compte abonné : la formule, sa prochaine échéance, et le bouton qui ouvre la gestion des abonnements du store
+function mePlanRender() {
+  const p = ME.plan, on = !!p && p.ok && (p.why === 'sub' || p.why === 'until') && !!p.until;
+  $('#meSubCard').hidden = !on; if (!on) return;
+  const d = new Date(p.until).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' }), nm = IAP_NAME[p.product];
+  $('#meSubTxt').textContent = (nm ? T("Abonnement {0}.", [nm]) + ' ' : '')
+    + (p.status === 'grace' ? T("Le dernier paiement n'est pas passé : mets à jour ton moyen de paiement dans le store pour garder Sillage.cc +.")
+      : p.auto_renew === false ? T("Il s'arrête le {0}, sans renouvellement.", [d]) : p.why === 'sub' ? T("Prochain renouvellement le {0}.", [d]) : T("Accès jusqu'au {0}.", [d]));
+  $('#meSubManage').hidden = !(iapP() && ((p.source === 'apple' && iapIos()) || (p.source === 'google' && !iapIos())));
 }
 function ftResetTxt(iso) { try { return new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'long' }).format(new Date(iso)); } catch (e) { return ''; } }
 async function freeUse(id, m) { // true si la trace peut être chargée sur cette page
@@ -8862,6 +8992,11 @@ document.addEventListener('click', e => {
 $('#guestOk').addEventListener('click', () => $('#guestDlg').close());
 $('#guestX').addEventListener('click', () => $('#guestDlg').close());
 $('#plusOk').addEventListener('click', () => $('#plusDlg').close());
+$('#plusOffers').addEventListener('click', e => { const b = e.target.closest('.p-offer'); if (!b || b.disabled) return; IAP.pick = b.dataset.plan; plusRender(); });
+$('#plusBuy').addEventListener('click', iapBuy);
+$('#plusRestore').addEventListener('click', iapRestore);
+$('#meSubManage').addEventListener('click', () => { const P = iapP(); if (P) P.manageSubscriptions().catch(() => {}); });
+if (FREE && iapP()) setTimeout(iapSync, 5000);
 try { if (sessionStorage.getItem('pmr-open-plus')) { sessionStorage.removeItem('pmr-open-plus'); if (FREE) setTimeout(() => plusDlg(), 1200); } } catch (e) {}
 $('#plusX').addEventListener('click', () => $('#plusDlg').close());
 $('#meGuestRules').addEventListener('click', () => guestDlg(''));
@@ -9647,6 +9782,7 @@ function meSet(m, k, v) {
 function meRender() {
   let who = ''; try { const t = JSON.parse(localStorage.getItem(window.SB_TOKEN_NAME) || 'null'); who = t && t.user ? t.user.email : ''; } catch (e) {}
   if (GUEST) who = '';
+  if (!FREE && !GUEST && !ME.planAsked) { ME.planAsked = 1; sbIfLogged().then(sb => sb && sb.rpc('plan_info')).then(r => { ME.plan = r && !r.error ? r.data : null; mePlanRender(); }).catch(() => {}); }
   if (FREE) { const L = FT.left; $('#mePlanTxt').textContent = (L ? T("Nouvelles traces restantes ce mois-ci : {0} Sortie ou Commute, {1} Ultra (compteur remis à zéro le {2}). ", [L.std_left, L.ultra_left, ftResetTxt(L.reset)]) : '')
     + T("Le compte gratuit garde {0} parcours, avec la météo MET Norway sur 9 jours.", [FREE_MAX_ROUTES]); if (!L && !FT.asked) { FT.asked = 1; freeLeft().then(x => { if (x) meRender(); }); } }
   // v2.0 (06/11/2026) : bandeau « Salut … », compteurs, réglages par mode en − / +, valeurs de l'affichage en résumé

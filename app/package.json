@@ -24,6 +24,7 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@capgo/capacitor-social-login": "^8.7.6",
+    "@capgo/native-purchases": "8.9.17",
     "maplibre-gl": "6.19.0"
   },
   "devDependencies": {
