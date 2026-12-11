@@ -1,0 +1,37 @@
+# Itinéraires EuroVelo de la page Carte, tirés d'OpenStreetMap (Overpass) par tools/eurovelo/build.py.
+# Résultat rangé dans data/eurovelo/ du dépôt (lu par la page, embarqué dans l'app) : index.json, overview.json, cells/*.json,
+# et build.log (le journal de la dernière extraction, écrit même en cas d'échec).
+# Lancement : à la main (Actions → EuroVelo → Run workflow), ou quand le script ou ce fichier changent.
+# Données © OpenStreetMap contributors, licence ODbL.
+name: EuroVelo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/eurovelo/**", ".github/workflows/eurovelo.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eurovelo
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraction
+        run: python3 tools/eurovelo/build.py data/eurovelo
+      - name: Dépôt des données
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/eurovelo
+          git diff --cached --quiet && { echo "rien de nouveau"; exit 0; }
+          git commit -q -m "EuroVelo : données OpenStreetMap du $(date +%d/%m/%Y)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 10; done
