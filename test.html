@@ -648,6 +648,13 @@ dialog.login .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
 .flow-lbl b{font-family:var(--f-mono)}
 .map-fs .flow-bar{background:var(--panel)}
 .leaflet-flow-pane canvas{pointer-events:none}
+/* pluie animée (11/12/2026) : une petite image (1 point par case de 10 px) agrandie et lissée par le navigateur, sous les particules de vent */
+.radar-bar{justify-content:space-between}
+.radar-bar a{white-space:nowrap}
+.leaflet-radar-pane{pointer-events:none}
+.leaflet-radar-pane img{image-rendering:auto}
+.leaflet-flow-pane canvas.rain-cv{transform-origin:0 0;image-rendering:auto;transition:opacity .2s}
+html.demo-web body.lim #flowRainLbl{display:revert!important}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px 14px 4px}
 .duo-col{min-width:0;display:flex;flex-direction:column;gap:8px}
 .duo-head{display:flex;flex-direction:column;gap:3px}
@@ -2383,6 +2390,8 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
         <label class="arrows-toggle"><input type="checkbox" id="skyOn" checked> Ciel</label>
         <label class="arrows-toggle"><input type="checkbox" id="animOn" checked> Animation</label>
         <label class="arrows-toggle no-lim" id="flowOnLbl"><input type="checkbox" id="flowOn"> Vent animé</label>
+        <label class="arrows-toggle no-lim" id="flowRainLbl"><input type="checkbox" id="flowRain"> Pluie animée</label>
+        <label class="arrows-toggle no-lim" id="radarOnLbl"><input type="checkbox" id="radarOn"> Radar de pluie</label>
         <div class="seg trip-seg" role="group" aria-label="Trajet affiché sur la carte" id="tripSeg" hidden>
           <button type="button" data-trip="0" aria-pressed="true">Aller</button>
           <button type="button" data-trip="1" aria-pressed="false">Retour</button>
@@ -2396,10 +2405,14 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       </div>
       <div id="map"></div>
       <div class="flow-bar no-lim" id="flowBar" hidden>
-        <span class="flow-lbl">Vent à <b id="flowLbl"></b> <span class="hint" id="flowPos"></span></span>
+        <span class="flow-lbl"><span id="flowWhat">Vent à</span> <b id="flowLbl"></b> <span class="hint" id="flowPos"></span></span>
         <input type="range" id="flowT" min="0" max="1" step="1" aria-label="Heure du vent animé">
         <button type="button" class="btn small" id="flowPlay" aria-pressed="false" title="Faire défiler le vent de ton départ à ton arrivée" aria-label="Faire défiler le vent de ton départ à ton arrivée">▶</button>
         <button type="button" class="btn small" id="flowDep" title="Revenir à l'heure de départ">Mon départ</button>
+      </div>
+      <div class="flow-bar radar-bar no-lim" id="radarBar" hidden>
+        <span class="flow-lbl">Radar · pluie observée à <b id="radarT">–</b> <span class="hint" id="radarInfo"></span></span>
+        <a class="hint" href="https://www.rainviewer.com/" target="_blank" rel="noopener">Données météo RainViewer</a>
       </div>
       <div class="legend" id="legend"></div>
     </section>
@@ -4891,7 +4904,13 @@ function drawArrowsOn(m, rg, kOff, noArrows) {
 const FLOW = { on: false, t: null, start: null, a: 0, rider: null, status: '', main: null };
 try { FLOW.on = (!LIM || DEMO_WEB) && localStorage.getItem('pmr-flow') !== '0'; } catch (e) {} // mode démo et compte gratuit : pas de vent animé (grilles Open-Meteo) ; démo en ligne : champ de vent d'exemple (demoFlowGrid)
 $('#flowOn').checked = FLOW.on; $('#flowOn2').checked = FLOW.on;
-const flowAllowed = () => !!map && !!S.tl && S.mode !== 'taf' && FLOW.on;
+/* Pluie animée (11/12/2026, page de test, demande d'Antoine) : sur la carte de Sortie et d'Ultra, les zones de pluie PRÉVUE
+   (pas un radar) à l'heure du curseur, en masses bleues sous le vent animé et sous la trace. Même grille que le vent
+   (flowGrid : 9 × 9 lieux, une variable de plus dans la même demande, donc aucun appel compté en plus), même curseur, même
+   lecture ▶. Case « Pluie animée » (`pmr-flow-rain`, cochée par défaut), indépendante de « Vent animé ». */
+try { FLOW.rain = (!LIM || DEMO_WEB) && localStorage.getItem('pmr-flow-rain') !== '0'; } catch (e) { FLOW.rain = false; }
+$('#flowRain').checked = !!FLOW.rain;
+const flowAllowed = () => !!map && !!S.tl && S.mode !== 'taf' && (FLOW.on || FLOW.rain);
 function flowSpan() {
   const a = Math.floor((S.tl.start - 2 * 3600e3) / 900e3) * 900e3;
   return [a, Math.min(Math.ceil((S.tl.end + 2 * 3600e3) / 900e3) * 900e3, a + 15 * 864e5)];
@@ -4913,7 +4932,7 @@ async function flowGrid(vb, d0, d1, model = flowModel()) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { la.push((lat0 + (lat1 - lat0) * i / (N - 1)).toFixed(3)); lo.push((lon0 + (lon1 - lon0) * j / (N - 1)).toFixed(3)); }
   const meta = { N, lat0, lat1, lon0, lon1, d0, d1, model, bounds: L.latLngBounds([lat0, lon0], [lat1, lon1]) };
   const get = async mdl => {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${la.join(',')}&longitude=${lo.join(',')}&hourly=wind_speed_10m,wind_direction_10m${mdl ? '&models=' + mdl : ''}&wind_speed_unit=kmh&timeformat=unixtime&timezone=GMT&start_date=${d0}&end_date=${d1}`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${la.join(',')}&longitude=${lo.join(',')}&hourly=wind_speed_10m,wind_direction_10m,precipitation${mdl ? '&models=' + mdl : ''}&wind_speed_unit=kmh&timeformat=unixtime&timezone=GMT&start_date=${d0}&end_date=${d1}`;
     const res = await omFetch(url, 30000);
     const js = await res.json(), arr = Array.isArray(js) ? js : [js];
     if (!res.ok || arr.length !== N * N || arr.some(x => !x || !x.hourly)) throw new Error(T("réponse incomplète"));
@@ -4924,12 +4943,14 @@ async function flowGrid(vb, d0, d1, model = flowModel()) {
     let arr = model ? await get(model).catch(() => null) : null, alt = null;
     if (!arr) arr = await get(null);
     else if (arr.some(L0 => L0.hourly.wind_speed_10m.some(x => x == null))) alt = await get(null).catch(() => null);
-    const t0 = arr[0].hourly.time[0], n = arr[0].hourly.time.length, u = new Float32Array(N * N * n), v = new Float32Array(N * N * n);
-    arr.forEach((L0, k) => { let ws = L0.hourly.wind_speed_10m, wd = L0.hourly.wind_direction_10m; const B = alt && alt[k] && alt[k].hourly;
+    const t0 = arr[0].hourly.time[0], n = arr[0].hourly.time.length, u = new Float32Array(N * N * n), v = new Float32Array(N * N * n), p = new Float32Array(N * N * n);
+    arr.forEach((L0, k) => { let ws = L0.hourly.wind_speed_10m, wd = L0.hourly.wind_direction_10m; const B = alt && alt[k] && alt[k].hourly, pr = L0.hourly.precipitation || [];
       for (let h = 0; h < n; h++) {
         let s = ws[h], dd = wd[h]; if ((s == null || dd == null) && B && B.time[h] === L0.hourly.time[h]) { s = B.wind_speed_10m[h]; dd = B.wind_direction_10m[h]; }
-        s = s || 0; const d = (dd || 0) * RAD; u[k * n + h] = -s * Math.sin(d); v[k * n + h] = -s * Math.cos(d); } }); // vers où va le vent
-    const g = { ...meta, n, t0, u, v }; FLOW_GRIDS.unshift(g); FLOW_GRIDS.length = Math.min(FLOW_GRIDS.length, 6);
+        s = s || 0; const d = (dd || 0) * RAD; u[k * n + h] = -s * Math.sin(d); v[k * n + h] = -s * Math.cos(d); // vers où va le vent
+        let q = pr[h]; if (q == null && B && B.precipitation && B.time[h] === L0.hourly.time[h]) q = B.precipitation[h];
+        p[k * n + h] = q || 0; } }); // pluie de l'heure qui se termine à h (mm)
+    const g = { ...meta, n, t0, u, v, p }; FLOW_GRIDS.unshift(g); FLOW_GRIDS.length = Math.min(FLOW_GRIDS.length, 6);
     return g;
   })();
   FLOW_PENDING.set(meta, pr);
@@ -4941,28 +4962,49 @@ async function flowGrid(vb, d0, d1, model = flowModel()) {
 function demoFlowGrid(vb, d0, d1) {
   const pad = vb.pad(0.35), N = 9, lat0 = pad.getSouth(), lat1 = pad.getNorth(), lon0 = pad.getWest(), lon1 = pad.getEast();
   const smp = wxSmp(), wx = S.wxBase || S.wx || [], day0 = Date.parse(d0 + 'T00:00:00Z') / 1000, n = (Math.round((Date.parse(d1 + 'T00:00:00Z') / 1000 - day0) / 3600) + 24);
-  const u = new Float32Array(N * N * n), v = new Float32Array(N * N * n), coslat = Math.cos((lat0 + lat1) / 2 * RAD);
+  const u = new Float32Array(N * N * n), v = new Float32Array(N * N * n), p = new Float32Array(N * N * n), coslat = Math.cos((lat0 + lat1) / 2 * RAD);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const la = lat0 + (lat1 - lat0) * i / (N - 1), lo = lon0 + (lon1 - lon0) * j / (N - 1), k = i * N + j;
     const w = smp.map((s, q) => { const dy = s.lat - la, dx = (s.lon - lo) * coslat; return 1 / (0.0004 + dx * dx + dy * dy); });
     const sw = w.reduce((a, b) => a + b, 0) || 1;
     for (let h = 0; h < n; h++) {
-      let uu = 0, vv = 0;
+      let uu = 0, vv = 0, pp = 0;
       for (let q = 0; q < smp.length; q++) { const L = wx[q]; if (!L) continue;
         const ix = clamp(Math.round((day0 + h * 3600 - L.t0) / 3600), 0, L.n - 1), sp = L.ws[ix] || 0, d = (L.wd[ix] || 0) * RAD;
-        uu += -sp * Math.sin(d) * w[q]; vv += -sp * Math.cos(d) * w[q]; }
+        uu += -sp * Math.sin(d) * w[q]; vv += -sp * Math.cos(d) * w[q]; pp += ((L.pr && L.pr[ix]) || 0) * w[q]; }
       uu /= sw; vv /= sw;
+      // pluie d'exemple : celle de la trace, en masses qui se déforment lentement (pas uniforme sur toute la carte)
+      p[k * n + h] = Math.max(0, pp / sw * (0.9 + 1.1 * Math.sin(i * 0.8 + j * 0.6 + h * 0.13)));
       const sw0 = Math.sin(i * 1.3 + j * 0.9 + h * 0.11), rot = sw0 * 18 * RAD, f = 1 + 0.2 * Math.sin(i * 0.7 - j * 1.1 + h * 0.07);
       u[k * n + h] = (uu * Math.cos(rot) - vv * Math.sin(rot)) * f; v[k * n + h] = (uu * Math.sin(rot) + vv * Math.cos(rot)) * f;
     }
   }
-  return { N, lat0, lat1, lon0, lon1, d0, d1, bounds: L.latLngBounds([lat0, lon0], [lat1, lon1]), n, t0: day0, u, v };
+  return { N, lat0, lat1, lon0, lon1, d0, d1, bounds: L.latLngBounds([lat0, lon0], [lat1, lon1]), n, t0: day0, u, v, p };
 }
-// o = { map(), time(), span(), allowed(), status(txt) }
+// o = { map(), time(), span(), allowed(), status(txt), wind() (vrai par défaut), rain() (faux par défaut) }
 function flowEngine(o) {
-  const E = { cv: null, field: null, parts: [], raf: 0, frames: 0, vis: true, grid: null, seq: 0, cell: 10 }, m = o.map();
+  const E = { cv: null, rv: null, field: null, parts: [], raf: 0, frames: 0, vis: true, grid: null, seq: 0, cell: 10 }, m = o.map();
   if (!m.getPane('flowPane')) { m.createPane('flowPane').style.zIndex = 350; m.getPane('flowPane').classList.add('leaflet-flow-pane'); }
-  E.hide = () => { if (E.cv) E.cv.style.opacity = 0; E.parts = []; };
+  const wantW = () => !o.wind || o.wind(), wantR = () => !!(o.rain && o.rain());
+  E.hide = () => { if (E.cv) E.cv.style.opacity = 0; if (E.rv) E.rv.style.opacity = 0; E.parts = []; };
+  // Pluie : une image d'un point par case, agrandie par le navigateur (bords fondus). Transparente sous 0,05 mm/h, puis du bleu
+  // clair au bleu foncé comme la couleur « Pluie » de la trace (échelle logarithmique, 0,1 → 8 mm/h), gris en vision monochrome.
+  E.rainDraw = (R, cols, rows) => {
+    if (!R) { if (E.rv) E.rv.style.opacity = 0; return; }
+    const pane = m.getPane('flowPane');
+    if (!E.rv) { E.rv = L.DomUtil.create('canvas', 'rain-cv'); pane.insertBefore(E.rv, pane.firstChild); }
+    const rv = E.rv, cs = E.cell; if (rv.width !== cols || rv.height !== rows) { rv.width = cols; rv.height = rows; }
+    rv.style.width = cols * cs + 'px'; rv.style.height = rows * cs + 'px';
+    const c = rv.getContext('2d'), im = c.createImageData(cols, rows), d = im.data;
+    const A = hexToRgb(CVD === 'mono' ? '#cfcfcf' : '#9cc7ef'), B = hexToRgb(CVD === 'mono' ? '#000000' : '#123f8c'), LG = Math.log10(80);
+    for (let k = 0; k < R.length; k++) {
+      const mm = R[k]; if (!(mm > 0.05)) continue;
+      const f = clamp(Math.log10(mm * 10) / LG, 0, 1), on = clamp((mm - 0.05) / 0.15, 0, 1), q = k * 4;
+      d[q] = A[0] + (B[0] - A[0]) * f; d[q + 1] = A[1] + (B[1] - A[1]) * f; d[q + 2] = A[2] + (B[2] - A[2]) * f; d[q + 3] = 255 * on * (0.34 + 0.36 * f);
+    }
+    c.putImageData(im, 0, 0);
+    L.DomUtil.setPosition(rv, m.containerPointToLayerPoint([-cs / 2, -cs / 2])); rv.style.opacity = 1;
+  };
   E.stop = () => { cancelAnimationFrame(E.raf); E.raf = 0; };
   E.off = () => { E.stop(); E.hide(); };
   E.load = async () => {
@@ -4974,10 +5016,10 @@ function flowEngine(o) {
     if (d0 > d1) { o.status(T("pas de prévision à cette date")); E.off(); return; }
     const seq = ++E.seq, vb = m.getBounds();
     const mdl = flowModel(), quick = FLOW_GRIDS.find(g => g.d0 <= d0 && g.d1 >= d1 && (g.model || null) === mdl && g.bounds.contains(vb) && (g.lat1 - g.lat0) < (vb.getNorth() - vb.getSouth()) * 4);
-    if (!quick) o.status(T("chargement du vent…"));
+    if (!quick) o.status(wantW() ? T("chargement du vent…") : T("chargement de la pluie…"));
     // même grille qu'avant (changement d'heure, petit déplacement) : les particules continuent, sans repartir de zéro
     try { const g = await flowGrid(vb, d0, d1, mdl); if (seq !== E.seq) return; const same = g === E.grid; E.grid = g; o.status(''); E.build(same); }
-    catch (e) { if (seq === E.seq) { o.status(T("vent animé indisponible")); E.off(); } }
+    catch (e) { if (seq === E.seq) { o.status(wantW() ? T("vent animé indisponible") : T("pluie animée indisponible")); E.off(); } }
   };
   // champ de vent à l'écran pour l'heure choisie (cases de 10 px), puis particules
   E.build = keep => {
@@ -4987,13 +5029,19 @@ function flowEngine(o) {
     const x = clamp((o.time() / 1000 - g.t0) / 3600, 0, g.n - 1.001), h0 = Math.floor(x), fh = x - h0;
     const at = (arr, k) => arr[k * g.n + h0] * (1 - fh) + arr[k * g.n + h0 + 1] * fh;
     const U = new Float32Array(cols * rows), V = new Float32Array(cols * rows), N = g.N;
+    // pluie : g.p[h] = cumul de l'heure qui finit à h, donc l'intensité « à l'instant t » se lit une demi-heure plus loin
+    const R = wantR() && g.p ? new Float32Array(cols * rows) : null, xr = clamp(x + 0.5, 0, g.n - 1.001), r0 = Math.floor(xr), fr = xr - r0;
+    const atR = k => g.p[k * g.n + r0] * (1 - fr) + g.p[k * g.n + r0 + 1] * fr;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const ll = m.containerPointToLatLng([c * cs, r * cs]);
       const fi = clamp((ll.lat - g.lat0) / (g.lat1 - g.lat0) * (N - 1), 0, N - 1.001), fj = clamp((ll.lng - g.lon0) / (g.lon1 - g.lon0) * (N - 1), 0, N - 1.001);
       const i0 = Math.floor(fi), j0 = Math.floor(fj), di = fi - i0, dj = fj - j0, k00 = i0 * N + j0, k01 = k00 + 1, k10 = k00 + N, k11 = k10 + 1;
       const bil = arr => (at(arr, k00) * (1 - dj) + at(arr, k01) * dj) * (1 - di) + (at(arr, k10) * (1 - dj) + at(arr, k11) * dj) * di;
       U[r * cols + c] = bil(g.u); V[r * cols + c] = bil(g.v);
+      if (R) R[r * cols + c] = (atR(k00) * (1 - dj) + atR(k01) * dj) * (1 - di) + (atR(k10) * (1 - dj) + atR(k11) * dj) * di;
     }
+    E.rainDraw(R, cols, rows);
+    if (!wantW()) { E.stop(); E.parts = []; E.field = null; if (E.cv) E.cv.style.opacity = 0; return; } // pluie seule : pas de particules
     const old = E.field;
     E.field = { cols, rows, U, V, w: size.x, h: size.y };
     if (!E.cv) E.cv = L.DomUtil.create('canvas', 'flow-cv', m.getPane('flowPane'));
@@ -5042,6 +5090,7 @@ function flowHide() { if (FLOW.main) FLOW.main.hide(); }
 function flowLabel() {
   const t = FLOW.t, tl = S.tl, P = S.P;
   $('#flowLbl').textContent = whenTxt(t, tl.start);
+  $('#flowWhat').textContent = FLOW.on && FLOW.rain ? T("Vent et pluie à") : FLOW.rain ? T("Pluie à") : T("Vent à");
   const TT = tl.times; let i = 0; { let lo = 0, hi = P.n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (TT[m] < t) lo = m + 1; else hi = m; } i = lo; }
   // position entre deux points de la trace, au prorata du temps (le point glisse au lieu de sauter)
   const j = t <= tl.start ? 0 : t >= tl.end ? P.n - 1 : i, q = P.pts[j], o = P.pts[Math.max(0, j - 1)];
@@ -5052,7 +5101,8 @@ function flowLabel() {
   FLOW.rider.setLatLng([p.lat, p.lon]); if (!map.hasLayer(FLOW.rider)) FLOW.rider.addTo(map);
 }
 function flowUpdate(newRun) {
-  if (map && !FLOW.main) { FLOW.main = flowEngine({ map: () => map, time: () => FLOW.t, span: flowSpan, allowed: flowAllowed, status: s => { FLOW.status = s; if (S.tl && flowAllowed()) flowLabel(); } }); map.on('dragstart', flowPause); map.on('zoomstart', () => { if (FLOW.play && FLOW.pl && performance.now() - FLOW.pl.t0 > 1500) flowPause(); }); }
+  if (RADAR.on || !$('#radarBar').hidden) radarUpdate();
+  if (map && !FLOW.main) { FLOW.main = flowEngine({ map: () => map, time: () => FLOW.t, span: flowSpan, allowed: flowAllowed, wind: () => FLOW.on, rain: () => FLOW.rain, status: s => { FLOW.status = s; if (S.tl && flowAllowed()) flowLabel(); } }); map.on('dragstart', flowPause); map.on('zoomstart', () => { if (FLOW.play && FLOW.pl && performance.now() - FLOW.pl.t0 > 1500) flowPause(); }); }
   if (!flowAllowed() || (newRun && S.tl && FLOW.start !== S.tl.start)) flowPause(); else flowPlayUI(); // nouvel horaire : pause ; simple changement d'onglet (Vent, Pluie…) : la lecture continue
   if (!flowAllowed()) { $('#flowBar').hidden = true; if (FLOW.main) FLOW.main.off(); if (FLOW.rider && map && map.hasLayer(FLOW.rider)) FLOW.rider.remove(); return; }
   $('#flowBar').hidden = false;
@@ -5066,6 +5116,74 @@ function flowUpdate(newRun) {
   // nouvel horaire), la lecture ▶ part toute seule ; jamais si « Animation » est décochée ou si les mouvements sont réduits
   if (FLOW.auto) { FLOW.auto = 0; clearTimeout(FLOW.autoT); FLOW.autoT = setTimeout(() => { if (!FLOW.play && flowAllowed() && flowPlayable()) flowPlay(); }, 500); }
 }
+/* Radar de pluie (11/12/2026, page de test, demande d'Antoine : « la version gratuite de RainViewer ») : la pluie OBSERVÉE
+   des 2 dernières heures (une image toutes les 10 minutes), pas une prévision : utile pour un départ maintenant.
+   - Source : https://api.rainviewer.com/public/weather-maps.json (liste des images, relue au plus toutes les 5 minutes),
+     tuiles `{host}{path}/512/{z}/{x}/{y}/2/1_1.png` (couleurs « Universal Blue », lissage, neige à part). Zoom natif 7 au
+     plus depuis le 01/01/2026 : au zoom d'une trace l'image est agrandie, donc floue. Aucune image là où il n'y a pas de radar.
+   - Case « Radar de pluie » (`pmr-radar`, décochée par défaut), carte de Sortie et d'Ultra, pas en démo ni en compte gratuit.
+     Dernière image affichée ; si « Animation » est cochée, les 2 heures défilent en boucle (pause sur la dernière).
+   - Mention « Données météo RainViewer » avec lien, demandée par RainViewer.
+   - ATTENTION : l'API gratuite est réservée à un usage personnel ou éducatif (« personal and educational use only »).
+     Avant toute mise en ligne dans une app payante, il faut l'accord de RainViewer (ils traitent au cas par cas). */
+const RADAR = { on: false, frames: [], host: '', layers: new Map(), i: -1, at: 0, timer: 0, tick: 0, busy: null };
+try { RADAR.on = !LIM && localStorage.getItem('pmr-radar') === '1'; } catch (e) {}
+$('#radarOn').checked = RADAR.on;
+const radarAllowed = () => !!map && !!S.tl && S.mode !== 'taf' && RADAR.on && !LIM;
+function radarFetch() { // liste des images ; garde la précédente si le réseau manque
+  if (RADAR.frames.length && Date.now() - RADAR.at < 5 * 60e3) return Promise.resolve(true);
+  if (RADAR.busy) return RADAR.busy;
+  RADAR.busy = (async () => {
+    try {
+      const r = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+      const j = await r.json(), host = String(j.host || '');
+      const fr = ((j.radar && j.radar.past) || []).filter(f => f && Number.isFinite(f.time) && /^\/v2\/radar\/[\w\/-]+$/.test(String(f.path))).slice(-13);
+      if (!r.ok || !/^https:\/\/[a-z0-9.-]+\.rainviewer\.com$/.test(host) || !fr.length) throw new Error('radar');
+      RADAR.host = host; RADAR.frames = fr; RADAR.at = Date.now();
+      // les images sorties de la liste sont retirées de la carte
+      for (const [k, l] of RADAR.layers) if (!fr.some(f => f.path === k)) { l.remove(); RADAR.layers.delete(k); }
+      return true;
+    } catch (e) { return RADAR.frames.length > 0; } finally { RADAR.busy = null; }
+  })();
+  return RADAR.busy;
+}
+function radarLayer(f) {
+  let l = RADAR.layers.get(f.path);
+  if (!l) { l = L.tileLayer(RADAR.host + f.path + '/512/{z}/{x}/{y}/2/1_1.png', { tileSize: 512, zoomOffset: -1, maxNativeZoom: 8, opacity: 0, pane: 'radarPane', keepBuffer: 1, updateWhenZooming: false,
+    attribution: '<a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>' }); RADAR.layers.set(f.path, l); }
+  if (!map.hasLayer(l)) l.addTo(map);
+  return l;
+}
+function radarShow(i) { // une seule image visible ; les autres restent chargées, transparentes
+  const fr = RADAR.frames; if (!fr.length) return; i = clamp(i, 0, fr.length - 1); RADAR.i = i;
+  radarLayer(fr[i]); fr.forEach((f, k) => { const l = RADAR.layers.get(f.path); if (l) l.setOpacity(k === i ? 0.72 : 0); });
+  const t = fr[i].time * 1000, ago = Math.max(0, Math.round((Date.now() - t) / 60e3));
+  $('#radarT').textContent = new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+  $('#radarInfo').textContent = ago < 1 ? T("· à l'instant") : ago < 60 ? T("· il y a {0} min", [ago]) : T("· il y a {0} h {1}", [Math.floor(ago / 60), String(ago % 60).padStart(2, '0')]);
+}
+function radarStop() { clearTimeout(RADAR.timer); RADAR.timer = 0; }
+function radarLoop() { // défilement des 2 heures, puis pause sur la dernière image
+  radarStop(); if (!radarAllowed() || !RADAR.frames.length) return;
+  const n = RADAR.frames.length, anim = $('#animOn').checked && !reducedMotion();
+  if (!anim || document.hidden) { radarShow(n - 1); RADAR.timer = setTimeout(radarUpdate, 60e3); return; }
+  const next = RADAR.i >= n - 1 ? 0 : RADAR.i + 1; radarShow(next);
+  if (next === 0) RADAR.frames.forEach(radarLayer); // les autres images se chargent pendant la boucle
+  if (next === n - 1 && ++RADAR.tick % 6 === 0) { RADAR.timer = setTimeout(radarUpdate, 2500); return; } // toutes les 6 boucles : nouvelle image ?
+  RADAR.timer = setTimeout(radarLoop, next === n - 1 ? 2500 : 450);
+}
+async function radarUpdate() {
+  radarStop();
+  if (!radarAllowed()) { $('#radarBar').hidden = true; for (const l of RADAR.layers.values()) l.remove(); return; }
+  if (!map.getPane('radarPane')) { map.createPane('radarPane').style.zIndex = 340; map.getPane('radarPane').classList.add('leaflet-radar-pane'); }
+  $('#radarBar').hidden = false;
+  if (!RADAR.frames.length) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· chargement…"); }
+  const ok = await radarFetch(); if (!radarAllowed()) return;
+  if (!ok) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· radar indisponible (connexion requise)"); RADAR.timer = setTimeout(radarUpdate, 60e3); return; }
+  if (RADAR.i < 0 || RADAR.i >= RADAR.frames.length) RADAR.i = RADAR.frames.length - 2;
+  radarLoop();
+}
+$('#radarOn').addEventListener('change', () => { RADAR.on = $('#radarOn').checked; RADAR.i = -1; try { localStorage.setItem('pmr-radar', RADAR.on ? '1' : '0'); } catch (e) {} radarUpdate(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && radarAllowed()) radarUpdate(); });
 function flowSetOn(on) {
   FLOW.on = on; $('#flowOn').checked = on; $('#flowOn2').checked = on;
   try { localStorage.setItem('pmr-flow', on ? '1' : '0'); } catch (e) {}
@@ -5109,6 +5227,7 @@ $('#flowT').addEventListener('input', () => { flowPause(); FLOW.t = FLOW.a + (+$
 $('#flowDep').addEventListener('click', () => { flowPause(); FLOW.t = Math.round(S.tl.start / 900e3) * 900e3; flowUpdate(false); });
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { if (!flowPlayable()) flowPause(); flowPlayUI(); }); } catch (e) {}
 $('#flowOn').addEventListener('change', () => flowSetOn($('#flowOn').checked));
+$('#flowRain').addEventListener('change', () => { FLOW.rain = $('#flowRain').checked; try { localStorage.setItem('pmr-flow-rain', FLOW.rain ? '1' : '0'); } catch (e) {} flowUpdate(false); if (S.wx) renderLegend(); });
 $('#flowOn2').addEventListener('change', () => flowSetOn($('#flowOn2').checked));
 $('#animOn').addEventListener('change', () => { if (!flowPlayable()) flowPause(); flowPlayUI(); if (FLOW.main) FLOW.main.wake(); for (const f of DUO.flows) if (f) f.wake(); });
 function renderLegend() {
@@ -5122,7 +5241,8 @@ function renderLegend() {
   else if ($('#arrowsOn').checked) el.innerHTML += T("<div class=\"wrow\"><span>Flèches : sens où va le vent · pastille : {0}température et vent à l'heure de passage</span><span>Force<span class=\"wscale\">{1}</span></span></div>", [$('#skyOn').checked ? T('ciel, ') : '', WIND_SCALE.map((w, i) => `<span style="background:${w[1]};color:${w[3]}" title="${w[2]}">${i === WIND_SCALE.length - 1 ? fV(w[0]) + '+' : fV(w[0]) + '–' + fV(WIND_SCALE[i + 1][0])}</span>`).join('')]);
   else if ($('#skyOn').checked) el.innerHTML += T("<div class=\"wrow\"><span>Pastilles : ciel (soleil, lune la nuit, nuages, pluie) et température à l'heure de passage</span></div>");
   // vent animé et flèches ne montrent pas la même heure (26/11/2026) : on le dit
-  if (S.metric === 'wind' && flowAllowed() && !(S.laps && !S.laps.taf)) el.innerHTML += T("<div class=\"wrow\"><span>Vent animé : vent à l'heure du curseur, partout sur la carte · flèches : vent à ton heure de passage à cet endroit</span></div>");
+  if (FLOW.rain && flowAllowed()) el.innerHTML += `<div class="wrow"><span>${T("Pluie animée : pluie prévue à l'heure du curseur, partout sur la carte (prévision, pas un radar)")}</span><span>${fR(0.1)} ${UL.mmh} <i class="ramp" style="background:linear-gradient(90deg,${CVD === 'mono' ? '#cfcfcf,#000000' : '#9cc7ef,#123f8c'})"></i> ${fR(8)} ${UL.mmh}</span></div>`;
+  if (S.metric === 'wind' && FLOW.on && flowAllowed() && !(S.laps && !S.laps.taf)) el.innerHTML += T("<div class=\"wrow\"><span>Vent animé : vent à l'heure du curseur, partout sur la carte · flèches : vent à ton heure de passage à cet endroit</span></div>");
 }
 /* ---------- export image (page Sortie) : carte avec la trace et le vent + profil météo ---------- */
 // L'image reprend la vue actuelle de la carte : zoomer / cadrer avant d'exporter. Les tuiles du fond sont rechargées
