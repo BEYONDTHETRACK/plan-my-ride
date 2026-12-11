@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Itinéraires EuroVelo pour la page Carte de Sillage, tirés d'OpenStreetMap (Overpass).
 
-    python3 tools/eurovelo/build.py [dossier de sortie, par défaut data/eurovelo]
+    python3 tools/eurovelo/build.py --route 6 [--stage DOSSIER] [--out data/eurovelo]   un itinéraire → DOSSIER/EV6.json
+    python3 tools/eurovelo/build.py --assemble [--stage DOSSIER] [--out data/eurovelo]  tous les itinéraires → data/eurovelo
+    python3 tools/eurovelo/build.py [--out data/eurovelo]                               les deux à la suite (tous les itinéraires)
 
 Pour chaque itinéraire (relations route=bicycle, network=icn, ref EV1 … EV19, avec leurs sous-relations) :
 tronçons recollés bout à bout, simplifiés, puis écrits en deux niveaux de détail :
   - overview.json : toute l'Europe, tracé grossier (vue de loin) ;
   - cells/<lat>_<lon>.json : tracé fin, découpé en carrés de 2° (lus seulement pour la zone affichée) ;
-  - index.json : date, liste des itinéraires (km, carrés) et des carrés disponibles.
+  - index.json : date, liste des itinéraires (km) et des carrés disponibles ;
+  - build.log : journal de l'extraction (complété à chaque itinéraire, pour suivre une tâche en cours).
 Les tracés sont des « polylines encodées » (précision 5), le format compact habituel.
 Un itinéraire dont la demande échoue est repris de la sortie précédente, s'il y en a une.
 Données © OpenStreetMap contributors (ODbL).
@@ -26,30 +29,36 @@ MIN_OVER = 3000.0   # m : tronçons plus courts absents de la vue de loin
 
 def query(ref):
     # l'itinéraire et trois niveaux de sous-relations (pays, régions, étapes), puis leurs chemins avec leur géométrie
-    return f"""[out:json][timeout:300][maxsize:1500000000];
+    return f"""[out:json][timeout:240];
 relation["route"="bicycle"]["network"="icn"]["ref"~"^(EV|EuroVelo) ?{ref}$",i]->.a;
 (.a; rel(r.a);)->.b; (.b; rel(r.b);)->.c; (.c; rel(r.c);)->.d;
 way(r.d);
 out ids geom qt;"""
 
 
-def overpass(q, log):
+def overpass(q, log, first=0):
+    """Deux tours des serveurs au plus (en partant d'un serveur différent à chaque itinéraire), 5 min par demande."""
     last = None
-    for attempt in range(6):
-        for url in SERVERS:
+    for attempt in range(2):
+        for k in range(len(SERVERS)):
+            url = SERVERS[(first + k) % len(SERVERS)]
+            host = urllib.parse.urlparse(url).netloc
+            t0 = time.time()
             try:
                 req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=420) as r:
-                    j = json.loads(r.read().decode("utf-8"))
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    raw = r.read()
+                j = json.loads(raw.decode("utf-8"))
                 rem = str(j.get("remark", ""))
                 if "error" in rem.lower() or "timed out" in rem.lower():
                     raise RuntimeError(rem[:120])
+                log(f"    {host} : {len(raw) // 1024} Ko en {time.time() - t0:.0f} s")
                 return j.get("elements", [])
             except Exception as e:  # serveur saturé, limite par adresse, délai : on essaie le suivant
-                last = f"{urllib.parse.urlparse(url).netloc}: {type(e).__name__} {str(e)[:100]}"
+                last = f"{host} : {type(e).__name__} {str(e)[:100]} ({time.time() - t0:.0f} s)"
                 log(f"    … {last}")
-                time.sleep(4)
-        time.sleep(30 + 30 * attempt)
+                time.sleep(10)
+        time.sleep(45)
     raise RuntimeError(last or "overpass")
 
 
@@ -179,62 +188,88 @@ def build_route(ref, elements):
             "over": [encode(l) for l in over], "cells": cells}
 
 
-def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else "data/eurovelo"
+def one_route(ref, stage, log):
+    name = f"EV{ref}"
+    log(f"{name} …")
+    try:
+        r = build_route(ref, overpass(query(ref), log, first=REFS.index(ref) if ref in REFS else 0))
+        if r["km"] < 50:
+            raise RuntimeError(f"réponse vide ({r['ways']} chemins)")
+        log(f"  {r['ways']} chemins → {r['lines']} lignes, {r['km']} km, {r['points']} points, {len(r['cells'])} carrés")
+        os.makedirs(stage, exist_ok=True)
+        json.dump({"ref": name, "km": r["km"], "at": datetime.date.today().isoformat(), "over": r["over"],
+                   "cells": {f"{la}_{lo}": ls for (la, lo), ls in r["cells"].items()}}, open(os.path.join(stage, name + ".json"), "w", encoding="utf-8"))
+        return True
+    except Exception as e:
+        log(f"  ÉCHEC : {e}")
+        return False
+
+
+def assemble(stage, out, log):
     os.makedirs(os.path.join(out, "cells"), exist_ok=True)
-    logf = open(os.path.join(out, "build.log"), "w", encoding="utf-8")
-    def log(m):
-        print(m, flush=True); logf.write(m + "\n"); logf.flush()
     old_over = {}
     try:
         old_over = {r["ref"]: r for r in json.load(open(os.path.join(out, "overview.json"), encoding="utf-8"))["routes"]}
     except Exception:
         pass
-    old_cells = {}  # (lat, lon) -> {ref: [lignes]} de la sortie précédente
+    old_cells = {}  # "lat_lon" -> {ref: [lignes]} de la sortie précédente
     for f in os.listdir(os.path.join(out, "cells")):
         try:
-            la, lo = f[:-5].split("_")
-            old_cells[(int(la), int(lo))] = json.load(open(os.path.join(out, "cells", f), encoding="utf-8"))
+            old_cells[f[:-5]] = json.load(open(os.path.join(out, "cells", f), encoding="utf-8"))
         except Exception:
             pass
     today = datetime.date.today().isoformat()
     routes, cells, failed = [], {}, []
     for ref in REFS:
         name = f"EV{ref}"
-        log(f"{name} …")
         try:
-            r = build_route(ref, overpass(query(ref), log))
-            if r["km"] < 50:
-                raise RuntimeError(f"réponse vide ({r['ways']} chemins)")
-            log(f"  {r['ways']} chemins → {r['lines']} lignes, {r['km']} km, {r['points']} points, {len(r['cells'])} carrés")
-            routes.append({"ref": name, "km": r["km"], "at": today, "lines": r["over"]})
+            r = json.load(open(os.path.join(stage, name + ".json"), encoding="utf-8"))
+            routes.append({"ref": name, "km": r["km"], "at": r["at"], "lines": r["over"]})
             for c, ls in r["cells"].items():
                 cells.setdefault(c, {})[name] = ls
-        except Exception as e:
+        except Exception:
             failed.append(name)
-            log(f"  ÉCHEC : {e}")
             if name in old_over:  # on garde l'ancien tracé de cet itinéraire
                 routes.append(old_over[name])
                 for c, d in old_cells.items():
                     if name in d:
                         cells.setdefault(c, {})[name] = d[name]
-                log("  → tracé précédent gardé")
-        time.sleep(8)
+                log(f"{name} : tracé précédent gardé")
     if not routes:
         log("Aucun itinéraire : rien n'est écrit.")
-        sys.exit(1)
+        return False
     dump = lambda o, p: json.dump(o, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     for f in os.listdir(os.path.join(out, "cells")):
         os.remove(os.path.join(out, "cells", f))
-    for (la, lo), d in cells.items():
-        dump(d, os.path.join(out, "cells", f"{la}_{lo}.json"))
+    for c, d in cells.items():
+        dump(d, os.path.join(out, "cells", c + ".json"))
     dump({"v": 1, "at": today, "routes": routes}, os.path.join(out, "overview.json"))
     dump({"v": 1, "at": today, "cell": CELL, "source": "© OpenStreetMap contributors (ODbL)",
           "routes": [{"ref": r["ref"], "km": r["km"], "at": r.get("at", today)} for r in routes],
-          "cells": sorted(f"{la}_{lo}" for la, lo in cells), "failed": failed}, os.path.join(out, "index.json"))
+          "cells": sorted(cells), "failed": failed}, os.path.join(out, "index.json"))
     size = sum(os.path.getsize(os.path.join(out, "cells", f)) for f in os.listdir(os.path.join(out, "cells")))
     log(f"{len(routes)} itinéraires, {sum(r['km'] for r in routes)} km, {len(cells)} carrés ({size // 1024} Ko), vue de loin {os.path.getsize(os.path.join(out, 'overview.json')) // 1024} Ko"
         + (f" ; échecs : {', '.join(failed)}" if failed else ""))
+    return True
+
+
+def main():
+    a = sys.argv[1:]
+    opt = lambda k, d: a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else d
+    out, stage = opt("--out", "data/eurovelo"), opt("--stage", "/tmp/eurovelo-stage")
+    os.makedirs(out, exist_ok=True)
+    logf = open(os.path.join(out, "build.log"), "a", encoding="utf-8")
+    def log(m):
+        print(m, flush=True); logf.write(m + "\n"); logf.flush()
+    if "--route" in a:
+        one_route(int(opt("--route", "0")), stage, log)
+        return
+    if "--assemble" not in a:
+        for ref in REFS:
+            one_route(ref, stage, log)
+            time.sleep(8)
+    if not assemble(stage, out, log):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

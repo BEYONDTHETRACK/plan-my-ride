@@ -1,6 +1,6 @@
 # Itinéraires EuroVelo de la page Carte, tirés d'OpenStreetMap (Overpass) par tools/eurovelo/build.py.
 # Résultat rangé dans data/eurovelo/ du dépôt (lu par la page, embarqué dans l'app) : index.json, overview.json, cells/*.json,
-# et build.log (le journal de la dernière extraction, écrit même en cas d'échec).
+# et build.log (le journal de l'extraction, déposé après chaque itinéraire pour suivre la tâche en cours).
 # Lancement : à la main (Actions → EuroVelo → Run workflow), ou quand le script ou ce fichier changent.
 # Données © OpenStreetMap contributors, licence ODbL.
 name: EuroVelo
@@ -15,23 +15,32 @@ permissions:
   contents: write
 
 concurrency:
-  group: eurovelo
-  cancel-in-progress: false
+  group: eurovelo-v2
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - name: Extraction
-        run: python3 tools/eurovelo/build.py data/eurovelo
-      - name: Dépôt des données
-        if: always()
+      - name: Extraction, un itinéraire à la fois
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/eurovelo
-          git diff --cached --quiet && { echo "rien de nouveau"; exit 0; }
-          git commit -q -m "EuroVelo : données OpenStreetMap du $(date +%d/%m/%Y)"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 10; done
+          save() {   # dépose data/eurovelo (journal, puis données) sans bloquer la suite si le dépôt a bougé entre-temps
+            git add -A data/eurovelo
+            git diff --cached --quiet && return 0
+            git commit -q -m "$1"
+            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && return 0; sleep 10; done
+            return 0
+          }
+          mkdir -p data/eurovelo
+          echo "Extraction du $(date -u +'%d/%m/%Y %H:%M') UTC" > data/eurovelo/build.log
+          for r in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 17 19; do
+            python3 tools/eurovelo/build.py --route "$r" --stage /tmp/ev-stage --out data/eurovelo || true
+            save "EuroVelo : journal de l'extraction (EV$r)"
+            sleep 8
+          done
+          python3 tools/eurovelo/build.py --assemble --stage /tmp/ev-stage --out data/eurovelo
+          save "EuroVelo : données OpenStreetMap du $(date +%d/%m/%Y)"
