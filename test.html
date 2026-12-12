@@ -1173,10 +1173,11 @@ html[data-motion="reduce"] .pm-note .pm-turn{animation:none}
 .pm-sw{width:20px;height:20px;border-radius:999px;flex:none}
 .pm-sw.osm{background:color-mix(in srgb,#1c87d6 18%,transparent);border:1.5px dashed color-mix(in srgb,#1c87d6 70%,transparent)}
 .pm-sw.usr{background:#1c87d6;border:2px solid #fff;box-shadow:0 0 0 1px #1c87d6}
-.pm-sw.ev{height:6px;border-radius:3px;background:#9a2fb5;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px color-mix(in srgb,#9a2fb5 45%,transparent)}
+.ev-sw{display:inline-block;width:20px;height:5px;margin:0 6px 2px 2px;vertical-align:middle;border-radius:3px;background:linear-gradient(90deg,#ec008c 0 34%,#034ea2 34% 67%,#00a651 67%);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(20,32,27,.45)}
+.ev-dot{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;border:1.5px solid rgba(20,32,27,.55);vertical-align:-1px}
 /* EuroVelo sur la Carte (11/12/2026) : étiquette « EV 6 » posée sur le tracé */
 .ev-lbl{width:auto!important;height:auto!important;margin:0!important}
-.ev-lbl span{display:block;transform:translate(-50%,-50%);padding:3px 7px;border-radius:7px;background:#9a2fb5;color:#fff;border:1.5px solid #fff;font:700 11.5px/1.1 Archivo,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer}
+.ev-lbl span{display:block;transform:translate(-50%,-50%);padding:3px 7px;border-radius:7px;background:#9a2fb5;color:#fff;border:1.5px solid #fff;outline:1px solid rgba(20,32,27,.55);font:700 11.5px/1.1 Archivo,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer}
 .ev-pop b{font-size:15px}.ev-pop span{display:block;margin-top:2px;color:#555}
 .pm-add{position:absolute;right:12px;bottom:16px;z-index:5;height:52px;padding:0 20px 0 16px;border-radius:999px;border:0;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;gap:8px;font:700 16px/1 var(--f-body);cursor:pointer;box-shadow:0 1px 2px rgba(20,32,27,.08),0 4px 16px rgba(20,32,27,.14)}
 .pm-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
@@ -1305,8 +1306,6 @@ body.pm-placing .pm-loc{bottom:16px}
   .pm-search{left:12px;right:150px;bottom:16px}
   .pm-qlist{bottom:calc(100% + 8px)}
   .pm-legend{bottom:76px;width:auto;flex-direction:row}
-  .pm-legend #pmSrcEv small{display:none}
-  .pm-legend #pmSrcEv{flex:none}
   .pm-mapwrap:has(#pmSheet:not([hidden])) :is(.pm-search,.pm-add,.pm-legend){display:none}
   #pmSheet:not(.pm-mini){max-height:68%}
   #pmSheet.pm-mini{left:12px;right:12px;bottom:12px;max-height:none;overflow:visible;border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;cursor:pointer;box-shadow:0 1px 2px rgba(20,32,27,.08),0 8px 24px rgba(20,32,27,.18)}
@@ -2156,7 +2155,6 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <div class="pm-legend" role="group" aria-label="Sources des points">
       <button type="button" id="pmSrcOsm" aria-pressed="true"><span class="pm-sw osm" aria-hidden="true"></span><span><b>OpenStreetMap</b><small id="pmCntOsm"></small></span></button>
       <button type="button" id="pmSrcUsr" aria-pressed="true"><span class="pm-sw usr" aria-hidden="true"></span><span><b>Par les cyclistes</b><small id="pmCntUsr"></small></span></button>
-      <button type="button" id="pmSrcEv" aria-pressed="false"><span class="pm-sw ev" aria-hidden="true"></span><span><b>EuroVelo</b><small id="pmCntEv"></small></span></button>
     </div>
     <div class="pm-search" id="pmSearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pmQ" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off" enterkeyhint="search"><ul class="pm-qlist" id="pmQList" hidden></ul></div>
     <button type="button" class="pm-add" id="pmAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
@@ -11122,12 +11120,20 @@ for (const [id, k] of [['#pmSrcOsm', 'osm'], ['#pmSrcUsr', 'usr']]) $(id).addEve
    rangées dans data/eurovelo/ (même origine que la page, embarquées dans l'app par build-www.mjs) :
    index.json (itinéraires, carrés disponibles), overview.json (tracé grossier de toute l'Europe, vue de loin, zoom < 9),
    cells/<lat>_<lon>.json (tracé fin par carrés de 2°, lus seulement pour la zone affichée). Tracés en polylines encodées.
-   Bouton « EuroVelo » de la légende (`pmr-pm-ev`, éteint par défaut). Toucher un tracé ou une étiquette : nom et longueur.
+   Case « EuroVelo » dans le menu des fonds de carte de la Carte (12/12/2026, demande d'Antoine : plus dans la légende du bas,
+   pour gagner de la place), `pmr-pm-ev`, décochée par défaut. Toucher un tracé ou une étiquette : nom et longueur.
    Simple affichage : pas de météo ni d'import dans Sortie / Ultra. Tronçons absents d'OpenStreetMap = trous.
-   Pas de logo EuroVelo (marque de la Fédération européenne des cyclistes) : seulement « EV » et le numéro. */
+   Pas de logo EuroVelo (marque de la Fédération européenne des cyclistes) : seulement « EV », le numéro et la couleur de l'itinéraire. */
 const EV = { on: false, idx: null, cellSet: null, over: null, cells: new Map(), group: null, seq: 0, baseP: null, tm: 0 };
 try { EV.on = localStorage.getItem('pmr-pm-ev') === '1'; } catch (e) {}
 const EV_URL = 'data/eurovelo/', EV_COL = '#9a2fb5';
+// Une couleur par itinéraire (12/12/2026, demande d'Antoine) : celles du guide de marque EuroVelo 2025 (couleurs secondaires,
+// https://eurovelo.com/download/document/EuroVelo-BrandGuide-2025.pdf). Plusieurs sont très claires (jaunes) : le tracé est
+// bordé de sombre puis de blanc pour rester lisible sur tous les fonds, et le texte de l'étiquette passe en noir.
+const EV_COLS = { 1: '#afbe24', 2: '#7cbcd9', 3: '#00aeef', 4: '#fff200', 5: '#f6adcd', 6: '#ec008c', 7: '#6fbe44', 8: '#ba6831', 9: '#b369ab', 10: '#ffcb05',
+  11: '#f99d1c', 12: '#00a651', 13: '#f04e37', 14: '#5bc4bf', 15: '#034ea2', 17: '#d7df23', 19: '#902e33' };
+const evCol = ref => EV_COLS[parseInt(String(ref).replace(/\D/g, ''), 10)] || EV_COL;
+const evInk = c => { const [r, g, b] = hexToRgb(c); return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#14201b' : '#ffffff'; }; // texte lisible sur la couleur
 const EV_NAMES = { 1: T("Véloroute de la côte Atlantique"), 2: T("Véloroute des capitales"), 3: T("Véloroute des pèlerins"), 4: T("Véloroute de l'Europe centrale"), 5: T("Via Romea Francigena"),
   6: T("Atlantique – mer Noire"), 7: T("Véloroute du soleil"), 8: T("Véloroute de la Méditerranée"), 9: T("Baltique – Adriatique"), 10: T("Tour de la mer Baltique"), 11: T("Véloroute de l'Europe de l'Est"),
   12: T("Véloroute de la mer du Nord"), 13: T("Véloroute du Rideau de fer"), 14: T("Eaux d'Europe centrale"), 15: T("Véloroute du Rhin"), 17: T("Véloroute du Rhône"), 19: T("Véloroute de la Meuse") };
@@ -11151,21 +11157,16 @@ function evBase() { // index et vue de loin, une fois
     } catch (e) { EV.baseP = null; return false; }
   })());
 }
-function evUI(txt) {
-  const b = $('#pmSrcEv'); if (!b) return; b.setAttribute('aria-pressed', String(EV.on));
-  $('#pmCntEv').textContent = txt || (EV.on && EV.idx ? T("{0} itinéraires", [EV.idx.routes.length]) : T("Itinéraires européens"));
-}
 function evInfo(ref, ll) {
   const n = Number(String(ref).replace(/\D/g, '')), r = EV.idx && EV.idx.routes.find(x => x.ref === ref);
   L.popup({ className: 'ev-pop', closeButton: false, autoPan: false }).setLatLng(ll)
-    .setContent(`<div class="ev-pop"><b>EuroVelo ${n}</b><span>${escH(EV_NAMES[n] || '')}${r && r.km ? ' · ' + fD(r.km, 0) + ' ' + UL.km : ''}</span></div>`).openOn(PM.map);
+    .setContent(`<div class="ev-pop"><b><i class="ev-dot" style="background:${evCol(ref)}"></i>EuroVelo ${n}</b><span>${escH(EV_NAMES[n] || '')}${r && r.km ? ' · ' + fD(r.km, 0) + ' ' + UL.km : ''}</span></div>`).openOn(PM.map);
 }
 async function evRender() {
   const m = PM.map; if (!m) return;
-  if (!EV.on) { EV.seq++; if (EV.group) EV.group.remove(); evUI(); return; }
+  if (!EV.on) { EV.seq++; if (EV.group) EV.group.clearLayers(); return; }
   const seq = ++EV.seq;
-  if (!EV.over) evUI(T("chargement…"));
-  if (!(await evBase())) { if (seq === EV.seq) evUI(T("indisponible (connexion requise)")); return; }
+  if (!(await evBase())) { if (seq === EV.seq) toast(T("EuroVelo indisponible (connexion requise)")); return; }
   if (seq !== EV.seq || !EV.on || !PM.map) return;
   const vb = m.getBounds(), pb = vb.pad(0.25), S0 = pb.getSouth(), W0 = pb.getWest(), N0 = pb.getNorth(), E0 = pb.getEast(), by = new Map();
   const add = (ref, ln) => { if (ln.b[0] > N0 || ln.b[2] < S0 || ln.b[1] > E0 || ln.b[3] < W0) return; if (!by.has(ref)) by.set(ref, []); by.get(ref).push(ln.pts); };
@@ -11180,27 +11181,38 @@ async function evRender() {
     else for (const k of need) { const d = EV.cells.get(k); for (const ref in d) d[ref].forEach(ln => add(ref, ln)); }
   }
   if (far) { by.clear(); for (const r of EV.over) r.lines.forEach(ln => add(r.ref, ln)); }
-  if (!EV.group) EV.group = L.layerGroup(); EV.group.clearLayers();
+  EV.group.clearLayers();
   const ctr = m.latLngToContainerPoint(m.getCenter()), placed = [];
   for (const [ref, lines] of [...by].sort((a, b) => parseInt(a[0].slice(2)) - parseInt(b[0].slice(2)))) {
-    L.polyline(lines, { color: '#ffffff', weight: 7, opacity: 0.9, interactive: false }).addTo(EV.group);
-    L.polyline(lines, { color: EV_COL, weight: 3.5, opacity: 1, interactive: false }).addTo(EV.group);
-    L.polyline(lines, { color: EV_COL, weight: 26, opacity: 0, bubblingMouseEvents: false }).on('click', e => evInfo(ref, e.latlng)).addTo(EV.group); // zone de toucher, invisible
+    const col = evCol(ref);
+    L.polyline(lines, { color: '#ffffff', weight: 8, opacity: 0.75, interactive: false }).addTo(EV.group);
+    L.polyline(lines, { color: '#14201b', weight: 6, opacity: 0.7, interactive: false }).addTo(EV.group);
+    L.polyline(lines, { color: col, weight: 3.6, opacity: 1, interactive: false }).addTo(EV.group);
+    L.polyline(lines, { color: col, weight: 26, opacity: 0, bubblingMouseEvents: false }).on('click', e => evInfo(ref, e.latlng)).addTo(EV.group); // zone de toucher, invisible
     // étiquette : sur le tracé, au plus près du centre de l'écran, sans recouvrir une étiquette déjà posée
     const cand = [];
     for (const pts of lines) { const st = Math.max(1, Math.floor(pts.length / 60)); for (let i = 0; i < pts.length; i += st) { const q = pts[i]; if (!vb.contains(q)) continue; const p = m.latLngToContainerPoint(q); cand.push([Math.hypot(p.x - ctr.x, p.y - ctr.y), q, p]); } }
     cand.sort((a, b) => a[0] - b[0]);
     const pick = cand.find(c => placed.every(p => Math.hypot(p.x - c[2].x, p.y - c[2].y) > 54));
     if (pick) { placed.push(pick[2]);
-      L.marker(pick[1], { icon: L.divIcon({ className: 'ev-lbl', html: `<span>EV ${escH(ref.slice(2))}</span>`, iconSize: null }), keyboard: false, zIndexOffset: -500 }).on('click', e => evInfo(ref, e.latlng)).addTo(EV.group); }
+      L.marker(pick[1], { icon: L.divIcon({ className: 'ev-lbl', html: `<span style="background:${col};color:${evInk(col)}">EV ${escH(ref.slice(2))}</span>`, iconSize: null }), keyboard: false, zIndexOffset: -500 }).on('click', e => evInfo(ref, e.latlng)).addTo(EV.group); }
   }
-  if (!m.hasLayer(EV.group)) EV.group.addTo(m);
   if (PM.route) PM.route.eachLayer(l => l.bringToFront && l.bringToFront()); // ma trace reste au-dessus des EuroVelo
-  evUI();
 }
 const evSoon = () => { clearTimeout(EV.tm); EV.tm = setTimeout(evRender, 250); };
-$('#pmSrcEv').addEventListener('click', () => { EV.on = !EV.on; try { localStorage.setItem('pmr-pm-ev', EV.on ? '1' : '0'); } catch (e) {} if (!EV.on && PM.map) PM.map.closePopup(); evRender(); });
-evUI();
+// La case du menu des fonds ajoute ou retire le calque EV.group : c'est ce qui allume ou éteint les EuroVelo.
+function evInit(ctl) {
+  EV.group = L.layerGroup();
+  ctl.addOverlay(EV.group, '<span class="ev-sw" aria-hidden="true"></span>EuroVelo');
+  PM.map.on('overlayadd overlayremove', e => {
+    if (e.layer !== EV.group) return;
+    const on = e.type === 'overlayadd'; if (on === EV.on && (on ? EV.group.getLayers().length : true)) return;
+    EV.on = on; try { localStorage.setItem('pmr-pm-ev', on ? '1' : '0'); } catch (er) {}
+    if (!on) PM.map.closePopup();
+    evRender();
+  });
+  if (EV.on) EV.group.addTo(PM.map);
+}
 
 /* ouverture de la page */
 function pmRouteDraw() {
@@ -11240,6 +11252,7 @@ function pmInitMap(rot) {
   const pmCtl = $('#mapPage .pm-ctl'); if (pmCtl) pmCtl.insertBefore(pmLay.getContainer(), $('#pmLocate'));
   if (pmCtl && PM.map.zoomControl) { const zc = PM.map.zoomControl.getContainer(); zc.classList.add('pm-zc'); pmCtl.appendChild(zc); }
   PM.map.on('baselayerchange', e => { try { localStorage.setItem('pmr-pm-base2', e.name); } catch (er) {} });
+  evInit(pmLay);
   PM.layer = L.layerGroup().addTo(PM.map);
   let v = null; try { v = JSON.parse(localStorage.getItem('pmr-pm-view') || 'null'); } catch (e) {}
   if (v && isFinite(v.lat)) PM.map.setView([v.lat, v.lon], v.z); else PM.map.setView([46.6, 2.4], 6);

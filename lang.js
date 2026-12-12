@@ -1118,10 +1118,8 @@ window.PMR_I18N = {
     "· chargement…": "· loading…",
     "· radar indisponible (connexion requise)": "· radar unavailable (connection required)",
     /* EuroVelo sur la Carte (11/12/2026) */
-    "Itinéraires européens": "European routes",
-    "{0} itinéraires": "{0} routes",
+    "EuroVelo indisponible (connexion requise)": "EuroVelo unavailable (connection required)",
     "chargement…": "loading…",
-    "indisponible (connexion requise)": "unavailable (connection required)",
     "Véloroute de la côte Atlantique": "Atlantic Coast Route",
     "Véloroute des capitales": "Capitals Route",
     "Véloroute des pèlerins": "Pilgrims Route",
