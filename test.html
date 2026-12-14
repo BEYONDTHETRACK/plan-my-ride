@@ -1183,6 +1183,54 @@ html[data-motion="reduce"] .pm-note .pm-turn{animation:none}
 .pm-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 body.pm-placing .pm-add,body.pm-placing .pm-legend{display:none}
 body.pm-placing .pm-loc{bottom:16px}
+/* Planificateur d'itinéraire, V1 (14/12/2026, page de test seulement, demande d'Antoine) : bouton #pmPlan dans la colonne
+   de droite de la Carte, panneau #rpBar en bas. body.pm-planning = tracé en cours. */
+.pm-plan{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+.pm-plan svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pm-plan svg circle{fill:currentColor;stroke:none}
+.pm-plan[hidden]{display:none}
+.rp-bar{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(20,32,27,.12);padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:10px}
+.rp-bar[hidden]{display:none}
+.rp-head{display:flex;align-items:center;gap:10px}
+.rp-stats{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums}
+.rp-stats b{font:800 22px/1.1 var(--f-display);color:var(--ink)}
+.rp-stats span{font-size:14px;font-weight:600;color:var(--muted)}
+.rp-x{width:40px;height:40px;flex:none;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px;cursor:pointer}
+.rp-hint{margin:0;font-size:13.5px;color:var(--muted);min-height:18px}
+.rp-hint[hidden]{display:none}
+.rp-hint.busy{color:var(--accent);font-weight:600}
+.rp-ele{display:block;width:100%;height:54px}
+.rp-ele[hidden]{display:none}
+.rp-ele path.a{fill:var(--rain);opacity:.22}
+.rp-ele path.l{fill:none;stroke:var(--rain);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.rp-ele text{font:600 10px var(--f-body);fill:var(--muted)}
+.rp-bar .seg2 button{min-height:40px;font-weight:600}
+.rp-row{display:flex;gap:8px;flex-wrap:wrap}
+.rp-row .btn{flex:1 1 0;min-height:44px;white-space:nowrap;text-align:center;justify-content:center}
+.rp-row .btn:disabled{opacity:.45;cursor:default}
+.rp-name{display:flex;flex-direction:column;gap:6px}
+.rp-name[hidden],.rp-edit[hidden]{display:none}
+.rp-edit{display:flex;flex-direction:column;gap:10px}
+.rp-name input{height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px var(--f-body)}
+body.pm-planning .pm-add,body.pm-planning .pm-legend,body.pm-planning .pm-zoom,body.pm-planning #pmPlan{display:none}
+body.pm-planning #pmMap{cursor:crosshair}
+.rp-wp{width:36px!important;height:36px!important;display:flex;align-items:center;justify-content:center;background:transparent;border:0}
+.rp-wp i{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #14201b;box-shadow:0 1px 4px rgba(0,0,0,.4);font:800 11px/1 Archivo,system-ui,sans-serif;font-style:normal;color:#14201b}
+.rp-wp.a i{width:26px;height:26px;background:#2e7d4f;border-color:#fff;color:#fff}
+.rp-wp.z i{width:26px;height:26px;background:#14201b;border-color:#fff;color:#fff}
+.rp-pop{display:flex;flex-direction:column;gap:8px;min-width:150px}
+.rp-pop b{font-size:14px}
+@media (min-width:701px){
+  .rp-bar{left:12px;right:auto;bottom:16px;width:380px;border:1px solid var(--line);border-radius:18px;padding-bottom:14px}
+  body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) .rp-bar{display:flex}
+}
+@media (max-width:700px){
+  body.pm-planning .pm-search{left:12px;right:68px;top:12px;bottom:auto}
+  body.pm-planning .pm-qlist{top:calc(100% + 8px);bottom:auto}
+  body.pm-planning .pm-note{top:68px;max-width:calc(100% - 140px)}
+  body.pm-planning #pmMap .leaflet-bottom{bottom:var(--rp-h,0px)}
+  body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) .rp-bar{display:none}
+}
 /* ajout d'un point en trois étapes (06/11/2026) */
 .pm-step{display:block;font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 #pmSheet.pm-compact .pm-sh{margin-bottom:10px}
@@ -2149,6 +2197,7 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <div class="pm-ctl">
       <button type="button" class="pm-round pm-cmp" id="pmCompass" aria-haspopup="menu" aria-expanded="false" aria-controls="pmOri" aria-label="Orientation de la carte : nord toujours en haut" title="Nord toujours en haut · toucher pour changer"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2.5l3.6 9.5H8.4z"/><path class="s" d="M12 21.5L8.4 12h7.2z"/></svg><span class="pm-cb" aria-hidden="true"></span></button>
       <button type="button" class="pm-round" id="pmRoute" aria-label="Recentrer sur mon parcours" title="Recentrer sur mon parcours" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h4"/><path d="M18 3.5a2.5 2.5 0 0 1 2.5 2.5c0 2-2.5 4.5-2.5 4.5S15.5 8 15.5 6A2.5 2.5 0 0 1 18 3.5z"/></svg></button>
+      <button type="button" class="pm-round pm-plan" id="pmPlan" aria-label="Tracer un itinéraire" title="Tracer un itinéraire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="9.5" cy="9.5" r="1.8"/><circle cx="14.5" cy="14.5" r="1.8"/><circle cx="19" cy="5.5" r="2.3"/></svg></button>
     <button type="button" class="pm-round pm-loc" id="pmLocate" aria-label="Me localiser" title="Me localiser"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="pm-cross"><circle cx="12" cy="12" r="6.5"/><circle class="pm-dot" cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g><path class="pm-nav" d="M12 2.5l7 18-7-4-7 4z"/></svg></button>
     </div>
     <div class="pm-ori" id="pmOri" role="menu" aria-label="Orientation de la carte" hidden></div>
@@ -2159,6 +2208,21 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <div class="pm-search" id="pmSearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pmQ" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off" enterkeyhint="search"><ul class="pm-qlist" id="pmQList" hidden></ul></div>
     <button type="button" class="pm-add" id="pmAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
     <div class="pm-aim" id="pmAim" hidden aria-hidden="true"><span class="pm-aim-pin"></span><span class="pm-aim-stem"></span><span class="pm-aim-tip">Déplace la carte pour placer le repère</span></div>
+    <div class="rp-bar" id="rpBar" hidden role="region" aria-label="Tracer un itinéraire">
+      <div class="rp-head"><div class="rp-stats" aria-live="polite"><b id="rpKm"></b><span id="rpUp"></span></div><button type="button" class="rp-x" id="rpX" aria-label="Quitter le tracé" title="Quitter le tracé">✕</button></div>
+      <svg class="rp-ele" id="rpEle" viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="Profil d'altitude" hidden></svg>
+      <p class="rp-hint" id="rpHint" aria-live="polite"></p>
+      <div class="rp-edit" id="rpEdit">
+        <div class="seg2" id="rpProf" role="group" aria-label="Type d'itinéraire"><button type="button" data-v="road" aria-pressed="true">Route</button><button type="button" data-v="trail" aria-pressed="false">Chemins</button></div>
+        <div class="rp-row"><button type="button" class="btn" id="rpUndo">↶ Annuler</button><button type="button" class="btn" id="rpLoop">Retour au départ</button><button type="button" class="btn" id="rpClear">Effacer</button></div>
+        <div class="rp-row"><button type="button" class="btn" id="rpGpx">Exporter en GPX</button><button type="button" class="btn primary" id="rpSave">Enregistrer</button></div>
+      </div>
+      <div class="rp-name" id="rpNameBox" hidden>
+        <label class="label" for="rpName">Nom de l'itinéraire</label>
+        <input type="text" id="rpName" maxlength="80" autocomplete="off">
+        <div class="rp-row"><button type="button" class="btn" id="rpNameX">Retour</button><button type="button" class="btn primary" id="rpNameOk">Enregistrer</button></div>
+      </div>
+    </div>
     <div class="pm-sheet" id="pmSheet" hidden role="dialog" aria-labelledby="pmSheetTitle"><div id="pmSheetBody"></div></div>
   </div>
 </section>
@@ -10438,7 +10502,7 @@ function pmNote(txt, btn, busy) {
 }
 function pmStatus() {
   if (!PM.map || PM.flashUntil > Date.now()) return;
-  if (PM.placing) return pmNote('');
+  if (PM.placing || (PM.plan && PM.map.getZoom() < PM_MINZ)) return pmNote(''); // tracé d'itinéraire : pas de rappel « Zoome… » en travers de la carte
   if (PM.map.getZoom() < PM_MINZ) return PM.loc.watch == null && navigator.geolocation
     ? pmNote(T("Zoome pour voir les points OpenStreetMap"), [T("Me localiser"), () => pmLocStart()])
     : pmNote(T("Zoome pour voir les points OpenStreetMap"));
@@ -11461,7 +11525,7 @@ function pmMeDraw() {
 function pmHeadTick() {
   pmMeDraw();
   const h = pmHeading();
-  if (PM.ori === 'comp' && !PM.placing && h != null) pmBearTo(-h);
+  if (PM.ori === 'comp' && !PM.placing && !PM.plan && h != null) pmBearTo(-h);
 }
 function pmLocFix(p) {
   const L0 = PM.loc, c = p.coords, ll = { lat: c.latitude, lon: c.longitude };
@@ -11943,6 +12007,200 @@ async function pmAddSend() {
 }
 $('#pmAdd').addEventListener('click', pmAddStart);
 addEventListener('resize', () => { if (PM.placing && PM.form && PM.form.step === 'place') pmAimPlace(); });
+/* Planificateur d'itinéraire, V1 (14/12/2026, page de test seulement, demande d'Antoine : « tracer son itinéraire comme Komoot »).
+   Bouton #pmPlan (colonne de droite de la Carte, affiché seulement sur test.html : IS_TEST, donc pas dans l'app construite avec
+   --test) → mode tracé (PM.plan, body.pm-planning, panneau #rpBar). On touche la carte pour poser des points ; chaque tronçon
+   entre deux points est calculé par BRouter (serveur public brouter.de, données OpenStreetMap, altitude comprise), un appel
+   par tronçon, appelé directement par le navigateur (pas de relais pour cet essai : à décider avant une mise en ligne, voir
+   docs/notes/ecrans.md). Points déplaçables, toucher le tracé en ajoute un au milieu, toucher un point propose de le retirer.
+   Tronçon sans réponse : ligne droite en pointillés. Brouillon gardé dans localStorage (pmr-rp-draft). « Enregistrer » range
+   l'itinéraire dans Mes parcours comme un GPX importé (loadRoute + libSave, mêmes limites du compte gratuit). */
+const RP_URL = 'https://brouter.de/brouter';
+const RP_PROFILES = { road: 'fastbike', trail: 'trekking' }; // profils d'origine du serveur BRouter
+const RP_MAX = 60; // points au plus
+const RP = { wps: [], segs: [], prof: 'road', undo: [], cache: new Map(), seq: 0, busy: false, layer: null, P: null, full: null, attr: false, naming: false };
+const rpKey = (a, b, prof) => `${prof}|${a.lat},${a.lon}>${b.lat},${b.lon}`;
+const rpR5 = v => Math.round(v * 1e5) / 1e5;
+function rpDraftSave() { try { if (RP.wps.length) localStorage.setItem('pmr-rp-draft', JSON.stringify({ p: RP.prof, w: RP.wps.map(w => [w.lat, w.lon]) })); else localStorage.removeItem('pmr-rp-draft'); } catch (e) {} }
+function rpDraftLoad() {
+  try { const d = JSON.parse(localStorage.getItem('pmr-rp-draft') || 'null');
+    if (d && Array.isArray(d.w)) { RP.wps = d.w.filter(q => isFinite(q[0]) && isFinite(q[1])).slice(0, RP_MAX).map(q => ({ lat: q[0], lon: q[1] })); if (RP_PROFILES[d.p]) RP.prof = d.p; } } catch (e) {}
+}
+// Un tronçon : { pts: [[lat, lon, ele]…], straight, t }. Un échec donne une ligne droite, réessayée au changement suivant (après 30 s).
+async function rpSeg(a, b, prof) {
+  const k = rpKey(a, b, prof), c = RP.cache.get(k);
+  if (c && !(c.straight && Date.now() - c.t > 30000)) return c;
+  let seg = null, why = '';
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+  try {
+    const r = await fetch(`${RP_URL}?lonlats=${a.lon},${a.lat}%7C${b.lon},${b.lat}&profile=${RP_PROFILES[prof]}&alternativeidx=0&format=geojson`, { signal: ac.signal });
+    if (r.ok) {
+      const j = await r.json(), co = j && j.features && j.features[0] && j.features[0].geometry && j.features[0].geometry.coordinates;
+      if (Array.isArray(co) && co.length > 1) seg = { pts: co.map(q => [q[1], q[0], isFinite(q[2]) ? q[2] : null]), straight: false, t: Date.now() };
+      else why = 'none';
+    } else why = 'none'; // BRouter répond 400 / 500 avec un texte quand il ne trouve pas (point hors réseau, zone sans données)
+  } catch (e) { why = 'net'; }
+  clearTimeout(tm);
+  if (!seg) { seg = { pts: [[a.lat, a.lon, null], [b.lat, b.lon, null]], straight: true, t: Date.now(), why }; }
+  RP.cache.set(k, seg);
+  return seg;
+}
+function rpRebuild() { // tronçons déjà connus repris du cache, les autres à calculer
+  RP.segs = RP.wps.slice(1).map((b, i) => { const c = RP.cache.get(rpKey(RP.wps[i], b, RP.prof)); return c && !(c.straight && Date.now() - c.t > 30000) ? c : null; });
+}
+async function rpSync() {
+  const my = ++RP.seq; rpRebuild(); rpDraftSave();
+  RP.busy = RP.segs.some(s => !s); rpDraw();
+  let failed = '';
+  for (let i = 0; i < RP.segs.length; i++) {
+    if (RP.segs[i]) continue;
+    const s = await rpSeg(RP.wps[i], RP.wps[i + 1], RP.prof);
+    if (my !== RP.seq) return; // l'itinéraire a changé entre-temps : le calcul suivant reprend (ce tronçon est déjà dans le cache)
+    RP.segs[i] = s; if (s.straight) failed = s.why; rpDraw();
+  }
+  RP.busy = false; rpDraw();
+  if (failed) toast(failed === 'net' ? T("Calcul d'itinéraire indisponible (connexion requise) : le tronçon est tracé en ligne droite.") : T("Pas d'itinéraire trouvé pour ce tronçon : il est tracé en ligne droite."));
+}
+function rpPush() { RP.undo.push(JSON.stringify({ p: RP.prof, w: RP.wps })); if (RP.undo.length > 50) RP.undo.shift(); }
+function rpAdd(ll, at) {
+  if (RP.wps.length >= RP_MAX) { toast(T("{0} points au plus par itinéraire.", [RP_MAX])); return; }
+  rpPush(); const w = { lat: rpR5(ll.lat), lon: rpR5(ll.lng != null ? ll.lng : ll.lon) };
+  if (at == null) RP.wps.push(w); else RP.wps.splice(at, 0, w);
+  rpSync();
+}
+function rpFull() { // tous les tronçons bout à bout ; null tant qu'il en manque
+  if (RP.wps.length < 2 || RP.segs.some(s => !s)) return null;
+  const out = [];
+  RP.segs.forEach((s, i) => s.pts.forEach((q, j) => { if (i && !j) return; out.push({ lat: q[0], lon: q[1], ele: q[2] == null ? NaN : q[2] }); }));
+  return out;
+}
+function rpEle(P) {
+  const el = $('#rpEle'); if (!P || !P.hasEle || P.total < 0.2) { el.setAttribute('hidden', ''); el.innerHTML = ''; return; } // SVG : pas de propriété .hidden
+  const W = 300, H = 54, top = 12, n = P.n, step = Math.max(1, Math.floor(n / 300)), lo = P.emin, hi = Math.max(P.emax, lo + 20);
+  let d = '';
+  for (let i = 0; i < n; i += step) d += `${d ? 'L' : 'M'}${(P.d[i] / P.total * W).toFixed(1)},${(H - (P.es[i] - lo) / (hi - lo) * (H - top)).toFixed(1)}`;
+  d += `L${W},${(H - (P.es[n - 1] - lo) / (hi - lo) * (H - top)).toFixed(1)}`;
+  el.innerHTML = `<path class="a" d="${d}L${W},${H}L0,${H}Z"/><path class="l" d="${d}"/>`;
+  el.setAttribute('aria-label', T("Profil d'altitude : de {0} à {1} m", [fE(P.emin), fE(P.emax)]));
+  el.removeAttribute('hidden');
+}
+function rpDraw() {
+  if (!PM.map) return;
+  if (!RP.layer) RP.layer = L.layerGroup();
+  if (PM.plan && !PM.map.hasLayer(RP.layer)) RP.layer.addTo(PM.map);
+  RP.layer.clearLayers();
+  RP.wps.slice(1).forEach((b, i) => {
+    const a = RP.wps[i], s = RP.segs[i], ll = s ? s.pts.map(q => [q[0], q[1]]) : [[a.lat, a.lon], [b.lat, b.lon]];
+    if (!s) { L.polyline(ll, { color: '#14201b', weight: 3, opacity: .55, dashArray: '4 8', interactive: false }).addTo(RP.layer); return; }
+    L.polyline(ll, { color: '#14201b', weight: 8, opacity: .9, interactive: false }).addTo(RP.layer);
+    L.polyline(ll, Object.assign({ color: '#e0a21b', weight: 4.5, opacity: 1, interactive: false }, s.straight ? { dashArray: '2 9' } : {})).addTo(RP.layer);
+    // bande large invisible : toucher le tracé y ajoute un point (qu'on déplace ensuite)
+    L.polyline(ll, { color: '#000', weight: 28, opacity: 0, bubblingMouseEvents: false }).addTo(RP.layer)
+      .on('click', e => { L.DomEvent.stopPropagation(e); rpAdd(e.latlng, i + 1); });
+  });
+  const last = RP.wps.length - 1;
+  RP.wps.forEach((w, i) => {
+    const cls = i === 0 ? ' a' : i === last ? ' z' : '', lab = i === 0 ? '▶' : i === last ? '■' : '';
+    const mk = L.marker([w.lat, w.lon], { draggable: true, autoPan: true, keyboard: false, zIndexOffset: i === 0 || i === last ? 900 : 800,
+      icon: L.divIcon({ className: 'rp-wp' + cls, iconSize: [36, 36], iconAnchor: [18, 18], html: `<i>${lab}</i>` }) }).addTo(RP.layer);
+    mk.on('dragend', () => { const p = mk.getLatLng(); rpPush(); RP.wps[i] = { lat: rpR5(p.lat), lon: rpR5(p.lng) }; rpSync(); });
+    mk.bindPopup(`<div class="rp-pop"><b>${escH(i === 0 ? T("Départ") : i === last ? T("Arrivée") : T("Point de passage"))}</b><button type="button" class="btn small" data-rp-del>${escH(T("Retirer ce point"))}</button></div>`, { offset: [0, -8] });
+    mk.on('popupopen', e => { const b = e.popup.getElement().querySelector('[data-rp-del]'); if (b) b.onclick = () => { PM.map.closePopup(); rpPush(); RP.wps.splice(i, 1); rpSync(); }; });
+  });
+  RP.full = rpFull(); RP.P = null;
+  if (RP.full) { try { RP.P = prepare(RP.full); } catch (e) {} }
+  rpUI();
+}
+function rpUI() {
+  const n = RP.wps.length, P = RP.P, ok = !!(P && P.total >= 0.2);
+  $('#rpKm').textContent = `${fD(P ? P.total : 0)} ${UL.km}`;
+  $('#rpUp').textContent = P && P.hasEle ? `D+ ${fE(P.up)} ${UL.m}` : '';
+  rpEle(P);
+  const h = $('#rpHint');
+  h.classList.toggle('busy', RP.busy);
+  h.hidden = RP.naming || (!RP.busy && n > 2); // le mode d'emploi laisse la place une fois le tracé lancé
+  h.textContent = RP.busy ? T("Calcul de l'itinéraire…") : !n ? T("Touche la carte pour poser le départ.") : n === 1 ? T("Touche la carte pour poser le point suivant.")
+    : T("Touche la carte pour continuer, déplace un point pour ajuster, touche le tracé pour ajouter un passage.");
+  $('#rpUndo').disabled = !RP.undo.length; $('#rpClear').disabled = !n;
+  const a = RP.wps[0], z = RP.wps[n - 1];
+  $('#rpLoop').disabled = n < 2 || (a.lat === z.lat && a.lon === z.lon);
+  $('#rpGpx').disabled = $('#rpSave').disabled = !ok || RP.busy;
+  setSeg('#rpProf', RP.prof);
+  $('#rpEdit').hidden = RP.naming; $('#rpNameBox').hidden = !RP.naming;
+  requestAnimationFrame(() => { const b = $('#rpBar'); document.body.style.setProperty('--rp-h', (PM.plan && !b.hidden ? b.offsetHeight : 0) + 'px'); });
+}
+function rpEnter() {
+  if (!PM.map || PM.plan) return;
+  if (PM.placing) pmPlacingOff();
+  $('#pmSheet').hidden = true; PM.sel = null;
+  if (PM.loc.follow) { PM.loc.follow = false; pmLocUI(); }
+  if (PM.rot && PM.map.getBearing()) { PM.loc.bt = 0; PM.map.setBearing(0); } // nord en haut pour tracer (comme pour placer un point)
+  PM.plan = true; document.body.classList.add('pm-planning'); $('#rpBar').hidden = false; RP.naming = false; $('#pmTitle').textContent = T("Tracer un itinéraire");
+  PM.map.doubleClickZoom.disable(); // un double clic poserait deux points
+  if (!RP.attr && PM.map.attributionControl) { PM.map.attributionControl.addAttribution(T("Itinéraire : BRouter")); RP.attr = true; }
+  if (!RP.wps.length) rpDraftLoad();
+  rpSync().then(() => { if (PM.plan && RP.wps.length > 1) rpFit(); });
+  pmStatus();
+}
+function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP.segs.forEach(s => s && s.pts.forEach(q => b.extend([q[0], q[1]])));
+  if (b.isValid()) PM.map.fitBounds(b, { paddingTopLeft: [30, 80], paddingBottomRight: [30, ($('#rpBar').offsetHeight || 0) + 30], maxZoom: 15 }); }
+function rpExit() {
+  if (!PM.plan) return;
+  PM.plan = false; document.body.classList.remove('pm-planning'); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); }
+  pmStatus();
+}
+function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }
+async function rpGpx() {
+  const full = RP.full; if (!full) return;
+  const pts = packPts(full), nm = ($('#rpName').value || '').trim() || rpDefName();
+  const escX = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${escX(nm)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
+  const name = nm.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.gpx', blob = new Blob([txt], { type: 'application/gpx+xml' });
+  try { const f = new File([blob], name, { type: 'application/gpx+xml' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nm }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function rpSave() { // comme un GPX importé (handleFile) : trace simplifiée, limites du compte gratuit, dossier demandé
+  const full = RP.full; if (!full) return;
+  if (!pmCanWrite()) { RP.naming = false; rpUI(); return pmGuestSheet(); }
+  const name = ($('#rpName').value || '').trim().slice(0, 80) || rpDefName();
+  try {
+    const pts = unpackPts(packPts(full)), id0 = routeId(packPts(pts));
+    if (FREE && !(await freeUse(id0, S.mode))) return;
+    const known = LIB.list.find(x => x.id === id0), kind = known && known.kind ? known.kind : await kindAsk(name);
+    if (!kind) return; // croix de la fenêtre : on reste sur le tracé
+    fromSet(0); loadRoute(pts, name, false);
+    libSave(pts, name, undefined, true, kind);
+    revSet(LIB.current, false);
+    logAct('gpx', { detail: ('Tracé : ' + name).slice(0, 120), km: Math.round(S.lapBase.total * 10) / 10, route_id: LIB.current || null });
+    RP.wps = []; RP.segs = []; RP.undo = []; RP.naming = false; $('#rpName').value = ''; rpDraftSave();
+    rpExit(); pageClose();
+    toast(T("Itinéraire enregistré dans Mes parcours."));
+    if (kind !== S.mode && !(kind === 'taf' && tafFixed())) {
+      const id = LIB.current; for (let i = 0; i < 40 && !LIB.list.some(x => x.id === id && x.kind === kind); i++) await new Promise(r => setTimeout(r, 50));
+      if (LIB.current === id && LIB.list.some(x => x.id === id && x.kind === kind)) modeGo(kind);
+    }
+  } catch (e) { toast(e.message); }
+}
+if (IS_TEST) {
+  $('#pmPlan').hidden = false;
+  $('#rpX').addEventListener('click', rpExit);
+  $('#rpProf').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === RP.prof) return; rpPush(); RP.prof = b.dataset.v; rpSync(); });
+  $('#rpUndo').addEventListener('click', () => { const u = RP.undo.pop(); if (!u) return; const o = JSON.parse(u); RP.wps = o.w; RP.prof = o.p; rpSync(); });
+  $('#rpLoop').addEventListener('click', () => { if (RP.wps.length > 1) rpAdd(RP.wps[0]); });
+  $('#rpClear').addEventListener('click', () => { if (!RP.wps.length) return; rpPush(); RP.wps = []; rpSync(); });
+  $('#rpGpx').addEventListener('click', rpGpx);
+  $('#rpSave').addEventListener('click', () => { if (!RP.full) return; if (!pmCanWrite()) return pmGuestSheet(); RP.naming = true; const i = $('#rpName'); if (!i.value) i.value = rpDefName(); rpUI(); i.focus(); i.select(); });
+  $('#rpNameX').addEventListener('click', () => { RP.naming = false; rpUI(); });
+  $('#rpNameOk').addEventListener('click', rpSave);
+  $('#rpName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); rpSave(); } });
+  // Le premier appui sur la carte pose un point. La carte est créée à la première ouverture de la page : on s'y branche à ce moment.
+  const rpHook = () => { if (!PM.map || PM.map._rpHooked) return; PM.map._rpHooked = true;
+    PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (!$('#pmSheet').hidden) { pmSheetClose(); return; } rpAdd(e.latlng); }); };
+  $('#pmPlan').addEventListener('click', () => { rpHook(); rpEnter(); });
+  addEventListener('resize', () => { if (PM.plan) rpUI(); });
+}
+
 // Échap (et retour Android) : ferme d'abord la feuille du bas, puis la page.
 addEventListener('keydown', e => {
   if (e.key !== 'Escape' || $('#mapPage').hidden || $('#pmSheet').hidden) return;

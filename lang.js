@@ -2,6 +2,31 @@
    {0}, {1}… = valeurs insérées par le code. Ajouter une langue : un objet de plus, puis LANGS dans test.html. */
 window.PMR_I18N = {
   en: {
+    /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
+    "Tracer un itinéraire": "Draw a route",
+    "↶ Annuler": "↶ Undo",
+    "Route": "Road",
+    "Quitter le tracé": "Leave route drawing",
+    "Profil d'altitude": "Elevation profile",
+    "Profil d'altitude : de {0} à {1} m": "Elevation profile: from {0} to {1} m",
+    "Type d'itinéraire": "Route type",
+    "Chemins": "Tracks",
+    "Retour au départ": "Back to start",
+    "Effacer": "Clear",
+    "Exporter en GPX": "Export as GPX",
+    "Nom de l'itinéraire": "Route name",
+    "Calcul de l'itinéraire…": "Working out the route…",
+    "Touche la carte pour poser le départ.": "Tap the map to set the start.",
+    "Touche la carte pour poser le point suivant.": "Tap the map to set the next point.",
+    "Touche la carte pour continuer, déplace un point pour ajuster, touche le tracé pour ajouter un passage.": "Tap the map to continue, drag a point to adjust, tap the line to add a via point.",
+    "Calcul d'itinéraire indisponible (connexion requise) : le tronçon est tracé en ligne droite.": "Routing unavailable (connection needed): this section is drawn as a straight line.",
+    "Pas d'itinéraire trouvé pour ce tronçon : il est tracé en ligne droite.": "No route found for this section: it is drawn as a straight line.",
+    "{0} points au plus par itinéraire.": "{0} points at most per route.",
+    "Point de passage": "Via point",
+    "Retirer ce point": "Remove this point",
+    "Itinéraire : BRouter": "Routing: BRouter",
+    "Itinéraire du {0}": "Route of {0}",
+    "Itinéraire enregistré dans Mes parcours.": "Route saved in My routes.",
     /* Commute : écran Aller / Retour (20/11/2026) */
     "air {0} °C": "air {0} °C",
     "{0} % face": "{0} % head",
