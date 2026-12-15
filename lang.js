@@ -5,6 +5,10 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "Pose le départ : le vent et la pluie à cette heure s'affichent tout de suite.": "Set the start: wind and rain at that time show right away.",
+    "Calcul du tracé…": "Working out the route…",
+    "la météo suit.": "weather follows.",
+    "vent de {0} {1} {2}": "wind from {0} {1} {2}",
     "▶ {0} · km {1}": "▶ {0} · km {1}",
     "vent à {0}": "wind at {0}",
     "Météo sur le tracé": "Weather along the route",

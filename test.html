@@ -12355,23 +12355,28 @@ function rpwSamples(P) {
   return out;
 }
 const rpwAt = k => (RPW.lists && RPW.lists[k] ? wxAtL(RPW.lists[k], rpwT0() + RPW.smp[k].km / RPW.v * 3600e3) : null);
+// Météo dès le premier point (15/12/2026, demande d'Antoine) : un seul point posé = le vent et la pluie à l'heure du départ, à cet
+// endroit (`RPW.one`) ; à partir de deux points, la météo le long du tracé (`RPW.P`). Le calcul des routes passe d'abord : tant
+// qu'un tronçon est en cours (`RP.busy`), rien n'est demandé et l'affichage précédent reste ; la météo se remet à jour ensuite.
 function rpwUpdate() {
   clearTimeout(RPW.tm);
-  const P = RP.P;
-  if (!RPW.on || !PM.plan || !P || P.total < 0.2 || RP.busy) { rpwDraw(); rpwInfo(); return; }
-  const smp = rpwSamples(P), t0 = rpwT0(), t1 = t0 + P.total / RPW.v * 3600e3, now = Date.now();
+  if (!RPW.on || !PM.plan) { RPW.P = null; RPW.one = null; rpwDraw(); rpwInfo(); return; }
+  if (RP.busy) { rpwInfo(); return; } // priorité au tracé
+  const P = RP.P && RP.P.total >= 0.2 ? RP.P : null, one = !P && RP.wps.length ? RP.wps[0] : null;
+  if (!P && !one) { RPW.P = null; RPW.one = null; RPW.lists = null; RPW.key = ''; RPW.busy = false; RPW.err = ''; rpwDraw(); rpwInfo(); return; }
+  const smp = P ? rpwSamples(P) : [{ i: 0, km: 0, lat: one.lat, lon: one.lon }], t0 = rpwT0(), t1 = t0 + (P ? P.total / RPW.v * 3600e3 : 0), now = Date.now();
   if (!(t0 > 0) || t1 < now - 3600e3 || t0 > now + 15 * 864e5) { // hors de la fenêtre de prévision
-    RPW.lists = null; RPW.key = ''; RPW.busy = false; RPW.err = t1 < now - 3600e3 ? T("Ce départ est passé : choisis un jour à venir.") : T("Prévisions disponibles jusqu'à 15 jours à l'avance.");
+    RPW.lists = null; RPW.key = ''; RPW.busy = false; RPW.P = P; RPW.one = one; RPW.err = t1 < now - 3600e3 ? T("Ce départ est passé : choisis un jour à venir.") : T("Prévisions disponibles jusqu'à 15 jours à l'avance.");
     rpwDraw(); rpwInfo(); return;
   }
   const from = ymd(new Date(t0 - 864e5)), to = ymd(new Date(t1 + 864e5)); // un jour de marge de chaque côté (les prévisions sont demandées en heure GMT)
   const key = from + '|' + to + '|' + smp.map(q => q.lat.toFixed(3) + ',' + q.lon.toFixed(3)).join(';');
-  if (key === RPW.key && RPW.lists) { RPW.smp = smp; RPW.busy = false; rpwDraw(); rpwInfo(); return; }
+  if (key === RPW.key && RPW.lists) { RPW.smp = smp; RPW.P = P; RPW.one = one; RPW.busy = false; RPW.err = ''; rpwDraw(); rpwInfo(); return; }
   RPW.busy = true; rpwInfo();
   RPW.tm = setTimeout(async () => { const my = ++RPW.seq;
     try { const lists = await fetchOM(from, to, undefined, smp); if (my !== RPW.seq) return; RPW.lists = lists; RPW.smp = smp; RPW.key = key; RPW.err = ''; }
     catch (e) { if (my !== RPW.seq) return; RPW.lists = null; RPW.key = ''; RPW.err = T("Météo indisponible : {0}", [e && e.message || e]); }
-    RPW.busy = false; rpwDraw(); rpwInfo(); }, 900);
+    RPW.P = P; RPW.one = one; RPW.busy = false; rpwDraw(); rpwInfo(); }, P ? 900 : 300);
 }
 /* Vent et pluie animés sur la carte du tracé (15/12/2026, demande d'Antoine : « l'animation du vent ») : même moteur que la carte
    de Sortie (`flowEngine` : particules de vent colorées, masses de pluie prévue dessous), branché sur la carte des points utiles.
@@ -12379,11 +12384,11 @@ function rpwUpdate() {
    la trace à la vitesse moyenne choisie ; `#rpWxNow` dit l'heure montrée. Sans animation (réglage « Animation » décoché ou
    mouvements réduits) : vent figé à l'heure du départ. Comme sur les autres cartes : pas pour le compte gratuit ni la démo (`LIM`),
    et la grille de vent compte 81 lieux dans le quota à chaque nouvelle zone de carte. */
-function rpwFlowOk() { return !!(PM.plan && RPW.on && !LIM && RP.P && RP.P.total >= 0.2 && !RP.busy && !RPW.err && rpwT0() > 0); }
-function rpwEnds() { const t0 = rpwT0(); return [t0, t0 + RP.P.total / RPW.v * 3600e3]; }
+function rpwFlowOk() { return !!(PM.plan && RPW.on && !LIM && (RPW.P || RPW.one) && !RPW.err && rpwT0() > 0); } // dès le premier point, et pendant le calcul d'un tronçon
+function rpwEnds() { const t0 = rpwT0(); return [t0, t0 + (RPW.P ? RPW.P.total / RPW.v * 3600e3 : 0)]; }
 function rpwPlayStop() { if (RPW.raf) cancelAnimationFrame(RPW.raf); RPW.raf = 0; if (RPW.rider) { RPW.rider.remove(); RPW.rider = null; } const n = $('#rpWxNow'); if (n) n.textContent = ''; }
 function rpwRider(t) {
-  const P = RP.P, [t0, t1] = rpwEnds(), d = clamp((t - t0) / (t1 - t0 || 1), 0, 1) * P.total;
+  const P = RPW.P, [t0, t1] = rpwEnds(), d = clamp((t - t0) / (t1 - t0 || 1), 0, 1) * P.total;
   let lo = 0, hi = P.n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P.d[m] < d) lo = m + 1; else hi = m; }
   const b = P.pts[lo], a = P.pts[Math.max(0, lo - 1)], f = lo > 0 && P.d[lo] > P.d[lo - 1] ? clamp((d - P.d[lo - 1]) / (P.d[lo] - P.d[lo - 1]), 0, 1) : 1;
   const ll = [a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f];
@@ -12391,7 +12396,7 @@ function rpwRider(t) {
   return d;
 }
 function rpwPlayFrame(now) {
-  RPW.raf = 0; if (!rpwFlowOk()) { rpwPlayStop(); return; }
+  RPW.raf = 0; if (!rpwFlowOk() || !RPW.P) { rpwPlayStop(); return; }
   const [t0, t1] = rpwEnds(), dur = clamp((t1 - t0) / 3600e3 * 1500, 12000, 90000), cyc = dur + 900;
   if (!RPW.p0) RPW.p0 = now;
   const e = (now - RPW.p0) % cyc; RPW.ft = t0 + Math.min(1, e / dur) * (t1 - t0);
@@ -12406,41 +12411,46 @@ function rpwFlow() {
   if (!RPW.flow) RPW.flow = flowEngine({ map: () => PM.map, time: () => RPW.ft || rpwT0(), span: () => { const [a, b] = rpwEnds(); return [a - 3600e3, b + 3600e3]; },
     allowed: rpwFlowOk, wind: () => true, rain: () => true, status: () => {} });
   const [t0, t1] = rpwEnds();
-  const pk = t0 + '|' + t1 + '|' + RP.P.n; // la lecture ne repart du départ que si l'horaire ou le tracé ont changé (pas à chaque zoom)
-  if (flowPlayable()) { if (pk !== RPW.pk) { RPW.pk = pk; RPW.p0 = 0; RPW.fl = 0; } if (!RPW.raf) RPW.raf = requestAnimationFrame(rpwPlayFrame); }
-  else { rpwPlayStop(); RPW.ft = t0; RPW.flow.load(); const n = $('#rpWxNow'); if (n) n.textContent = T("vent à {0}", [hm.format(new Date(t0))]); }
+  const pk = t0 + '|' + t1 + '|' + (RPW.P ? RPW.P.n : 0); // la lecture ne repart du départ que si l'horaire ou le tracé ont changé (pas à chaque zoom)
+  if (RPW.P && flowPlayable()) { if (pk !== RPW.pk) { RPW.pk = pk; RPW.p0 = 0; RPW.fl = 0; } if (!RPW.raf) RPW.raf = requestAnimationFrame(rpwPlayFrame); }
+  else { rpwPlayStop(); RPW.ft = t0; RPW.flow.load(); const n = $('#rpWxNow'); if (n) n.textContent = RPW.P ? T("vent à {0}", [hm.format(new Date(t0))]) : ''; } // un seul point (ou animation coupée) : vent figé à l'heure du départ
 }
 function rpwDraw() {
   rpwFlow();
   if (!PM.map) return;
   if (!RPW.layer) RPW.layer = L.layerGroup();
   RPW.layer.clearLayers();
-  const P = RP.P, show = RPW.on && PM.plan && P && RPW.lists && RPW.smp && RPW.smp.length === RPW.lists.length && RPW.smp[RPW.smp.length - 1].i < P.n;
+  const P = RPW.P, one = RPW.one, show = RPW.on && PM.plan && (P || one) && RPW.lists && RPW.smp && RPW.smp.length === RPW.lists.length && (!P || RPW.smp[RPW.smp.length - 1].i < P.n);
   if (!show) { RPW.layer.remove(); return; }
   if (!PM.map.hasLayer(RPW.layer)) RPW.layer.addTo(PM.map);
   const t0 = rpwT0(), ws = RPW.smp.map((q, k) => rpwAt(k));
   // pluie : halo bleu le long du tracé entre deux points où il pleut (0,1 mm/h et plus), plus marqué quand il pleut fort
-  for (let k = 0; k < RPW.smp.length - 1; k++) { const a = ws[k], b = ws[k + 1]; if (!a || !b) continue; const pr = (a.pr + b.pr) / 2; if (pr < 0.1) continue;
+  for (let k = 0; P && k < RPW.smp.length - 1; k++) { const a = ws[k], b = ws[k + 1]; if (!a || !b) continue; const pr = (a.pr + b.pr) / 2; if (pr < 0.1) continue;
     L.polyline(P.pts.slice(RPW.smp[k].i, RPW.smp[k + 1].i + 1).map(q => [q.lat, q.lon]), { color: '#1f6fd0', weight: 18, opacity: clamp(0.28 + pr * 0.12, 0.28, 0.7), interactive: false, lineCap: 'round' }).addTo(RPW.layer); }
   // vent : une flèche par point, au moins 64 px entre deux flèches à l'écran (les autres reviennent en zoomant)
   const wpc = RP.wps.map(w => PM.map.latLngToContainerPoint([w.lat, w.lon]));
   let last = null; const drop = '<svg viewBox="0 0 9 11" aria-hidden="true"><path d="M4.5 0C6 2.6 8.5 4.8 8.5 7a4 4 0 0 1-8 0C.5 4.8 3 2.6 4.5 0z"/></svg>';
   RPW.smp.forEach((q, k) => { const w = ws[k]; if (!w) return;
-    const cp = PM.map.latLngToContainerPoint([q.lat, q.lon]); if ((last && cp.distanceTo(last) < 64) || wpc.some(c => c.distanceTo(cp) < 34)) return; last = cp; // pas de flèche posée sur un repère du tracé
+    const cp = PM.map.latLngToContainerPoint([q.lat, q.lon]); if (P && ((last && cp.distanceTo(last) < 64) || wpc.some(c => c.distanceTo(cp) < 34))) return; last = cp; // pas de flèche posée sur un repère du tracé (un seul point : flèche décalée à côté du départ)
     const [, col, lbl] = windStrength(w.ws), th = (w.wd + 180) % 360, t = t0 + q.km / RPW.v * 3600e3;
-    const mk = L.marker([q.lat, q.lon], { keyboard: false, zIndexOffset: 600, icon: L.divIcon({ className: 'rpw-m', iconSize: [64, 52], iconAnchor: [32, 15],
+    const mk = L.marker([q.lat, q.lon], { keyboard: false, zIndexOffset: 600, icon: L.divIcon({ className: 'rpw-m', iconSize: [64, 52], iconAnchor: P ? [32, 15] : [-6, 15],
       html: `<span class="rpw-a"><svg viewBox="0 0 24 24" style="transform:rotate(${Math.round(th)}deg)" aria-hidden="true"><path d="${RPW_ARROW}" fill="${col}" stroke="#14201b" stroke-width="1" stroke-linejoin="round"/></svg></span><b class="rpw-p">${fV(w.ws)}${w.pr >= 0.1 ? `<span class="r">${drop}${fR(w.pr)}</span>` : ''}</b>` }) }).addTo(RPW.layer);
     mk.bindPopup(`<div class="rp-pop"><b>${escH(T("km {0} · passage {1}", [fD(q.km), hm.format(new Date(t))]))}</b><span>${escH(T("Vent de {0} : {1} {2} ({3})", [compass(w.wd), fV(w.ws), UL.kmh, String(lbl).toLowerCase()]))}${isFinite(w.gust) ? '<br>' + escH(T("Rafales : {0} {1}", [fV(w.gust), UL.kmh])) : ''}<br>${escH(w.pr >= 0.1 ? T("Pluie : {0} {1}", [fR(w.pr), UL.mmh]) : T("Pas de pluie"))} · ${escH(fT(w.temp))} ${UL.C}</span></div>`, { offset: [0, -12] }); });
 }
 function rpwInfo() {
-  const el = $('#rpWxI'), P = RP.P; if (!el) return;
+  const el = $('#rpWxI'); if (!el) return;
   el.classList.toggle('err', false);
   if (!RPW.on) { el.textContent = ''; return; }
-  if (!P || P.total < 0.2) { el.textContent = T("Trace au moins deux points : la météo de ton passage s'affichera sur la carte."); return; }
-  const t0 = rpwT0(), h = P.total / RPW.v, head = T("Arrivée {0} ({1})", [hm.format(new Date(t0 + h * 3600e3)), durTxt(h)]);
-  if (RPW.busy || RP.busy) { el.textContent = head + ' · ' + T("météo en cours…"); return; }
+  if (!RP.wps.length) { el.textContent = T("Pose le départ : le vent et la pluie à cette heure s'affichent tout de suite."); return; }
+  const t0 = rpwT0(), cur = RP.P && RP.P.total >= 0.2 ? RP.P : null, h = cur ? cur.total / RPW.v : 0;
+  const head = cur ? T("Arrivée {0} ({1})", [hm.format(new Date(t0 + h * 3600e3)), durTxt(h)]) : T("Départ {0}", [hm.format(new Date(t0))]);
+  if (RP.busy) { el.textContent = T("Calcul du tracé…") + (RPW.lists ? ' ' + T("la météo suit.") : ''); return; }
+  if (RPW.busy) { el.textContent = head + ' · ' + T("météo en cours…"); return; }
   if (RPW.err) { el.textContent = RPW.err; el.classList.add('err'); return; }
   if (!RPW.lists || !RPW.smp) { el.textContent = head; return; }
+  if (RPW.one && !RPW.P) { const w = rpwAt(0); // un seul point : la météo du départ
+    el.textContent = w ? head + ' · ' + T("vent de {0} {1} {2}", [compass(w.wd), fV(w.ws), UL.kmh]) + (isFinite(w.gust) && w.gust >= GUST_SHOW ? ' · ' + T("rafales {0}", [fV(w.gust)]) : '') + ' · ' + (w.pr >= 0.1 ? T("pluie {0} {1}", [fR(w.pr), UL.mmh]) : T("pas de pluie")) + ' · ' + fT(w.temp) + ' ' + UL.C
+      : head + ' · ' + T("pas de prévision pour ce créneau"); return; }
   let lo = Infinity, hi = 0, gust = 0, rain = 0, any = false;
   RPW.smp.forEach((q, k) => { const w = rpwAt(k); if (!w) return; any = true; lo = Math.min(lo, w.ws); hi = Math.max(hi, w.ws); if (isFinite(w.gust)) gust = Math.max(gust, w.gust);
     const dk = ((RPW.smp[k + 1] ? RPW.smp[k + 1].km : q.km) - (RPW.smp[k - 1] ? RPW.smp[k - 1].km : q.km)) / 2; rain += w.pr * dk / RPW.v; }); // mm reçus : mm/h × temps passé autour du point
