@@ -1183,6 +1183,26 @@ html[data-motion="reduce"] .pm-note .pm-turn{animation:none}
 .pm-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 body.pm-placing .pm-add,body.pm-placing .pm-legend{display:none}
 body.pm-placing .pm-loc{bottom:16px}
+/* Carte allégée (15/12/2026, page de test, demande d'Antoine sur téléphone) : plus de bouton « Fermer » (les onglets suffisent),
+   recherche de ville dans l'en-tête à côté du titre, sources des points (OpenStreetMap / Par les cyclistes) derrière une pastille
+   #pmSrcBtn de la colonne de droite sur téléphone ; « Ajouter » reste en bas. */
+#mapPage .pg-x{display:none}
+#mapPage .pm-top{position:relative;z-index:7}
+#mapPage .pm-top .lp-head h2{white-space:nowrap}
+#mapPage .pm-top .lp-head{gap:8px}
+#mapPage .pm-hbtn:not(:has(#pmAll:not([hidden]))){display:none}
+@media (max-width:420px){#mapPage .pm-search input{font-size:15px}#mapPage .pm-search{padding:0 10px;gap:6px}}
+#mapPage .pm-search{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:1 1 0;min-width:0;width:auto;max-width:340px;margin-left:auto;height:42px;padding:0 12px;gap:8px;box-shadow:none}
+#mapPage .pm-qlist{top:calc(100% + 8px);bottom:auto;left:auto;right:0;width:min(320px,calc(100vw - 24px));z-index:20}
+.pm-srcb{gap:3px}
+.pm-srcb .pm-sw{margin:0;flex:none}
+.pm-srcb.off{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+@media (min-width:701px){#pmSrcBtn{display:none}}
+@media (max-width:700px){
+  #mapPage .pm-legend{display:none;left:auto;right:66px;bottom:auto;top:var(--leg-top,120px);width:230px;flex-direction:column;z-index:6}
+  #mapPage .pm-mapwrap.leg-open .pm-legend{display:flex}
+  #mapPage .pm-zoom{right:auto;left:12px;bottom:34px}
+}
 /* Planificateur d'itinéraire, V1 (14/12/2026, page de test seulement, demande d'Antoine) : bouton #pmPlan dans la colonne
    de droite de la Carte, panneau #rpBar en bas. body.pm-planning = tracé en cours. */
 .pm-plan{background:var(--brand);color:var(--brand-ink);border-color:transparent}
@@ -1226,9 +1246,6 @@ body.pm-planning #pmMap{cursor:crosshair}
   body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) .rp-bar{display:flex}
 }
 @media (max-width:700px){
-  body.pm-planning .pm-search{left:12px;right:68px;top:12px;bottom:auto}
-  body.pm-planning .pm-qlist{top:calc(100% + 8px);bottom:auto}
-  body.pm-planning .pm-note{top:68px;max-width:calc(100% - 140px)}
   body.pm-planning #pmMap .leaflet-bottom{bottom:var(--rp-h,0px)}
   body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) .rp-bar{display:none}
   body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) #pmMap .leaflet-bottom{bottom:0}
@@ -2201,7 +2218,9 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
 </section>
 <section class="libpage pm-page" id="mapPage" hidden aria-labelledby="pmTitle">
   <div class="pm-top">
-    <div class="lp-head"><h2 id="pmTitle">Points utiles</h2><span class="pm-hbtn"><button type="button" class="btn small pm-all" id="pmAll" hidden>Tout afficher</button><button type="button" class="btn small pg-x">Fermer</button></span></div>
+    <div class="lp-head"><h2 id="pmTitle">Points utiles</h2>
+  <div class="pm-search" id="pmSearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pmQ" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off" enterkeyhint="search"><ul class="pm-qlist" id="pmQList" hidden></ul></div>
+      <span class="pm-hbtn"><button type="button" class="btn small pm-all" id="pmAll" hidden>Tout afficher</button><button type="button" class="btn small pg-x">Fermer</button></span></div>
     <div class="pm-chips" id="pmChips" role="group" aria-label="Types de points"></div>
   </div>
   <div class="pm-mapwrap">
@@ -2213,13 +2232,13 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       <button type="button" class="pm-round" id="pmRoute" aria-label="Recentrer sur mon parcours" title="Recentrer sur mon parcours" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h4"/><path d="M18 3.5a2.5 2.5 0 0 1 2.5 2.5c0 2-2.5 4.5-2.5 4.5S15.5 8 15.5 6A2.5 2.5 0 0 1 18 3.5z"/></svg></button>
       <button type="button" class="pm-round pm-plan" id="pmPlan" aria-label="Tracer un itinéraire" title="Tracer un itinéraire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="9.5" cy="9.5" r="1.8"/><circle cx="14.5" cy="14.5" r="1.8"/><circle cx="19" cy="5.5" r="2.3"/></svg></button>
     <button type="button" class="pm-round pm-loc" id="pmLocate" aria-label="Me localiser" title="Me localiser"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="pm-cross"><circle cx="12" cy="12" r="6.5"/><circle class="pm-dot" cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g><path class="pm-nav" d="M12 2.5l7 18-7-4-7 4z"/></svg></button>
+      <button type="button" class="pm-round pm-srcb" id="pmSrcBtn" aria-expanded="false" aria-controls="pmLegend" aria-label="Sources des points" title="Sources des points"><span class="pm-sw osm" aria-hidden="true"></span><span class="pm-sw usr" aria-hidden="true"></span></button>
     </div>
     <div class="pm-ori" id="pmOri" role="menu" aria-label="Orientation de la carte" hidden></div>
-    <div class="pm-legend" role="group" aria-label="Sources des points">
+    <div class="pm-legend" id="pmLegend" role="group" aria-label="Sources des points">
       <button type="button" id="pmSrcOsm" aria-pressed="true"><span class="pm-sw osm" aria-hidden="true"></span><span><b>OpenStreetMap</b><small id="pmCntOsm"></small></span></button>
       <button type="button" id="pmSrcUsr" aria-pressed="true"><span class="pm-sw usr" aria-hidden="true"></span><span><b>Par les cyclistes</b><small id="pmCntUsr"></small></span></button>
     </div>
-    <div class="pm-search" id="pmSearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pmQ" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off" enterkeyhint="search"><ul class="pm-qlist" id="pmQList" hidden></ul></div>
     <button type="button" class="pm-add" id="pmAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
     <div class="pm-aim" id="pmAim" hidden aria-hidden="true"><span class="pm-aim-pin"></span><span class="pm-aim-stem"></span><span class="pm-aim-tip">Déplace la carte pour placer le repère</span></div>
     <div class="rp-bar" id="rpBar" hidden role="region" aria-label="Tracer un itinéraire">
@@ -12021,6 +12040,16 @@ async function pmAddSend() {
   } catch (er) { btn.disabled = false; msg.className = 'pm-msg err'; msg.textContent = er.message; }
 }
 $('#pmAdd').addEventListener('click', pmAddStart);
+// Sources des points derrière une pastille sur téléphone (15/12/2026) : #pmSrcBtn ouvre la légende à côté de lui, un appui ailleurs la referme
+{ const sb = $('#pmSrcBtn'), wrap = $('#mapPage .pm-mapwrap'), leg = $('#pmLegend');
+  const srcUI = () => sb.classList.toggle('off', $('#pmSrcOsm').getAttribute('aria-pressed') !== 'true' || $('#pmSrcUsr').getAttribute('aria-pressed') !== 'true');
+  const legSet = on => { wrap.classList.toggle('leg-open', on); sb.setAttribute('aria-expanded', String(on));
+    if (on) { const r = sb.getBoundingClientRect(), w = wrap.getBoundingClientRect(); wrap.style.setProperty('--leg-top', Math.max(8, Math.min(r.top - w.top, w.height - 150)) + 'px'); } };
+  sb.addEventListener('click', e => { e.stopPropagation(); legSet(!wrap.classList.contains('leg-open')); });
+  leg.addEventListener('click', () => setTimeout(srcUI, 0));
+  document.addEventListener('click', e => { if (wrap.classList.contains('leg-open') && !e.target.closest('#pmLegend')) legSet(false); });
+  $('#tabMap').addEventListener('click', () => setTimeout(srcUI, 300));
+}
 addEventListener('resize', () => { if (PM.placing && PM.form && PM.form.step === 'place') pmAimPlace(); });
 /* Planificateur d'itinéraire, V1 (14/12/2026, page de test seulement, demande d'Antoine : « tracer son itinéraire comme Komoot »).
    Bouton #pmPlan (colonne de droite de la Carte, affiché seulement sur test.html : IS_TEST, donc pas dans l'app construite avec
@@ -12033,13 +12062,14 @@ addEventListener('resize', () => { if (PM.placing && PM.form && PM.form.step ===
 const RP_URL = 'https://brouter.de/brouter';
 const RP_PROFILES = { road: 'fastbike', trail: 'trekking' }; // profils d'origine du serveur BRouter
 const RP_MAX = 60; // points au plus
+const RP_SYM = { fontaine: 'Drinking Water', boulangerie: 'Restaurant', epicerie: 'Shopping Center', carburant: 'Gas Station', bivouac: 'Campground', abri: 'Lodge', cafe: 'Restaurant', atelier: 'Bike Trail', wc: 'Restroom', douche: 'Shower', defibrillateur: 'Medical Facility', atm: 'Bank' }; // symboles GPX des étapes
 const RP = { wps: [], segs: [], prof: 'road', undo: [], cache: new Map(), seq: 0, busy: false, layer: null, P: null, full: null, attr: false, naming: false };
 const rpKey = (a, b, prof) => `${prof}|${a.lat},${a.lon}>${b.lat},${b.lon}`;
 const rpR5 = v => Math.round(v * 1e5) / 1e5;
-function rpDraftSave() { try { if (RP.wps.length) localStorage.setItem('pmr-rp-draft', JSON.stringify({ p: RP.prof, w: RP.wps.map(w => [w.lat, w.lon]) })); else localStorage.removeItem('pmr-rp-draft'); } catch (e) {} }
+function rpDraftSave() { try { if (RP.wps.length) localStorage.setItem('pmr-rp-draft', JSON.stringify({ p: RP.prof, w: RP.wps.map(w => w.n ? [w.lat, w.lon, w.n, w.t || ''] : [w.lat, w.lon]) })); else localStorage.removeItem('pmr-rp-draft'); } catch (e) {} }
 function rpDraftLoad() {
   try { const d = JSON.parse(localStorage.getItem('pmr-rp-draft') || 'null');
-    if (d && Array.isArray(d.w)) { RP.wps = d.w.filter(q => isFinite(q[0]) && isFinite(q[1])).slice(0, RP_MAX).map(q => ({ lat: q[0], lon: q[1] })); if (RP_PROFILES[d.p]) RP.prof = d.p; } } catch (e) {}
+    if (d && Array.isArray(d.w)) { RP.wps = d.w.filter(q => isFinite(q[0]) && isFinite(q[1])).slice(0, RP_MAX).map(q => (q[2] ? { lat: q[0], lon: q[1], n: String(q[2]).slice(0, 80), t: String(q[3] || '') } : { lat: q[0], lon: q[1] })); if (RP_PROFILES[d.p]) RP.prof = d.p; } } catch (e) {}
 }
 // Un tronçon : { pts: [[lat, lon, ele]…], straight, t }. Un échec donne une ligne droite, réessayée au changement suivant (après 30 s).
 async function rpSeg(a, b, prof) {
@@ -12077,9 +12107,10 @@ async function rpSync() {
   if (failed) toast(failed === 'net' ? T("Calcul d'itinéraire indisponible (connexion requise) : le tronçon est tracé en ligne droite.") : T("Pas d'itinéraire trouvé pour ce tronçon : il est tracé en ligne droite."));
 }
 function rpPush() { RP.undo.push(JSON.stringify({ p: RP.prof, w: RP.wps })); if (RP.undo.length > 50) RP.undo.shift(); }
-function rpAdd(ll, at) {
+function rpAdd(ll, at, poi) { // poi = { n: nom, t: type } quand le point est un point utile choisi comme étape
   if (RP.wps.length >= RP_MAX) { toast(T("{0} points au plus par itinéraire.", [RP_MAX])); return; }
   rpPush(); const w = { lat: rpR5(ll.lat), lon: rpR5(ll.lng != null ? ll.lng : ll.lon) };
+  if (poi && poi.n) { w.n = String(poi.n).slice(0, 80); w.t = poi.t || ''; }
   if (at == null) RP.wps.push(w); else RP.wps.splice(at, 0, w);
   rpSync();
 }
@@ -12119,7 +12150,7 @@ function rpDraw() {
     const mk = L.marker([w.lat, w.lon], { draggable: true, autoPan: true, keyboard: false, zIndexOffset: i === 0 || i === last ? 900 : 800,
       icon: L.divIcon({ className: 'rp-wp' + cls, iconSize: [36, 36], iconAnchor: [18, 18], html: `<i>${lab}</i>` }) }).addTo(RP.layer);
     mk.on('dragend', () => { const p = mk.getLatLng(); rpPush(); RP.wps[i] = { lat: rpR5(p.lat), lon: rpR5(p.lng) }; rpSync(); });
-    mk.bindPopup(`<div class="rp-pop"><b>${escH(i === 0 ? T("Départ") : i === last ? T("Arrivée") : T("Point de passage"))}</b><button type="button" class="btn small" data-rp-del>${escH(T("Retirer ce point"))}</button></div>`, { offset: [0, -8] });
+    mk.bindPopup(`<div class="rp-pop"><b>${escH(w.n || (i === 0 ? T("Départ") : i === last ? T("Arrivée") : T("Point de passage")))}</b><button type="button" class="btn small" data-rp-del>${escH(T("Retirer ce point"))}</button></div>`, { offset: [0, -8] });
     mk.on('popupopen', e => { const b = e.popup.getElement().querySelector('[data-rp-del]'); if (b) b.onclick = () => { PM.map.closePopup(); rpPush(); RP.wps.splice(i, 1); rpSync(); }; });
   });
   RP.full = rpFull(); RP.P = null;
@@ -12155,7 +12186,7 @@ function rpPoiAsk(it) {
     </div><button type="button" class="pm-x" data-pm-close aria-label="${escH(T("Fermer"))}">✕</button></div>
     <div class="pm-acts rp-poi"><button type="button" class="btn" id="rpPoiSee">${escH(T("Voir la fiche"))}</button><button type="button" class="btn primary" id="rpPoiVia">${escH(T("Passer par ce point"))}</button></div>`);
   $('#rpPoiSee').addEventListener('click', e => { e.stopPropagation(); pmShow(it); });
-  $('#rpPoiVia').addEventListener('click', e => { e.stopPropagation(); pmSheetClose(); rpAdd({ lat: it.lat, lng: it.lon }); });
+  $('#rpPoiVia').addEventListener('click', e => { e.stopPropagation(); pmSheetClose(); rpAdd({ lat: it.lat, lng: it.lon }, null, { n: title, t: it.type }); });
 }
 function rpEnter() {
   if (!PM.map || PM.plan) return;
@@ -12163,7 +12194,7 @@ function rpEnter() {
   $('#pmSheet').hidden = true; PM.sel = null;
   if (PM.loc.follow) { PM.loc.follow = false; pmLocUI(); }
   if (PM.rot && PM.map.getBearing()) { PM.loc.bt = 0; PM.map.setBearing(0); } // nord en haut pour tracer (comme pour placer un point)
-  PM.plan = true; document.body.classList.add('pm-planning'); $('#rpBar').hidden = false; RP.naming = false; $('#pmTitle').textContent = T("Tracer un itinéraire");
+  PM.plan = true; document.body.classList.add('pm-planning'); $('#rpBar').hidden = false; RP.naming = false; $('#pmTitle').textContent = T("Tracer");
   PM.map.doubleClickZoom.disable(); // un double clic poserait deux points
   if (!RP.attr && PM.map.attributionControl) { PM.map.attributionControl.addAttribution(T("Itinéraire : BRouter")); RP.attr = true; }
   pmRouteDraw(); // retire le parcours ouvert de la carte
@@ -12184,7 +12215,10 @@ async function rpGpx() {
   const full = RP.full; if (!full) return;
   const pts = packPts(full), nm = ($('#rpName').value || '').trim() || rpDefName();
   const escX = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${escX(nm)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
+  // points utiles choisis comme étapes : écrits en points de repère (<wpt>, avant la trace comme le veut le format), avec un symbole courant chez Garmin
+  const seen = new Set(), wpt = RP.wps.filter(w => w.n && !seen.has(w.lat + ',' + w.lon) && seen.add(w.lat + ',' + w.lon))
+    .map(w => `<wpt lat="${w.lat}" lon="${w.lon}"><name>${escX(w.n)}</name>${PM_TYPES[w.t] ? `<desc>${escX(PM_TYPES[w.t].lbl)}</desc>` : ''}<sym>${RP_SYM[w.t] || 'Flag, Blue'}</sym>${w.t ? `<type>${escX(w.t)}</type>` : ''}</wpt>\n`).join('');
+  const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n${wpt}<trk><name>${escX(nm)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
   const name = nm.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.gpx', blob = new Blob([txt], { type: 'application/gpx+xml' });
   try { const f = new File([blob], name, { type: 'application/gpx+xml' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nm }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
