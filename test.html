@@ -1220,17 +1220,35 @@ body.pm-placing .pm-loc{bottom:16px}
 .pm-plan svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pm-plan svg circle{fill:currentColor;stroke:none}
 .pm-plan[hidden]{display:none}
-.rp-bar{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(20,32,27,.12);padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:10px}
+.rp-bar{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(20,32,27,.12);padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;gap:8px}
 .rp-bar[hidden]{display:none}
-.rp-head{display:flex;align-items:center;gap:10px}
-.rp-stats{flex:1;min-width:0;display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums}
-.rp-stats b{font:800 22px/1.1 var(--f-display);color:var(--ink)}
-.rp-stats span{font-size:14px;font-weight:600;color:var(--muted)}
-.rp-x{width:40px;height:40px;flex:none;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px;cursor:pointer}
-.rp-hint{margin:0;font-size:13.5px;color:var(--muted);min-height:18px}
+/* Panneau compact (15/12/2026, demande d'Antoine : le panneau prenait la moitié de l'écran) : une ligne chiffres + Route / Chemins + ✕,
+   une ligne d'icônes sans texte, choisies par Antoine (flèche retour = annuler, flèche vers un drapeau à damier = retour au départ,
+   gomme = effacer, « .GPX » avec une flèche vers le haut = exporter, disquette = enregistrer) ; profil d'altitude replié, ouvert en touchant les chiffres */
+.rp-head{display:flex;align-items:center;gap:8px}
+.rp-stats{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;padding:4px 2px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.rp-stats b{font:800 19px/1.1 var(--f-display);color:var(--ink)}
+.rp-stats span{font-size:13px;font-weight:600;color:var(--muted)}
+.rp-stats.busy b{opacity:.45}
+.rp-chev{width:14px;height:14px;flex:none;align-self:center;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.rp-stats[aria-expanded="true"] .rp-chev{transform:rotate(180deg)}
+.rp-stats.noele .rp-chev{visibility:hidden}
+.rp-bar .seg2{flex:none}
+.rp-bar .seg2 button{min-height:36px;padding:4px 10px;font-size:13px;font-weight:600}
+.rp-x{width:36px;height:36px;flex:none;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:15px;cursor:pointer}
+.rp-hint{margin:0;font-size:13px;color:var(--muted)}
 .rp-hint[hidden]{display:none}
-.rp-hint.busy{color:var(--accent);font-weight:600}
-.rp-ele{display:block;width:100%;height:54px}
+.rp-tools{display:flex;align-items:center;gap:8px}
+.rp-ib{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.rp-ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rp-ib:disabled,.rp-save:disabled{opacity:.4;cursor:default}
+.rp-ib svg .f{fill:currentColor;stroke:none}
+.rp-sp{flex:1}
+.rp-gpx{flex-direction:column;gap:0}
+.rp-gpx svg{width:16px;height:14px}
+.rp-gpx i{font:800 9.5px/1 var(--f-body);font-style:normal;letter-spacing:.2px}
+.rp-save{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+.rp-ele{display:block;width:100%;height:44px}
 .rp-ele[hidden]{display:none}
 .rp-ele path.a{fill:var(--rain);opacity:.22}
 .rp-ele path.l{fill:none;stroke:var(--rain);stroke-width:1.6;vector-effect:non-scaling-stroke}
@@ -1260,7 +1278,7 @@ body.pm-planning #pmMap{cursor:crosshair}
 .rp-stop i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 13px/1 system-ui;font-style:normal}
 .rp-poi .btn{flex:1 1 0;min-height:46px;text-align:center;justify-content:center}
 @media (min-width:701px){
-  .rp-bar{left:12px;right:auto;bottom:16px;width:380px;border:1px solid var(--line);border-radius:18px;padding-bottom:14px}
+  .rp-bar{left:12px;right:auto;bottom:16px;width:400px;border:1px solid var(--line);border-radius:18px;padding:10px 12px 12px}
   body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) .rp-bar{display:flex}
 }
 @media (max-width:700px){
@@ -1627,14 +1645,15 @@ html[data-theme="dark"] .lp-map img{filter:brightness(.82)}
 .lp2 .lp-imp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:700px){.lp2 .lp-imp{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
 @media (min-width:701px){.lp2 .lp-imp{left:calc(50% + 48px)}}
-/* « Tracer » à côté de « Importer un GPX » (15/12/2026, page de test) : les deux boutons dans une même barre flottante */
-.lp2 .lp-acts{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(380px,calc(100% - 32px));z-index:3;display:flex;gap:10px}
-.lp2 .lp-acts .lp-imp{position:static;transform:none;width:auto;flex:1 1 0;white-space:nowrap}
-.lp2 .lp-acts .lp-plan{flex:0 1 auto;padding:0 22px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+/* « Importer » et « Tracer » (15/12/2026, page de test) : deux pastilles compactes côte à côte, en bas à droite de Mes parcours
+   (demande d'Antoine : gagner de la place ; avant, une barre sur toute la largeur) */
+.lp2 .lp-acts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;gap:8px}
+.lp2 .lp-acts .lp-imp{position:static;transform:none;width:auto;flex:none;min-height:44px;padding:0 16px;gap:6px;font-size:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(20,32,27,.2)}
+.lp2 .lp-acts .lp-imp svg{width:18px;height:18px}
+.lp2 .lp-acts .lp-plan{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .lp2 .lp-acts .lp-plan svg circle{fill:currentColor;stroke:none}
 .lp-plan[hidden]{display:none!important}
-@media (max-width:700px){.lp2 .lp-acts{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
-@media (min-width:701px){.lp2 .lp-acts{left:calc(50% + 48px)}}
+@media (max-width:700px){.lp2 .lp-acts{bottom:calc(73px + env(safe-area-inset-bottom,0px));right:12px}}
 html.demo-web .lp-acts{display:none!important}
 dialog.lp-dlg{max-width:440px;padding:8px 16px 20px;flex-direction:column;gap:14px}
 dialog.lp-dlg[open]{display:flex}
@@ -2096,8 +2115,8 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
   </div>
   <ul class="lp-list" id="lpList"></ul>
   <div class="lp-acts">
-    <label class="btn primary lp-imp no-guest" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer un GPX</label>
-    <button type="button" class="btn lp-imp lp-plan" id="lpPlan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="19" cy="5.5" r="2.3"/></svg>Tracer</button>
+    <label class="btn primary lp-imp no-guest" for="file" title="Importer un GPX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer</label>
+    <button type="button" class="btn lp-imp lp-plan" id="lpPlan" title="Tracer un itinéraire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="19" cy="5.5" r="2.3"/></svg>Tracer</button>
   </div>
   <dialog class="exp-dlg lp-dlg" id="lpDlg" aria-labelledby="lpDlgT">
     <span class="lp-grab" aria-hidden="true"></span>
@@ -2260,13 +2279,22 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <button type="button" class="pm-add" id="pmAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
     <div class="pm-aim" id="pmAim" hidden aria-hidden="true"><span class="pm-aim-pin"></span><span class="pm-aim-stem"></span><span class="pm-aim-tip">Déplace la carte pour placer le repère</span></div>
     <div class="rp-bar" id="rpBar" hidden role="region" aria-label="Tracer un itinéraire">
-      <div class="rp-head"><div class="rp-stats" aria-live="polite"><b id="rpKm"></b><span id="rpUp"></span></div><button type="button" class="rp-x" id="rpX" aria-label="Quitter le tracé" title="Quitter le tracé">✕</button></div>
+      <div class="rp-head">
+        <button type="button" class="rp-stats" id="rpStats" aria-expanded="false" aria-controls="rpEle" title="Afficher le profil d'altitude"><b id="rpKm"></b><span id="rpUp"></span><svg class="rp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button>
+        <div class="seg2" id="rpProf" role="group" aria-label="Type d'itinéraire"><button type="button" data-v="road" aria-pressed="true">Route</button><button type="button" data-v="trail" aria-pressed="false">Chemins</button></div>
+        <button type="button" class="rp-x" id="rpX" aria-label="Quitter le tracé" title="Quitter le tracé">✕</button>
+      </div>
       <svg class="rp-ele" id="rpEle" viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="Profil d'altitude" hidden></svg>
       <p class="rp-hint" id="rpHint" aria-live="polite"></p>
       <div class="rp-edit" id="rpEdit">
-        <div class="seg2" id="rpProf" role="group" aria-label="Type d'itinéraire"><button type="button" data-v="road" aria-pressed="true">Route</button><button type="button" data-v="trail" aria-pressed="false">Chemins</button></div>
-        <div class="rp-row"><button type="button" class="btn" id="rpUndo">↶ Annuler</button><button type="button" class="btn" id="rpLoop">Retour au départ</button><button type="button" class="btn" id="rpClear">Effacer</button></div>
-        <div class="rp-row"><button type="button" class="btn" id="rpGpx">Exporter en GPX</button><button type="button" class="btn primary" id="rpSave">Enregistrer</button></div>
+        <div class="rp-tools">
+          <button type="button" class="rp-ib" id="rpUndo" aria-label="Annuler la dernière action" title="Annuler la dernière action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 0 1 0 10h-2"/></svg></button>
+          <button type="button" class="rp-ib" id="rpLoop" aria-label="Retour au départ" title="Retour au départ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h8M7 10l3 3-3 3"/><path d="M14 21V4"/><path d="M14 4h8v8h-8"/><path class="f" d="M14 4h4v4h-4zM18 8h4v4h-4z"/></svg></button>
+          <button type="button" class="rp-ib" id="rpClear" aria-label="Effacer le tracé" title="Effacer le tracé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19l-5.3-5.3a1.6 1.6 0 0 1 0-2.2l7.8-7.8a1.6 1.6 0 0 1 2.2 0l5.6 5.6a1.6 1.6 0 0 1 0 2.2L12 19z"/><path d="M7.6 7.6l8.8 8.8M9 19h12"/></svg></button>
+          <span class="rp-sp" aria-hidden="true"></span>
+          <button type="button" class="rp-ib rp-gpx" id="rpGpx" aria-label="Exporter en GPX" title="Exporter en GPX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V3M8 7l4-4 4 4"/></svg><i>.GPX</i></button>
+          <button type="button" class="rp-ib rp-save" id="rpSave" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
+        </div>
       </div>
       <div class="rp-name" id="rpNameBox" hidden>
         <label class="label" for="rpName">Nom de l'itinéraire</label>
@@ -12185,7 +12213,9 @@ function rpFull() { // tous les tronçons bout à bout ; null tant qu'il en manq
   return out;
 }
 function rpEle(P) {
-  const el = $('#rpEle'); if (!P || !P.hasEle || P.total < 0.2) { el.setAttribute('hidden', ''); el.innerHTML = ''; return; } // SVG : pas de propriété .hidden
+  const el = $('#rpEle'), can = !!(P && P.hasEle && P.total >= 0.2), st = $('#rpStats');
+  st.classList.toggle('noele', !can); st.setAttribute('aria-expanded', String(can && RP.ele));
+  if (!can || !RP.ele) { el.setAttribute('hidden', ''); el.innerHTML = ''; return; } // SVG : pas de propriété .hidden
   const W = 300, H = 54, top = 12, n = P.n, step = Math.max(1, Math.floor(n / 300)), lo = P.emin, hi = Math.max(P.emax, lo + 20);
   let d = '';
   for (let i = 0; i < n; i += step) d += `${d ? 'L' : 'M'}${(P.d[i] / P.total * W).toFixed(1)},${(H - (P.es[i] - lo) / (hi - lo) * (H - top)).toFixed(1)}`;
@@ -12228,8 +12258,9 @@ function rpUI() {
   rpEle(P);
   const h = $('#rpHint');
   h.classList.toggle('busy', RP.busy);
-  h.hidden = RP.naming || (!RP.busy && n > 2); // le mode d'emploi laisse la place une fois le tracé lancé
-  h.textContent = RP.busy ? T("Calcul de l'itinéraire…") : !n ? T("Touche la carte pour poser le départ.") : n === 1 ? T("Touche la carte pour poser le point suivant.")
+  h.hidden = RP.naming || n > 1; // le mode d'emploi ne reste que pour les deux premiers points
+  $('#rpStats').classList.toggle('busy', RP.busy);
+  h.textContent = !n ? T("Touche la carte pour poser le départ.") : n === 1 ? T("Touche la carte pour poser le point suivant.")
     : T("Touche la carte pour continuer, déplace un point pour ajuster, touche le tracé pour ajouter un passage.");
   $('#rpUndo').disabled = !RP.undo.length; $('#rpClear').disabled = !n;
   const a = RP.wps[0], z = RP.wps[n - 1];
@@ -12312,6 +12343,8 @@ async function rpSave() { // comme un GPX importé (handleFile) : trace simplifi
 if (IS_TEST) {
   $('#pmPlan').hidden = false;
   $('#rpX').addEventListener('click', rpExit);
+  try { RP.ele = localStorage.getItem('pmr-rp-ele') === '1'; } catch (e) {}
+  $('#rpStats').addEventListener('click', () => { if ($('#rpStats').classList.contains('noele')) return; RP.ele = !RP.ele; try { localStorage.setItem('pmr-rp-ele', RP.ele ? '1' : '0'); } catch (e) {} rpUI(); }); // profil d'altitude replié ou déplié
   $('#rpProf').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === RP.prof) return; rpPush(); RP.prof = b.dataset.v; rpSync(); });
   $('#rpUndo').addEventListener('click', () => { const u = RP.undo.pop(); if (!u) return; const o = JSON.parse(u); RP.wps = o.w; RP.prof = o.p; rpSync(); });
   $('#rpLoop').addEventListener('click', () => { if (RP.wps.length > 1) rpAdd(RP.wps[0]); });

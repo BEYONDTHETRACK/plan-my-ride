@@ -5,6 +5,9 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "Annuler la dernière action": "Undo the last action",
+    "Effacer le tracé": "Clear the route",
+    "Afficher le profil d'altitude": "Show the elevation profile",
     "{0} points": "{0} places",
     "{0} point": "{0} place",
     "données libres": "open data",
