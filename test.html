@@ -12176,7 +12176,7 @@ addEventListener('resize', () => { if (PM.placing && PM.form && PM.form.step ===
 /* Planificateur d'itinéraire, V1 (14/12/2026, page de test seulement, demande d'Antoine : « tracer son itinéraire comme Komoot »).
    Bouton #pmPlan (colonne de droite de la Carte, affiché seulement sur test.html : IS_TEST, donc pas dans l'app construite avec
    --test) → mode tracé (PM.plan, body.pm-planning, panneau #rpBar). On touche la carte pour poser des points ; chaque tronçon
-   entre deux points est calculé par BRouter (serveur public brouter.de, données OpenStreetMap, altitude comprise), un appel
+   entre deux points est calculé par BRouter (serveur public brouter.de, données OpenStreetMap, altitude comprise ; réponse lue au format GPX depuis le 15/12/2026), un appel
    par tronçon, appelé directement par le navigateur (pas de relais pour cet essai : à décider avant une mise en ligne, voir
    docs/notes/ecrans.md). Points déplaçables, toucher le tracé en ajoute un au milieu, toucher un point propose de le retirer.
    Tronçon sans réponse : ligne droite en pointillés. Brouillon gardé dans localStorage (pmr-rp-draft). « Enregistrer » range
@@ -12237,10 +12237,13 @@ async function rpSeg(a, b, prof) {
   let seg = null, why = '';
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
   try {
-    const r = await fetch(`${RP_URL}?lonlats=${a.lon},${a.lat}%7C${b.lon},${b.lat}&profile=${RP_PROFILES[prof]}&alternativeidx=0&format=geojson`, { signal: ac.signal });
+    // format GPX (15/12/2026) : réponse deux à trois fois plus légère que le GeoJSON (pas de tableau « messages » ni d'horaires par point),
+    // ce qui compte sur un réseau mobile faible ; on n'y lit que les points <trkpt lon lat> et leur <ele>.
+    const r = await fetch(`${RP_URL}?lonlats=${a.lon},${a.lat}%7C${b.lon},${b.lat}&profile=${RP_PROFILES[prof]}&alternativeidx=0&format=gpx`, { signal: ac.signal });
     if (r.ok) {
-      const j = await r.json(), co = j && j.features && j.features[0] && j.features[0].geometry && j.features[0].geometry.coordinates;
-      if (Array.isArray(co) && co.length > 1) seg = { pts: co.map(q => [q[1], q[0], isFinite(q[2]) ? q[2] : null]), straight: false, t: Date.now() };
+      const txt = await r.text(), pts = [], re = /<trkpt\b([^>]*)>(?:\s*<ele>([-\d.]+)<\/ele>)?/g; let m;
+      while ((m = re.exec(txt))) { const la = /\blat="([-\d.]+)"/.exec(m[1]), lo = /\blon="([-\d.]+)"/.exec(m[1]); if (la && lo) pts.push([+la[1], +lo[1], m[2] != null && isFinite(+m[2]) ? +m[2] : null]); }
+      if (pts.length > 1) seg = { pts, straight: false, t: Date.now() };
       else why = 'none';
     } else why = 'none'; // BRouter répond 400 / 500 avec un texte quand il ne trouve pas (point hors réseau, zone sans données)
   } catch (e) { why = 'net'; }
@@ -12361,7 +12364,7 @@ const rpwAt = k => (RPW.lists && RPW.lists[k] ? wxAtL(RPW.lists[k], rpwT0() + RP
 function rpwUpdate() {
   clearTimeout(RPW.tm);
   if (!RPW.on || !PM.plan) { RPW.P = null; RPW.one = null; rpwDraw(); rpwInfo(); return; }
-  if (RP.busy) { rpwInfo(); return; } // priorité au tracé
+  if (RP.busy) { if (RPW.flow) RPW.flow.stop(); rpwInfo(); return; } // priorité au tracé : particules figées, aucune demande météo
   const P = RP.P && RP.P.total >= 0.2 ? RP.P : null, one = !P && RP.wps.length ? RP.wps[0] : null;
   if (!P && !one) { RPW.P = null; RPW.one = null; RPW.lists = null; RPW.key = ''; RPW.busy = false; RPW.err = ''; rpwDraw(); rpwInfo(); return; }
   const smp = P ? rpwSamples(P) : [{ i: 0, km: 0, lat: one.lat, lon: one.lon }], t0 = rpwT0(), t1 = t0 + (P ? P.total / RPW.v * 3600e3 : 0), now = Date.now();
@@ -12397,6 +12400,8 @@ function rpwRider(t) {
 }
 function rpwPlayFrame(now) {
   RPW.raf = 0; if (!rpwFlowOk() || !RPW.P) { rpwPlayStop(); return; }
+  if (RP.busy) { if (RPW.p0) RPW.p0 += now - (RPW.pn || now); RPW.pn = now; RPW.raf = requestAnimationFrame(rpwPlayFrame); return; } // tracé en cours : l'heure ne défile pas
+  RPW.pn = now;
   const [t0, t1] = rpwEnds(), dur = clamp((t1 - t0) / 3600e3 * 1500, 12000, 90000), cyc = dur + 900;
   if (!RPW.p0) RPW.p0 = now;
   const e = (now - RPW.p0) % cyc; RPW.ft = t0 + Math.min(1, e / dur) * (t1 - t0);
@@ -12408,8 +12413,9 @@ function rpwPlayFrame(now) {
 function rpwFlow() {
   if (!PM.map) return;
   if (!rpwFlowOk()) { if (RPW.flow) RPW.flow.off(); rpwPlayStop(); return; }
+  if (RP.busy) return; // priorité au tracé : l'animation reprend quand le tronçon est calculé
   if (!RPW.flow) RPW.flow = flowEngine({ map: () => PM.map, time: () => RPW.ft || rpwT0(), span: () => { const [a, b] = rpwEnds(); return [a - 3600e3, b + 3600e3]; },
-    allowed: rpwFlowOk, wind: () => true, rain: () => true, status: () => {} });
+    allowed: () => rpwFlowOk() && !RP.busy, wind: () => true, rain: () => true, status: () => {} }); // rien n'est demandé ni redessiné pendant le calcul d'un tronçon (vidéo d'Antoine du 15/12/2026 : tracé lent avec la météo allumée, sur un réseau 4G faible)
   const [t0, t1] = rpwEnds();
   const pk = t0 + '|' + t1 + '|' + (RPW.P ? RPW.P.n : 0); // la lecture ne repart du départ que si l'horaire ou le tracé ont changé (pas à chaque zoom)
   if (RPW.P && flowPlayable()) { if (pk !== RPW.pk) { RPW.pk = pk; RPW.p0 = 0; RPW.fl = 0; } if (!RPW.raf) RPW.raf = requestAnimationFrame(rpwPlayFrame); }
@@ -12482,8 +12488,10 @@ function rpListDraw() {
 }
 function rpUI() {
   const n = RP.wps.length, P = RP.P, ok = !!(P && P.total >= 0.2);
-  $('#rpKm').textContent = `${fD(P ? P.total : 0)} ${UL.km}`;
-  $('#rpUp').textContent = P && P.hasEle ? `D+ ${fE(P.up)} ${UL.m}` : '';
+  if (P) RP.lastP = P; else if (!n || (n < 2 && !RP.busy)) RP.lastP = null;
+  const Q = P || (RP.busy ? RP.lastP : null); // pendant un calcul : dernière distance connue, estompée (avant : « 0,0 km », comme si le tracé était perdu)
+  $('#rpKm').textContent = `${fD(Q ? Q.total : 0)} ${UL.km}`;
+  $('#rpUp').textContent = Q && Q.hasEle ? `D+ ${fE(Q.up)} ${UL.m}` : '';
   rpEle(P);
   const h = $('#rpHint');
   h.classList.toggle('busy', RP.busy);
