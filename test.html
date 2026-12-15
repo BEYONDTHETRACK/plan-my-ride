@@ -1194,8 +1194,9 @@ body.pm-placing .pm-loc{bottom:16px}
 @media (max-width:420px){#mapPage .pm-search input{font-size:15px}#mapPage .pm-search{padding:0 10px;gap:6px}}
 #mapPage .pm-search{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:1 1 0;min-width:0;width:auto;max-width:340px;margin-left:auto;height:42px;padding:0 12px;gap:8px;box-shadow:none}
 #mapPage .pm-qlist{top:calc(100% + 8px);bottom:auto;left:auto;right:0;width:min(320px,calc(100vw - 24px));z-index:20}
-.pm-srcb{gap:3px}
-.pm-srcb .pm-sw{margin:0;flex:none}
+.pm-srcb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.pm-swl{flex:none;color:var(--ink)}
+.pm-legend button[aria-pressed="false"] .pm-swl{opacity:.35}
 .pm-srcb.off{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 @media (min-width:701px){#pmSrcBtn{display:none}}
 @media (max-width:700px){
@@ -1240,6 +1241,8 @@ body.pm-planning #pmMap{cursor:crosshair}
 .rp-wp.z i{width:26px;height:26px;background:#14201b;border-color:#fff;color:#fff}
 .rp-pop{display:flex;flex-direction:column;gap:8px;min-width:150px}
 .rp-pop b{font-size:14px}
+.rp-pop span{font-size:12.5px;color:#555}
+.rp-stop i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 13px/1 system-ui;font-style:normal}
 .rp-poi .btn{flex:1 1 0;min-height:46px;text-align:center;justify-content:center}
 @media (min-width:701px){
   .rp-bar{left:12px;right:auto;bottom:16px;width:380px;border:1px solid var(--line);border-radius:18px;padding-bottom:14px}
@@ -2232,12 +2235,12 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       <button type="button" class="pm-round" id="pmRoute" aria-label="Recentrer sur mon parcours" title="Recentrer sur mon parcours" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h4"/><path d="M18 3.5a2.5 2.5 0 0 1 2.5 2.5c0 2-2.5 4.5-2.5 4.5S15.5 8 15.5 6A2.5 2.5 0 0 1 18 3.5z"/></svg></button>
       <button type="button" class="pm-round pm-plan" id="pmPlan" aria-label="Tracer un itinéraire" title="Tracer un itinéraire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="9.5" cy="9.5" r="1.8"/><circle cx="14.5" cy="14.5" r="1.8"/><circle cx="19" cy="5.5" r="2.3"/></svg></button>
     <button type="button" class="pm-round pm-loc" id="pmLocate" aria-label="Me localiser" title="Me localiser"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="pm-cross"><circle cx="12" cy="12" r="6.5"/><circle class="pm-dot" cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g><path class="pm-nav" d="M12 2.5l7 18-7-4-7 4z"/></svg></button>
-      <button type="button" class="pm-round pm-srcb" id="pmSrcBtn" aria-expanded="false" aria-controls="pmLegend" aria-label="Sources des points" title="Sources des points"><span class="pm-sw osm" aria-hidden="true"></span><span class="pm-sw usr" aria-hidden="true"></span></button>
+      <button type="button" class="pm-round pm-srcb" id="pmSrcBtn" aria-expanded="false" aria-controls="pmLegend" aria-label="Sources des points" title="Sources des points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
     </div>
     <div class="pm-ori" id="pmOri" role="menu" aria-label="Orientation de la carte" hidden></div>
     <div class="pm-legend" id="pmLegend" role="group" aria-label="Sources des points">
       <button type="button" id="pmSrcOsm" aria-pressed="true"><span class="pm-sw osm" aria-hidden="true"></span><span><b>OpenStreetMap</b><small id="pmCntOsm"></small></span></button>
-      <button type="button" id="pmSrcUsr" aria-pressed="true"><span class="pm-sw usr" aria-hidden="true"></span><span><b>Par les cyclistes</b><small id="pmCntUsr"></small></span></button>
+      <button type="button" id="pmSrcUsr" aria-pressed="true"><svg class="mark pm-swl" width="32" height="29" viewBox="0 0 110 100" aria-hidden="true"><defs><mask id="mkSrc"><rect width="110" height="100" fill="#fff"/><circle cx="70" cy="48" r="31" fill="#000"/></mask></defs><g class="mk-ink" mask="url(#mkSrc)"><circle cx="44" cy="56" r="15"/><rect x="18" y="58" width="56" height="16" rx="8"/></g><circle class="mk-ring" cx="70" cy="48" r="26"/><path class="mk-ray" d="M82 48h5M78.5 56.5l3.5 3.5M70 60v5M61.5 56.5L58 60M58 48h-5M61.5 39.5L58 36M70 36v-5M78.5 39.5L82 36"/><circle class="mk-sun" cx="70" cy="48" r="8"/><path class="mk-rain" d="M28 82l-3 9M41 82l-3 9M54 82l-3 9"/></svg><span><b>POI Sillage</b><small id="pmCntUsr"></small></span></button>
     </div>
     <button type="button" class="pm-add" id="pmAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
     <div class="pm-aim" id="pmAim" hidden aria-hidden="true"><span class="pm-aim-pin"></span><span class="pm-aim-stem"></span><span class="pm-aim-tip">Déplace la carte pour placer le repère</span></div>
@@ -9424,6 +9427,7 @@ async function libOpen(id) {
   const sb = await sbIfLogged(); if (sb && m.remote) sb.from('routes').update({ used_at: now }).eq('user_id', SB_UID).eq('id', id).then(() => {});
 }
 async function libDelete(id) {
+  stopsLocal(id, null); // les étapes du tracé partent avec le parcours
   const m = LIB.list.find(x => x.id === id); if (!m) return;
   try { await idbRun('pts', 'readwrite', st => st.delete(id)); await idbRun('meta', 'readwrite', st => st.delete(id)); } catch (e) {}
   const sb = await sbIfLogged(); if (sb) await sb.from('routes').delete().eq('user_id', SB_UID).eq('id', id);
@@ -9847,7 +9851,8 @@ async function lpGpx(id) {
     if (!pts && m.remote) { const sb = await sbIfLogged(); if (sb) { const { data } = await sb.from('routes').select('pts').eq('user_id', SB_UID).eq('id', id).maybeSingle(); pts = data && data.pts; } } }
   if (!pts || pts.length < 2) { toast(T("Trace introuvable pour ce parcours.")); return; }
   const escX = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${escX(m.name)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
+  const wpt = m.demo ? '' : stopsWpt(await stopsFor(id)); // étapes du tracé (15/12/2026)
+  const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n${wpt}<trk><name>${escX(m.name)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
   const name = (m.name || 'parcours').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.gpx', blob = new Blob([txt], { type: 'application/gpx+xml' });
   try { const f = new File([blob], name, { type: 'application/gpx+xml' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: m.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -11327,9 +11332,15 @@ function pmRouteDraw() {
     L.polyline(ll, { color: '#ffffff', weight: 8, opacity: 0.9, interactive: false }),
     L.polyline(ll, { color: getComputedStyle(document.documentElement).getPropertyValue('--rain').trim() || '#3e86c0', weight: 4.5, opacity: 1, interactive: false })
   ]).addTo(PM.map);
+  // étapes du parcours tracé (15/12/2026) : un repère étoilé à la couleur du type, nom au toucher
+  const grp = PM.route;
+  stopsFor(LIB.current).then(st => { if (PM.route !== grp) return;
+    for (const q of st) { const t = PM_TYPES[q[3]];
+      L.marker([q[0], q[1]], { keyboard: false, zIndexOffset: 700, icon: L.divIcon({ className: 'rp-stop', iconSize: [26, 26], iconAnchor: [13, 34], html: `<i style="--c:${t ? t.col : '#14201b'}">★</i>` }) })
+        .bindPopup(`<div class="rp-pop"><b>${escH(q[2])}</b><span>${escH(T("Étape de ton itinéraire"))}${t ? ' · ' + escH(t.lbl) : ''}</span></div>`, { offset: [0, -30] }).addTo(grp); } }).catch(() => {});
   return true;
 }
-function pmFitRoute() { if (PM.route) PM.map.fitBounds(L.featureGroup(PM.route.getLayers()).getBounds(), { padding: [30, 30] }); }
+function pmFitRoute() { if (PM.route) PM.map.fitBounds(L.featureGroup(PM.route.getLayers().filter(l => l.getBounds)).getBounds(), { padding: [30, 30] }); }
 function pmInit() {
   if (PM.map) return Promise.resolve();
   if (typeof L === 'undefined') { $('#pmMap').innerHTML = `<p class="hint" style="padding:16px">${escH(T("La carte n'a pas pu se charger (connexion requise)."))}</p>`; return Promise.resolve(); }
@@ -12059,10 +12070,42 @@ addEventListener('resize', () => { if (PM.placing && PM.form && PM.form.step ===
    docs/notes/ecrans.md). Points déplaçables, toucher le tracé en ajoute un au milieu, toucher un point propose de le retirer.
    Tronçon sans réponse : ligne droite en pointillés. Brouillon gardé dans localStorage (pmr-rp-draft). « Enregistrer » range
    l'itinéraire dans Mes parcours comme un GPX importé (loadRoute + libSave, mêmes limites du compte gratuit). */
+/* Étapes d'un parcours tracé (15/12/2026, demande d'Antoine : « c'est la plus-value de l'application ») : les points utiles pris par
+   « Passer par ce point » sont gardés avec le parcours enregistré. Liste [[lat, lon, nom, type]…] par identifiant de parcours,
+   dans localStorage (pmr-stops) et, pour les retrouver sur les autres appareils, dans la colonne routes.stops (jsonb) du compte :
+   écrite et lue par des requêtes à part, sans effet tant que la colonne n'existe pas (script supabase/sql/2026-12-15_routes_stops.sql).
+   Servent à : l'export GPX (points de repère <wpt>, depuis le tracé et depuis Mes parcours) et la Carte (repères sur le parcours ouvert). */
+const STOPS = { asked: new Set() };
+function stopsAll() { try { return JSON.parse(localStorage.getItem('pmr-stops') || '{}') || {}; } catch (e) { return {}; } }
+function stopsLocal(id, list) { // list absent = lire ; [] ou null = retirer
+  const all = stopsAll(); if (list === undefined) return Array.isArray(all[id]) ? all[id] : null;
+  if (list && list.length) all[id] = list; else delete all[id];
+  try { localStorage.setItem('pmr-stops', JSON.stringify(all)); } catch (e) {}
+}
+const stopsClean = l => (Array.isArray(l) ? l : []).filter(q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) && q[2]).slice(0, 60).map(q => [+q[0], +q[1], String(q[2]).slice(0, 80), String(q[3] || '').slice(0, 20)]);
+async function stopsPut(id, list) { // à l'enregistrement d'un tracé : sur l'appareil, puis dans le compte
+  list = stopsClean(list); stopsLocal(id, list); STOPS.asked.add(id);
+  if (GUEST) return;
+  try { const sb = await sbIfLogged(); if (sb) await sb.from('routes').update({ stops: list.length ? list : null }).eq('user_id', SB_UID).eq('id', id); } catch (e) {}
+}
+async function stopsFor(id) { // étapes du parcours : celles de l'appareil, sinon celles du compte (demandées une fois par parcours)
+  if (!id) return [];
+  const loc = stopsLocal(id); if (loc) return loc;
+  if (STOPS.asked.has(id) || GUEST) return [];
+  STOPS.asked.add(id);
+  try { const sb = await sbIfLogged(); if (!sb) return [];
+    const { data, error } = await sb.from('routes').select('stops').eq('user_id', SB_UID).eq('id', id).maybeSingle();
+    const l = error ? [] : stopsClean(data && data.stops); if (l.length) stopsLocal(id, l); return l; } catch (e) { return []; }
+}
+const RP_SYM = { fontaine: 'Drinking Water', boulangerie: 'Restaurant', epicerie: 'Shopping Center', carburant: 'Gas Station', bivouac: 'Campground', abri: 'Lodge', cafe: 'Restaurant', atelier: 'Bike Trail', wc: 'Restroom', douche: 'Shower', defibrillateur: 'Medical Facility', atm: 'Bank' }; // symboles GPX des étapes (courants chez Garmin)
+function stopsWpt(list) { // points de repère GPX, à placer avant <trk>
+  const escX = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])), seen = new Set();
+  return stopsClean(list).filter(q => !seen.has(q[0] + ',' + q[1]) && seen.add(q[0] + ',' + q[1]))
+    .map(q => `<wpt lat="${q[0]}" lon="${q[1]}"><name>${escX(q[2])}</name>${PM_TYPES[q[3]] ? `<desc>${escX(PM_TYPES[q[3]].lbl)}</desc>` : ''}<sym>${RP_SYM[q[3]] || 'Flag, Blue'}</sym>${q[3] ? `<type>${escX(q[3])}</type>` : ''}</wpt>\n`).join('');
+}
 const RP_URL = 'https://brouter.de/brouter';
 const RP_PROFILES = { road: 'fastbike', trail: 'trekking' }; // profils d'origine du serveur BRouter
 const RP_MAX = 60; // points au plus
-const RP_SYM = { fontaine: 'Drinking Water', boulangerie: 'Restaurant', epicerie: 'Shopping Center', carburant: 'Gas Station', bivouac: 'Campground', abri: 'Lodge', cafe: 'Restaurant', atelier: 'Bike Trail', wc: 'Restroom', douche: 'Shower', defibrillateur: 'Medical Facility', atm: 'Bank' }; // symboles GPX des étapes
 const RP = { wps: [], segs: [], prof: 'road', undo: [], cache: new Map(), seq: 0, busy: false, layer: null, P: null, full: null, attr: false, naming: false };
 const rpKey = (a, b, prof) => `${prof}|${a.lat},${a.lon}>${b.lat},${b.lon}`;
 const rpR5 = v => Math.round(v * 1e5) / 1e5;
@@ -12215,9 +12258,7 @@ async function rpGpx() {
   const full = RP.full; if (!full) return;
   const pts = packPts(full), nm = ($('#rpName').value || '').trim() || rpDefName();
   const escX = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-  // points utiles choisis comme étapes : écrits en points de repère (<wpt>, avant la trace comme le veut le format), avec un symbole courant chez Garmin
-  const seen = new Set(), wpt = RP.wps.filter(w => w.n && !seen.has(w.lat + ',' + w.lon) && seen.add(w.lat + ',' + w.lon))
-    .map(w => `<wpt lat="${w.lat}" lon="${w.lon}"><name>${escX(w.n)}</name>${PM_TYPES[w.t] ? `<desc>${escX(PM_TYPES[w.t].lbl)}</desc>` : ''}<sym>${RP_SYM[w.t] || 'Flag, Blue'}</sym>${w.t ? `<type>${escX(w.t)}</type>` : ''}</wpt>\n`).join('');
+  const wpt = stopsWpt(RP.wps.filter(w => w.n).map(w => [w.lat, w.lon, w.n, w.t])); // étapes en points de repère, avant la trace
   const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n${wpt}<trk><name>${escX(nm)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
   const name = nm.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.gpx', blob = new Blob([txt], { type: 'application/gpx+xml' });
   try { const f = new File([blob], name, { type: 'application/gpx+xml' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nm }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -12233,7 +12274,9 @@ async function rpSave() { // comme un GPX importé (handleFile) : trace simplifi
     const known = LIB.list.find(x => x.id === id0), kind = known && known.kind ? known.kind : await kindAsk(name);
     if (!kind) return; // croix de la fenêtre : on reste sur le tracé
     fromSet(0); loadRoute(pts, name, false);
-    libSave(pts, name, undefined, true, kind);
+    const stops = RP.wps.filter(w => w.n).map(w => [w.lat, w.lon, w.n, w.t || '']), sid = id0;
+    libSave(pts, name, undefined, true, kind).then(() => stopsPut(sid, stops)); // les étapes suivent le parcours (après son écriture dans le compte)
+    stopsLocal(sid, stopsClean(stops)); STOPS.asked.add(sid);
     revSet(LIB.current, false);
     logAct('gpx', { detail: ('Tracé : ' + name).slice(0, 120), km: Math.round(S.lapBase.total * 10) / 10, route_id: LIB.current || null });
     RP.wps = []; RP.segs = []; RP.undo = []; RP.naming = false; $('#rpName').value = ''; rpDraftSave();
