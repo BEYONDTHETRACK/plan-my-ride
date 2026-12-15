@@ -5,6 +5,9 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "Appui long sur le tracé pour y ajouter un passage": "Long press on the line to add a via point",
+    "Clic droit sur le tracé pour y ajouter un passage": "Right-click the line to add a via point",
+    "Touche la carte pour continuer, déplace un point pour ajuster, appui long sur le tracé pour ajouter un passage.": "Tap the map to continue, drag a point to adjust, long press on the line to add a via point.",
     "Annuler la dernière action": "Undo the last action",
     "Effacer le tracé": "Clear the route",
     "Afficher le profil d'altitude": "Show the elevation profile",

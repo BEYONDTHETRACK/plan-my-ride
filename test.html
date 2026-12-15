@@ -1318,6 +1318,8 @@ body.pm-planning #pmMap{cursor:crosshair}
 .pm-pin.pend::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:999px;background:var(--brand);border:2px solid #fff}
 .pm-icon{background:none;border:0}
 .pm-clu{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border-radius:999px;background:var(--ink);color:var(--bg);border:3px solid var(--panel);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(20,32,27,.35)}
+.pm-dotp{display:block;width:10px;height:10px;margin:8px;border-radius:50%;background:color-mix(in srgb,var(--c) 55%,#fff);border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent)}
+.pm-dotp.sil{background:var(--c);box-shadow:0 0 0 1px var(--c)}
 .pm-clu.usr{background:var(--brand);color:var(--brand-ink)}
 .pm-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:78%;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(20,32,27,.12);padding:10px 16px 20px}
 .pm-sheet[hidden]{display:none}
@@ -1645,15 +1647,16 @@ html[data-theme="dark"] .lp-map img{filter:brightness(.82)}
 .lp2 .lp-imp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:700px){.lp2 .lp-imp{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
 @media (min-width:701px){.lp2 .lp-imp{left:calc(50% + 48px)}}
-/* « Importer » et « Tracer » (15/12/2026, page de test) : deux pastilles compactes côte à côte, en bas à droite de Mes parcours
-   (demande d'Antoine : gagner de la place ; avant, une barre sur toute la largeur) */
-.lp2 .lp-acts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;gap:8px}
-.lp2 .lp-acts .lp-imp{position:static;transform:none;width:auto;flex:none;min-height:44px;padding:0 16px;gap:6px;font-size:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(20,32,27,.2)}
-.lp2 .lp-acts .lp-imp svg{width:18px;height:18px}
+/* « Importer » et « Tracer » (15/12/2026, page de test, idée d'Antoine) : deux petites pastilles dans l'en-tête de Mes parcours,
+   à droite du titre (elles ne recouvrent plus les fiches du bas) ; elles passent à la ligne si l'écran est trop étroit */
+.lp2 .lp-head{flex-wrap:wrap;row-gap:6px}
+.lp2 .lp-acts{display:flex;gap:6px;margin-left:auto}
+.lp2 .lp-acts .lp-imp{position:static;transform:none;width:auto;flex:none;margin:0;min-height:38px;padding:0 12px;gap:5px;font-size:13.5px;font-weight:700;border-radius:999px;white-space:nowrap;box-shadow:none}
+.lp2 .lp-acts .lp-imp svg{width:16px;height:16px}
 .lp2 .lp-acts .lp-plan{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .lp2 .lp-acts .lp-plan svg circle{fill:currentColor;stroke:none}
 .lp-plan[hidden]{display:none!important}
-@media (max-width:700px){.lp2 .lp-acts{bottom:calc(73px + env(safe-area-inset-bottom,0px));right:12px}}
+@media (max-width:420px){.lp2 .lp-head{gap:6px}.lp2 .lp-head h2{font-size:21px}.lp2 .lp-acts{gap:5px}.lp2 .lp-acts .lp-imp{min-height:36px;padding:0 8px;gap:3px;font-size:12.5px}.lp2 .lp-acts .lp-imp svg{width:15px;height:15px}}
 html.demo-web .lp-acts{display:none!important}
 dialog.lp-dlg{max-width:440px;padding:8px 16px 20px;flex-direction:column;gap:14px}
 dialog.lp-dlg[open]{display:flex}
@@ -2106,7 +2109,12 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
 </header>
 
 <section class="libpage lp2" id="libPage" hidden aria-labelledby="libPageTitle">
-  <div class="lp-head"><h2 id="libPageTitle">Mes parcours <small id="lpN"></small></h2><button type="button" class="btn small" id="libPageX">Fermer</button></div>
+  <div class="lp-head"><h2 id="libPageTitle">Mes parcours <small id="lpN"></small></h2>
+  <div class="lp-acts">
+    <label class="btn primary lp-imp no-guest" for="file" title="Importer un GPX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer</label>
+    <button type="button" class="btn lp-imp lp-plan" id="lpPlan" title="Tracer un itinéraire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="19" cy="5.5" r="2.3"/></svg>Tracer</button>
+  </div>
+  <button type="button" class="btn small" id="libPageX">Fermer</button></div>
   <p class="hint lp-count" id="lpCount"></p>
   <div class="lp-tools">
     <label class="lp-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="lpQ" placeholder="Rechercher un parcours" autocomplete="off" aria-label="Rechercher un parcours"></label>
@@ -2114,10 +2122,6 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <div class="lp-bar"><span class="lp-n" id="lpShown"></span><label class="lp-sortl"><span>Tri</span><select id="lpSort" aria-label="Trier les parcours"><option value="recent">Récents</option><option value="km">Distance</option><option value="name">Nom</option></select></label></div>
   </div>
   <ul class="lp-list" id="lpList"></ul>
-  <div class="lp-acts">
-    <label class="btn primary lp-imp no-guest" for="file" title="Importer un GPX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer</label>
-    <button type="button" class="btn lp-imp lp-plan" id="lpPlan" title="Tracer un itinéraire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="19" cy="5.5" r="2.3"/></svg>Tracer</button>
-  </div>
   <dialog class="exp-dlg lp-dlg" id="lpDlg" aria-labelledby="lpDlgT">
     <span class="lp-grab" aria-hidden="true"></span>
     <div class="lp-dhead"><span class="lp-dth" id="lpDlgTh"></span><div class="lp-dtxt"><h2 id="lpDlgT"></h2><span class="lp-dnum" id="lpDlgNum"></span><span class="hint" id="lpDlgWhen"></span></div><button type="button" class="tt-x" id="lpDlgX" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -11154,6 +11158,16 @@ function pmIcon(it) {
 const PM_CLU = 16, PM_CELL = 54;
 function pmDraw(draw) {
   const map = PM.map, z = map.getZoom(), cells = new Map();
+  // Pendant un tracé (15/12/2026, demande d'Antoine) : sous le zoom PM_CLU, plus de pastilles chiffrées ni de gros repères posés sur
+  // l'itinéraire ; chaque point est un petit rond à la couleur de son type (touchable : fiche ou étape), les repères détaillés
+  // reviennent en zoomant.
+  if (PM.plan && z < PM_CLU) {
+    for (const d of draw) { const t = PM_TYPES[d.it.type], sil = d.it.src === 'usr' || PM.ver.has(d.it.ref);
+      L.marker([d.it.lat, d.it.lon], { keyboard: false, zIndexOffset: 100, title: d.title,
+        icon: L.divIcon({ className: 'pm-icon', iconSize: [26, 26], iconAnchor: [13, 13], html: `<span class="pm-dotp${sil ? ' sil' : ''}" style="--c:${t ? t.col : '#14201b'}"></span>` }) })
+        .on('click', () => rpPoiAsk(d.it)).addTo(PM.layer); }
+    return;
+  }
   if (z >= PM_CLU) { for (const d of draw) cells.set(d, [d]); }
   else for (const d of draw) {
     const pt = map.latLngToContainerPoint([d.it.lat, d.it.lon]), k = Math.floor(pt.x / PM_CELL) + ':' + Math.floor(pt.y / PM_CELL);
@@ -12206,6 +12220,16 @@ function rpAdd(ll, at, poi) { // poi = { n: nom, t: type } quand le point est un
   if (at == null) RP.wps.push(w); else RP.wps.splice(at, 0, w);
   rpSync();
 }
+// Tronçon le plus proche d'un point de l'écran, à moins de `px` pixels : sert à l'appui long sur le tracé (15/12/2026 : un simple
+// appui prolonge toujours l'itinéraire, même sur une route déjà tracée ; avant, il y insérait un point, ce qui surprenait Antoine).
+function rpNearSeg(cp, px) {
+  let best = -1, bd = px;
+  RP.segs.forEach((s, i) => { if (!s) return; let a = PM.map.latLngToContainerPoint([s.pts[0][0], s.pts[0][1]]);
+    const step = Math.max(1, Math.floor(s.pts.length / 800));
+    for (let k = step; ; k += step) { const q = s.pts[Math.min(k, s.pts.length - 1)], b = PM.map.latLngToContainerPoint([q[0], q[1]]);
+      const d = L.LineUtil.pointToSegmentDistance(cp, a, b); if (d < bd) { bd = d; best = i; } a = b; if (k >= s.pts.length - 1) break; } });
+  return best;
+}
 function rpFull() { // tous les tronçons bout à bout ; null tant qu'il en manque
   if (RP.wps.length < 2 || RP.segs.some(s => !s)) return null;
   const out = [];
@@ -12234,9 +12258,6 @@ function rpDraw() {
     if (!s) { L.polyline(ll, { color: '#14201b', weight: 3, opacity: .55, dashArray: '4 8', interactive: false }).addTo(RP.layer); return; }
     L.polyline(ll, { color: '#14201b', weight: 8, opacity: .9, interactive: false }).addTo(RP.layer);
     L.polyline(ll, Object.assign({ color: '#e0a21b', weight: 4.5, opacity: 1, interactive: false }, s.straight ? { dashArray: '2 9' } : {})).addTo(RP.layer);
-    // bande large invisible : toucher le tracé y ajoute un point (qu'on déplace ensuite)
-    L.polyline(ll, { color: '#000', weight: 28, opacity: 0, bubblingMouseEvents: false }).addTo(RP.layer)
-      .on('click', e => { L.DomEvent.stopPropagation(e); rpAdd(e.latlng, i + 1); });
   });
   const last = RP.wps.length - 1;
   RP.wps.forEach((w, i) => {
@@ -12261,7 +12282,7 @@ function rpUI() {
   h.hidden = RP.naming || n > 1; // le mode d'emploi ne reste que pour les deux premiers points
   $('#rpStats').classList.toggle('busy', RP.busy);
   h.textContent = !n ? T("Touche la carte pour poser le départ.") : n === 1 ? T("Touche la carte pour poser le point suivant.")
-    : T("Touche la carte pour continuer, déplace un point pour ajuster, touche le tracé pour ajouter un passage.");
+    : T("Touche la carte pour continuer, déplace un point pour ajuster, appui long sur le tracé pour ajouter un passage.");
   $('#rpUndo').disabled = !RP.undo.length; $('#rpClear').disabled = !n;
   const a = RP.wps[0], z = RP.wps[n - 1];
   $('#rpLoop').disabled = n < 2 || (a.lat === z.lat && a.lon === z.lon);
@@ -12293,6 +12314,7 @@ function rpEnter() {
   PM.map.doubleClickZoom.disable(); // un double clic poserait deux points
   if (!RP.attr && PM.map.attributionControl) { PM.map.attributionControl.addAttribution(T("Itinéraire : BRouter")); RP.attr = true; }
   pmRouteDraw(); // retire le parcours ouvert de la carte
+  pmRender(); // points utiles en petits ronds discrets pendant le tracé
   if (!RP.wps.length) rpDraftLoad();
   rpSync().then(() => { if (PM.plan && RP.wps.length > 1) rpFit(); });
   pmStatus();
@@ -12302,7 +12324,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
 function rpExit() {
   if (!PM.plan) return;
   PM.plan = false; document.body.classList.remove('pm-planning'); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
-  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); pmRouteDraw(); } // le parcours ouvert revient sur la Carte
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); pmRouteDraw(); pmRender(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
 function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }
@@ -12356,7 +12378,11 @@ if (IS_TEST) {
   $('#rpName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); rpSave(); } });
   // Le premier appui sur la carte pose un point. La carte est créée à la première ouverture de la page : on s'y branche à ce moment.
   const rpHook = () => { if (!PM.map || PM.map._rpHooked) return; PM.map._rpHooked = true;
-    PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (!$('#pmSheet').hidden) { pmSheetClose(); return; } rpAdd(e.latlng); }); };
+    PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (!$('#pmSheet').hidden) { pmSheetClose(); return; }
+      if (!RP.tipDone && RP.wps.length > 1 && rpNearSeg(e.containerPoint, 14) >= 0) { RP.tipDone = true; pmFlash(MAP_TOUCH ? T("Appui long sur le tracé pour y ajouter un passage") : T("Clic droit sur le tracé pour y ajouter un passage"), 4500); }
+      rpAdd(e.latlng); });
+    PM.map.on('contextmenu', e => { if (!PM.plan || RP.naming) return; const i = rpNearSeg(e.containerPoint, 24); if (i < 0) return;
+      if (e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault(); rpAdd(e.latlng, i + 1); }); };
   // « Tracer » (15/12/2026, demande d'Antoine) : un seul tracé en cours est gardé (pmr-rp-draft). S'il y en a un, une fenêtre
   // demande de le reprendre ou d'en commencer un nouveau, qui le remplace ; sinon on part d'une carte vide sans rien demander.
   const rpDraftN = () => { if (RP.wps.length) return RP.wps.length; try { const d = JSON.parse(localStorage.getItem('pmr-rp-draft') || 'null'); return d && Array.isArray(d.w) ? d.w.length : 0; } catch (e) { return 0; } };
