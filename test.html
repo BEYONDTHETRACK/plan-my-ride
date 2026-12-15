@@ -1266,9 +1266,26 @@ body.pm-planning .pm-add,body.pm-planning .pm-legend,body.pm-planning .pm-zoom{d
 body.pm-planning #pmPlan{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--brand)}
 body.pm-planning #pmMap{cursor:crosshair}
 .rp-wp{width:36px!important;height:36px!important;display:flex;align-items:center;justify-content:center;background:transparent;border:0}
-.rp-wp i{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #14201b;box-shadow:0 1px 4px rgba(0,0,0,.4);font:800 11px/1 Archivo,system-ui,sans-serif;font-style:normal;color:#14201b}
-.rp-wp.a i{width:26px;height:26px;background:#2e7d4f;border-color:#fff;color:#fff}
-.rp-wp.z i{width:26px;height:26px;background:#14201b;border-color:#fff;color:#fff}
+.rp-wp i{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#14201b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font:800 12px/1 Archivo,system-ui,sans-serif;font-style:normal;color:#fff;font-variant-numeric:tabular-nums}
+.rp-wp i svg{width:18px;height:18px}
+.rp-wp.a i{width:30px;height:30px;background:#fff;border:3px solid #2e7d4f;color:#2e7d4f}
+.rp-wp.a i svg{width:20px;height:20px}
+.rp-wp.z i{width:30px;height:30px;background:#fff;border:2px solid #14201b;color:#14201b}
+.rp-wp.z i svg{width:22px;height:22px}
+/* liste des points du tracé (15/12/2026) : ouverte par l'icône « liste », on y change l'ordre (monter / descendre) et on retire un point */
+.rp-list{list-style:none;margin:0;padding:0;max-height:min(38vh,300px);overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+.rp-list[hidden]{display:none}
+.rp-list li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.rp-list li:last-child{border-bottom:0}
+.rp-list .rp-wp{flex:none;position:static;width:32px!important;height:32px!important}
+.rp-list .rp-lt{flex:1;min-width:0;display:flex;flex-direction:column}
+.rp-list .rp-lt b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-list .rp-lt small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rp-list button{width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.rp-list button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rp-list button:disabled{opacity:.3;cursor:default}
+.rp-list .rp-le{padding:10px 0;color:var(--muted);font-size:13px}
+.rp-ib[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .rp-pop{display:flex;flex-direction:column;gap:8px;min-width:150px}
 .rp-pop b{font-size:14px}
 .rp-dlg h2{margin:0 0 6px;font-size:20px}
@@ -2292,11 +2309,13 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       </div>
       <svg class="rp-ele" id="rpEle" viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="Profil d'altitude" hidden></svg>
       <p class="rp-hint" id="rpHint" aria-live="polite"></p>
+      <ul class="rp-list" id="rpList" aria-label="Points du tracé" hidden></ul>
       <div class="rp-edit" id="rpEdit">
         <div class="rp-tools">
           <button type="button" class="rp-ib" id="rpUndo" aria-label="Annuler la dernière action" title="Annuler la dernière action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 0 1 0 10h-2"/></svg></button>
           <button type="button" class="rp-ib" id="rpLoop" aria-label="Retour au départ" title="Retour au départ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h8M7 10l3 3-3 3"/><path d="M14 21V4"/><path d="M14 4h8v8h-8"/><path class="f" d="M14 4h4v4h-4zM18 8h4v4h-4z"/></svg></button>
           <button type="button" class="rp-ib" id="rpClear" aria-label="Effacer le tracé" title="Effacer le tracé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19l-5.3-5.3a1.6 1.6 0 0 1 0-2.2l7.8-7.8a1.6 1.6 0 0 1 2.2 0l5.6 5.6a1.6 1.6 0 0 1 0 2.2L12 19z"/><path d="M7.6 7.6l8.8 8.8M9 19h12"/></svg></button>
+          <button type="button" class="rp-ib" id="rpListBtn" aria-pressed="false" aria-controls="rpList" aria-label="Liste des points du tracé" title="Liste des points du tracé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg></button>
           <span class="rp-sp" aria-hidden="true"></span>
           <button type="button" class="rp-ib rp-gpx" id="rpGpx" aria-label="Exporter en GPX" title="Exporter en GPX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V3M8 7l4-4 4 4"/></svg><i>.GPX</i></button>
           <button type="button" class="rp-ib rp-save" id="rpSave" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
@@ -12171,6 +12190,10 @@ function stopsWpt(list) { // points de repère GPX, à placer avant <trk>
 const RP_URL = 'https://brouter.de/brouter';
 const RP_PROFILES = { road: 'fastbike', trail: 'trekking' }; // profils d'origine du serveur BRouter
 const RP_MAX = 60; // points au plus
+// Repères du tracé (15/12/2026, demande d'Antoine) : départ = flèche verte vers la droite dans un cercle, arrivée = drapeau à damier,
+// points de passage numérotés 1, 2, 3… dans l'ordre du parcours ; les mêmes signes servent dans la liste des points.
+const RP_IC_A = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h11M12.5 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const RP_IC_Z = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h13v10H6z" fill="#fff" stroke="currentColor" stroke-width="1.6"/><path d="M6 4h4.33v3.33H6zM14.67 4H19v3.33h-4.33zM10.33 7.33h4.34v3.34h-4.34zM6 10.67h4.33V14H6zM14.67 10.67H19V14h-4.33z" fill="currentColor"/></svg>';
 const RP = { wps: [], segs: [], prof: 'road', undo: [], cache: new Map(), seq: 0, busy: false, layer: null, P: null, full: null, attr: false, naming: false };
 const rpKey = (a, b, prof) => `${prof}|${a.lat},${a.lon}>${b.lat},${b.lon}`;
 const rpR5 = v => Math.round(v * 1e5) / 1e5;
@@ -12195,6 +12218,7 @@ async function rpSeg(a, b, prof) {
   } catch (e) { why = 'net'; }
   clearTimeout(tm);
   if (!seg) { seg = { pts: [[a.lat, a.lon, null], [b.lat, b.lon, null]], straight: true, t: Date.now(), why }; }
+  seg.km = 0; for (let q = 1; q < seg.pts.length; q++) seg.km += hav({ lat: seg.pts[q - 1][0], lon: seg.pts[q - 1][1] }, { lat: seg.pts[q][0], lon: seg.pts[q][1] });
   RP.cache.set(k, seg);
   return seg;
 }
@@ -12263,16 +12287,33 @@ function rpDraw() {
   });
   const last = RP.wps.length - 1;
   RP.wps.forEach((w, i) => {
-    const cls = i === 0 ? ' a' : i === last ? ' z' : '', lab = i === 0 ? '▶' : i === last ? '■' : '';
+    const cls = i === 0 ? ' a' : i === last ? ' z' : '', lab = i === 0 ? RP_IC_A : i === last ? RP_IC_Z : String(i);
     const mk = L.marker([w.lat, w.lon], { draggable: true, autoPan: true, keyboard: false, zIndexOffset: i === 0 || i === last ? 900 : 800,
       icon: L.divIcon({ className: 'rp-wp' + cls, iconSize: [36, 36], iconAnchor: [18, 18], html: `<i>${lab}</i>` }) }).addTo(RP.layer);
     mk.on('dragend', () => { const p = mk.getLatLng(); rpPush(); RP.wps[i] = { lat: rpR5(p.lat), lon: rpR5(p.lng) }; rpSync(); });
-    mk.bindPopup(`<div class="rp-pop"><b>${escH(w.n || (i === 0 ? T("Départ") : i === last ? T("Arrivée") : T("Point de passage")))}</b><button type="button" class="btn small" data-rp-del>${escH(T("Retirer ce point"))}</button></div>`, { offset: [0, -8] });
+    mk.bindPopup(`<div class="rp-pop"><b>${escH(w.n || (i === 0 ? T("Départ") : i === last ? T("Arrivée") : T("Point de passage {0}", [i])))}</b><button type="button" class="btn small" data-rp-del>${escH(T("Retirer ce point"))}</button></div>`, { offset: [0, -8] });
     mk.on('popupopen', e => { const b = e.popup.getElement().querySelector('[data-rp-del]'); if (b) b.onclick = () => { PM.map.closePopup(); rpPush(); RP.wps.splice(i, 1); rpSync(); }; });
   });
   RP.full = rpFull(); RP.P = null;
   if (RP.full) { try { RP.P = prepare(RP.full); } catch (e) {} }
   rpUI();
+}
+function rpListDraw() {
+  const ul = $('#rpList'), n = RP.wps.length, last = n - 1, btn = $('#rpListBtn');
+  btn.setAttribute('aria-pressed', String(!!RP.list)); ul.hidden = !RP.list || RP.naming; if (ul.hidden) return;
+  if (!n) { ul.innerHTML = `<li class="rp-le">${escH(T("Aucun point pour l'instant : touche la carte pour poser le départ."))}</li>`; return; }
+  const up = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>', dn = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>', rm = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  let km = 0, kmOk = true;
+  ul.innerHTML = RP.wps.map((w, i) => {
+    if (i) { const s = RP.segs[i - 1]; if (s && isFinite(s.km)) km += s.km; else kmOk = false; }
+    const role = i === 0 ? T("Départ") : i === last ? T("Arrivée") : T("Point de passage {0}", [i]), name = w.n || role;
+    const sub = (w.n ? role + ' · ' : '') + (i === 0 ? `${fD(0)} ${UL.km}` : kmOk ? `${fD(km)} ${UL.km}` : '…');
+    return `<li><span class="rp-wp${i === 0 ? ' a' : i === last ? ' z' : ''}" aria-hidden="true"><i>${i === 0 ? RP_IC_A : i === last ? RP_IC_Z : i}</i></span>
+      <span class="rp-lt"><b>${escH(name)}</b><small>${escH(sub)}</small></span>
+      <button type="button" data-rl="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="${escH(T("Monter {0}", [name]))}">${up}</button>
+      <button type="button" data-rl="dn" data-i="${i}" ${i === last ? 'disabled' : ''} aria-label="${escH(T("Descendre {0}", [name]))}">${dn}</button>
+      <button type="button" data-rl="rm" data-i="${i}" aria-label="${escH(T("Retirer {0}", [name]))}">${rm}</button></li>`;
+  }).join('');
 }
 function rpUI() {
   const n = RP.wps.length, P = RP.P, ok = !!(P && P.total >= 0.2);
@@ -12291,6 +12332,7 @@ function rpUI() {
   $('#rpGpx').disabled = $('#rpSave').disabled = !ok || RP.busy;
   setSeg('#rpProf', RP.prof);
   $('#rpEdit').hidden = RP.naming; $('#rpNameBox').hidden = !RP.naming;
+  rpListDraw();
   requestAnimationFrame(() => { const b = $('#rpBar'); document.body.style.setProperty('--rp-h', (PM.plan && !b.hidden ? b.offsetHeight : 0) + 'px'); });
 }
 // Toucher un point utile pendant un tracé (15/12/2026, demande d'Antoine) : voir sa fiche, ou faire passer l'itinéraire par lui
@@ -12380,6 +12422,12 @@ async function rpSave() { // comme un GPX importé (handleFile) : trace simplifi
 if (IS_TEST) {
   $('#pmPlan').hidden = false;
   $('#rpX').addEventListener('click', rpExit);
+  $('#rpListBtn').addEventListener('click', () => { RP.list = !RP.list; rpUI(); });
+  $('#rpList').addEventListener('click', e => { const b = e.target.closest('button[data-rl]'); if (!b || b.disabled) return;
+    const i = +b.dataset.i, a = b.dataset.rl, j = a === 'up' ? i - 1 : i + 1;
+    rpPush();
+    if (a === 'rm') RP.wps.splice(i, 1); else { const t = RP.wps[i]; RP.wps[i] = RP.wps[j]; RP.wps[j] = t; }
+    if (PM.map) PM.map.closePopup(); rpSync(); });
   try { RP.ele = localStorage.getItem('pmr-rp-ele') === '1'; } catch (e) {}
   $('#rpStats').addEventListener('click', () => { if ($('#rpStats').classList.contains('noele')) return; RP.ele = !RP.ele; try { localStorage.setItem('pmr-rp-ele', RP.ele ? '1' : '0'); } catch (e) {} rpUI(); }); // profil d'altitude replié ou déplié
   $('#rpProf').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === RP.prof) return; rpPush(); RP.prof = b.dataset.v; rpSync(); });
