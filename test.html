@@ -1288,6 +1288,22 @@ body.pm-planning #pmMap{cursor:crosshair}
 .rp-list button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .rp-list button:disabled{opacity:.3;cursor:default}
 .rp-list .rp-le{padding:10px 0;color:var(--muted);font-size:13px}
+.rp-wx{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.rp-wx[hidden]{display:none}
+.rp-wxf{display:flex;gap:6px;align-items:center}
+.rp-wxf input{height:40px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 14px var(--f-body);padding:0 8px}
+.rp-wxf input[type=date]{flex:1.5 1 0}
+.rp-wxf input[type=time]{flex:1 1 0}
+.rp-wxs{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.rp-wxs input{width:100%;text-align:right}
+.rp-wxi{margin:0;font-size:12.5px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
+.rp-wxi.err{color:var(--head)}
+.rpw-m{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto}
+.rpw-a{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45),0 0 0 1.5px rgba(21,32,42,.35)}
+.rpw-a svg{width:22px;height:22px}
+.rpw-p{display:flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 1px 3px rgba(0,0,0,.35);font:700 11px/1.5 Archivo,system-ui,sans-serif;color:#14201b;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rpw-p .r{color:#1f6fd0;display:flex;align-items:center;gap:1px}
+.rpw-p .r svg{width:9px;height:11px;fill:currentColor}
 .rp-ib[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .rp-pop{display:flex;flex-direction:column;gap:8px;min-width:150px}
 .rp-pop b{font-size:14px}
@@ -2313,12 +2329,17 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       <svg class="rp-ele" id="rpEle" viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="Profil d'altitude" hidden></svg>
       <p class="rp-hint" id="rpHint" aria-live="polite"></p>
       <ul class="rp-list" id="rpList" aria-label="Points du tracé" hidden></ul>
+      <div class="rp-wx" id="rpWx" hidden>
+        <div class="rp-wxf"><input type="date" id="rpWxD" aria-label="Jour du départ"><input type="time" id="rpWxT" aria-label="Heure du départ"><label class="rp-wxs"><input type="number" id="rpWxV" min="5" max="60" step="0.5" inputmode="decimal" aria-label="Vitesse moyenne"><span id="rpWxU"></span></label></div>
+        <p class="rp-wxi" id="rpWxI" aria-live="polite"></p>
+      </div>
       <div class="rp-edit" id="rpEdit">
         <div class="rp-tools">
           <button type="button" class="rp-ib" id="rpUndo" aria-label="Annuler la dernière action" title="Annuler la dernière action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a5 5 0 0 1 0 10h-2"/></svg></button>
           <button type="button" class="rp-ib" id="rpLoop" aria-label="Retour au départ" title="Retour au départ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h8M7 10l3 3-3 3"/><path d="M14 21V4"/><path d="M14 4h8v8h-8"/><path class="f" d="M14 4h4v4h-4zM18 8h4v4h-4z"/></svg></button>
           <button type="button" class="rp-ib" id="rpClear" aria-label="Effacer le tracé" title="Effacer le tracé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19l-5.3-5.3a1.6 1.6 0 0 1 0-2.2l7.8-7.8a1.6 1.6 0 0 1 2.2 0l5.6 5.6a1.6 1.6 0 0 1 0 2.2L12 19z"/><path d="M7.6 7.6l8.8 8.8M9 19h12"/></svg></button>
           <button type="button" class="rp-ib" id="rpListBtn" aria-pressed="false" aria-controls="rpList" aria-label="Liste des points du tracé" title="Liste des points du tracé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg></button>
+          <button type="button" class="rp-ib" id="rpWxBtn" aria-pressed="false" aria-controls="rpWx" aria-label="Météo sur le tracé" title="Météo sur le tracé"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 13h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 17h7"/></svg></button>
           <span class="rp-sp" aria-hidden="true"></span>
           <button type="button" class="rp-ib rp-gpx" id="rpGpx" aria-label="Exporter en GPX" title="Exporter en GPX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V3M8 7l4-4 4 4"/></svg><i>.GPX</i></button>
           <button type="button" class="rp-ib rp-save" id="rpSave" aria-label="Enregistrer" title="Enregistrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
@@ -12304,7 +12325,92 @@ function rpDraw() {
   });
   RP.full = rpFull(); RP.P = null;
   if (RP.full) { try { RP.P = prepare(RP.full); } catch (e) {} }
-  rpUI();
+  rpUI(); rpwUpdate();
+}
+/* Météo sur le tracé (15/12/2026, page de test, demande d'Antoine) : dans le mode tracé, l'icône « vent » ouvre trois réglages
+   (jour, heure de départ, vitesse moyenne). Dès que l'itinéraire est calculé, la météo prévue AU MOMENT DU PASSAGE s'affiche sur la
+   carte : une flèche de vent par point d'échantillonnage (sens où va le vent, couleur selon la force, vitesse dessous), la pluie
+   en mm/h dans la pastille et en halo bleu le long du tracé. Elle se remet à jour quand le tracé, l'heure ou la vitesse changent.
+   - Heure de passage = départ + distance ÷ vitesse moyenne (pas le modèle de vitesse des pages Sortie / Ultra : pas de D+, pas de vent).
+   - Prévisions : `fetchOM` (Open-Meteo, par le relais du compte comme le reste de l'app, donc comptées dans le quota du jour),
+     25 points au plus (`rpwSamples`), demandées 0,9 s après le dernier changement et seulement si les points ou les jours changent
+     (`RPW.key`) : changer l'heure ou la vitesse dans la même journée ne refait pas d'appel.
+   - Réglages gardés dans `localStorage` `pmr-rp-wx`. Ce n'est pas le radar de pluie observée (RainViewer, page Sortie). */
+const RPW = { on: false, d: '', t: '08:00', v: 22, lists: null, smp: null, key: '', tm: 0, seq: 0, busy: false, err: '', layer: null };
+const RPW_ARROW = 'M12 1.5 L17.6 9.2 L14.24 9.2 L14.24 22.5 L9.76 22.5 L9.76 9.2 L6.4 9.2 Z';
+function rpwLoad() {
+  try { const o = JSON.parse(localStorage.getItem('pmr-rp-wx') || 'null');
+    if (o) { RPW.on = !!o.on; if (/^\d{4}-\d\d-\d\d$/.test(o.d)) RPW.d = o.d; if (/^\d\d:\d\d$/.test(o.t)) RPW.t = o.t; if (o.v >= 5 && o.v <= 60) RPW.v = +o.v; }
+    else { const v = +$('#speed').value; if (v >= 5 && v <= 60) RPW.v = v; } } catch (e) {}
+  const now = new Date(); if (!RPW.d || RPW.d < ymd(now)) RPW.d = ymd(new Date(now.getTime() + (now.getHours() >= 12 ? 864e5 : 0))); // jour passé : aujourd'hui, ou demain l'après-midi
+}
+function rpwSave() { try { localStorage.setItem('pmr-rp-wx', JSON.stringify({ on: RPW.on, d: RPW.d, t: RPW.t, v: RPW.v })); } catch (e) {} }
+function rpwT0() { const a = RPW.d.split('-').map(Number), b = RPW.t.split(':').map(Number); return new Date(a[0], a[1] - 1, a[2], b[0] || 0, b[1] || 0).getTime(); }
+function rpwSamples(P) {
+  const step = Math.max(3, P.total / 24), m = Math.max(1, Math.round(P.total / step)), out = []; let i = 0;
+  for (let k = 0; k <= m; k++) { const target = P.total * k / m; while (i < P.n - 1 && P.d[i] < target) i++; out.push({ i, km: P.d[i], lat: P.pts[i].lat, lon: P.pts[i].lon }); }
+  return out;
+}
+const rpwAt = k => (RPW.lists && RPW.lists[k] ? wxAtL(RPW.lists[k], rpwT0() + RPW.smp[k].km / RPW.v * 3600e3) : null);
+function rpwUpdate() {
+  clearTimeout(RPW.tm);
+  const P = RP.P;
+  if (!RPW.on || !PM.plan || !P || P.total < 0.2 || RP.busy) { rpwDraw(); rpwInfo(); return; }
+  const smp = rpwSamples(P), t0 = rpwT0(), t1 = t0 + P.total / RPW.v * 3600e3, now = Date.now();
+  if (!(t0 > 0) || t1 < now - 3600e3 || t0 > now + 15 * 864e5) { // hors de la fenêtre de prévision
+    RPW.lists = null; RPW.key = ''; RPW.busy = false; RPW.err = t1 < now - 3600e3 ? T("Ce départ est passé : choisis un jour à venir.") : T("Prévisions disponibles jusqu'à 15 jours à l'avance.");
+    rpwDraw(); rpwInfo(); return;
+  }
+  const from = ymd(new Date(t0 - 864e5)), to = ymd(new Date(t1 + 864e5)); // un jour de marge de chaque côté (les prévisions sont demandées en heure GMT)
+  const key = from + '|' + to + '|' + smp.map(q => q.lat.toFixed(3) + ',' + q.lon.toFixed(3)).join(';');
+  if (key === RPW.key && RPW.lists) { RPW.smp = smp; RPW.busy = false; rpwDraw(); rpwInfo(); return; }
+  RPW.busy = true; rpwInfo();
+  RPW.tm = setTimeout(async () => { const my = ++RPW.seq;
+    try { const lists = await fetchOM(from, to, undefined, smp); if (my !== RPW.seq) return; RPW.lists = lists; RPW.smp = smp; RPW.key = key; RPW.err = ''; }
+    catch (e) { if (my !== RPW.seq) return; RPW.lists = null; RPW.key = ''; RPW.err = T("Météo indisponible : {0}", [e && e.message || e]); }
+    RPW.busy = false; rpwDraw(); rpwInfo(); }, 900);
+}
+function rpwDraw() {
+  if (!PM.map) return;
+  if (!RPW.layer) RPW.layer = L.layerGroup();
+  RPW.layer.clearLayers();
+  const P = RP.P, show = RPW.on && PM.plan && P && RPW.lists && RPW.smp && RPW.smp.length === RPW.lists.length && RPW.smp[RPW.smp.length - 1].i < P.n;
+  if (!show) { RPW.layer.remove(); return; }
+  if (!PM.map.hasLayer(RPW.layer)) RPW.layer.addTo(PM.map);
+  const t0 = rpwT0(), ws = RPW.smp.map((q, k) => rpwAt(k));
+  // pluie : halo bleu le long du tracé entre deux points où il pleut (0,1 mm/h et plus), plus marqué quand il pleut fort
+  for (let k = 0; k < RPW.smp.length - 1; k++) { const a = ws[k], b = ws[k + 1]; if (!a || !b) continue; const pr = (a.pr + b.pr) / 2; if (pr < 0.1) continue;
+    L.polyline(P.pts.slice(RPW.smp[k].i, RPW.smp[k + 1].i + 1).map(q => [q.lat, q.lon]), { color: '#1f6fd0', weight: 18, opacity: clamp(0.28 + pr * 0.12, 0.28, 0.7), interactive: false, lineCap: 'round' }).addTo(RPW.layer); }
+  // vent : une flèche par point, au moins 64 px entre deux flèches à l'écran (les autres reviennent en zoomant)
+  const wpc = RP.wps.map(w => PM.map.latLngToContainerPoint([w.lat, w.lon]));
+  let last = null; const drop = '<svg viewBox="0 0 9 11" aria-hidden="true"><path d="M4.5 0C6 2.6 8.5 4.8 8.5 7a4 4 0 0 1-8 0C.5 4.8 3 2.6 4.5 0z"/></svg>';
+  RPW.smp.forEach((q, k) => { const w = ws[k]; if (!w) return;
+    const cp = PM.map.latLngToContainerPoint([q.lat, q.lon]); if ((last && cp.distanceTo(last) < 64) || wpc.some(c => c.distanceTo(cp) < 34)) return; last = cp; // pas de flèche posée sur un repère du tracé
+    const [, col, lbl] = windStrength(w.ws), th = (w.wd + 180) % 360, t = t0 + q.km / RPW.v * 3600e3;
+    const mk = L.marker([q.lat, q.lon], { keyboard: false, zIndexOffset: 600, icon: L.divIcon({ className: 'rpw-m', iconSize: [64, 52], iconAnchor: [32, 15],
+      html: `<span class="rpw-a"><svg viewBox="0 0 24 24" style="transform:rotate(${Math.round(th)}deg)" aria-hidden="true"><path d="${RPW_ARROW}" fill="${col}" stroke="#14201b" stroke-width="1" stroke-linejoin="round"/></svg></span><b class="rpw-p">${fV(w.ws)}${w.pr >= 0.1 ? `<span class="r">${drop}${fR(w.pr)}</span>` : ''}</b>` }) }).addTo(RPW.layer);
+    mk.bindPopup(`<div class="rp-pop"><b>${escH(T("km {0} · passage {1}", [fD(q.km), hm.format(new Date(t))]))}</b><span>${escH(T("Vent de {0} : {1} {2} ({3})", [compass(w.wd), fV(w.ws), UL.kmh, String(lbl).toLowerCase()]))}${isFinite(w.gust) ? '<br>' + escH(T("Rafales : {0} {1}", [fV(w.gust), UL.kmh])) : ''}<br>${escH(w.pr >= 0.1 ? T("Pluie : {0} {1}", [fR(w.pr), UL.mmh]) : T("Pas de pluie"))} · ${escH(fT(w.temp))} ${UL.C}</span></div>`, { offset: [0, -12] }); });
+}
+function rpwInfo() {
+  const el = $('#rpWxI'), P = RP.P; if (!el) return;
+  el.classList.toggle('err', false);
+  if (!RPW.on) { el.textContent = ''; return; }
+  if (!P || P.total < 0.2) { el.textContent = T("Trace au moins deux points : la météo de ton passage s'affichera sur la carte."); return; }
+  const t0 = rpwT0(), h = P.total / RPW.v, head = T("Arrivée {0} ({1})", [hm.format(new Date(t0 + h * 3600e3)), durTxt(h)]);
+  if (RPW.busy || RP.busy) { el.textContent = head + ' · ' + T("météo en cours…"); return; }
+  if (RPW.err) { el.textContent = RPW.err; el.classList.add('err'); return; }
+  if (!RPW.lists || !RPW.smp) { el.textContent = head; return; }
+  let lo = Infinity, hi = 0, gust = 0, rain = 0, any = false;
+  RPW.smp.forEach((q, k) => { const w = rpwAt(k); if (!w) return; any = true; lo = Math.min(lo, w.ws); hi = Math.max(hi, w.ws); if (isFinite(w.gust)) gust = Math.max(gust, w.gust);
+    const dk = ((RPW.smp[k + 1] ? RPW.smp[k + 1].km : q.km) - (RPW.smp[k - 1] ? RPW.smp[k - 1].km : q.km)) / 2; rain += w.pr * dk / RPW.v; }); // mm reçus : mm/h × temps passé autour du point
+  if (!any) { el.textContent = head + ' · ' + T("pas de prévision pour ce créneau"); return; }
+  el.textContent = head + ' · ' + T("vent {0} à {1} {2}", [fV(lo), fV(hi), UL.kmh]) + (gust >= GUST_SHOW ? ' · ' + T("rafales {0}", [fV(gust)]) : '') + ' · ' + (rain >= 0.05 ? T("pluie {0} {1}", [fR(rain), UL.mm]) : T("pas de pluie"));
+}
+function rpwUI() {
+  const b = $('#rpWxBtn'); if (!b) return;
+  b.setAttribute('aria-pressed', String(RPW.on)); $('#rpWx').hidden = !RPW.on || RP.naming;
+  $('#rpWxD').value = RPW.d; $('#rpWxT').value = RPW.t; $('#rpWxU').textContent = UL.kmh;
+  if (document.activeElement !== $('#rpWxV')) $('#rpWxV').value = UNITS.mi ? Math.round(RPW.v / 1.609344 * 2) / 2 : RPW.v;
 }
 function rpListDraw() {
   const ul = $('#rpList'), n = RP.wps.length, last = n - 1, btn = $('#rpListBtn');
@@ -12340,7 +12446,7 @@ function rpUI() {
   $('#rpGpx').disabled = $('#rpSave').disabled = !ok || RP.busy;
   setSeg('#rpProf', RP.prof);
   $('#rpEdit').hidden = RP.naming; $('#rpNameBox').hidden = !RP.naming;
-  rpListDraw();
+  rpListDraw(); rpwUI();
   requestAnimationFrame(() => { const b = $('#rpBar'); document.body.style.setProperty('--rp-h', (PM.plan && !b.hidden ? b.offsetHeight : 0) + 'px'); });
 }
 // Toucher un point utile pendant un tracé (15/12/2026, demande d'Antoine) : voir sa fiche, ou faire passer l'itinéraire par lui
@@ -12389,7 +12495,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
 function rpExit() {
   if (!PM.plan) return;
   PM.plan = false; document.body.classList.remove('pm-planning'); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
-  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
 function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }
@@ -12431,6 +12537,12 @@ if (IS_TEST) {
   $('#pmPlan').hidden = false;
   $('#rpX').addEventListener('click', rpExit);
   $('#rpListBtn').addEventListener('click', () => { RP.list = !RP.list; rpUI(); });
+  rpwLoad();
+  $('#rpWxBtn').addEventListener('click', () => { RPW.on = !RPW.on; rpwSave(); rpUI(); rpwUpdate(); });
+  $('#rpWxD').min = ymd(new Date());
+  $('#rpWxD').addEventListener('change', e => { if (!/^\d{4}-\d\d-\d\d$/.test(e.target.value)) return; RPW.d = e.target.value; rpwSave(); rpwUpdate(); });
+  $('#rpWxT').addEventListener('change', e => { if (!/^\d\d:\d\d/.test(e.target.value)) return; RPW.t = e.target.value.slice(0, 5); rpwSave(); rpwUpdate(); });
+  $('#rpWxV').addEventListener('change', e => { let v = +String(e.target.value).replace(',', '.'); if (UNITS.mi) v *= 1.609344; if (!(v >= 5 && v <= 60)) { rpwUI(); return; } RPW.v = Math.round(v * 2) / 2; rpwSave(); rpwUI(); rpwUpdate(); });
   $('#rpList').addEventListener('click', e => { const b = e.target.closest('button[data-rl]'); if (!b || b.disabled) return;
     const i = +b.dataset.i, a = b.dataset.rl, j = a === 'up' ? i - 1 : i + 1;
     rpPush();
@@ -12453,6 +12565,7 @@ if (IS_TEST) {
       if (!$('#pmSheet').hidden) { pmSheetClose(); return; }
       if (!RP.tipDone && RP.wps.length > 1 && rpNearSeg(e.containerPoint, 14) >= 0) { RP.tipDone = true; pmFlash(MAP_TOUCH ? T("Appui long sur le tracé pour y ajouter un passage") : T("Clic droit sur le tracé pour y ajouter un passage"), 4500); }
       rpAdd(e.latlng); });
+    PM.map.on('zoomend', () => { if (PM.plan && RPW.on) rpwDraw(); });
     PM.map.on('contextmenu', e => { if (!PM.plan || RP.naming || Date.now() - (RP.holdAt || 0) < 1200) return; const i = rpNearSeg(e.containerPoint, 24); if (i < 0) return;
       if (e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault(); rpAdd(e.latlng, i + 1); });
     // Appui long au doigt (15/12/2026) : sur le téléphone d'Antoine (Chrome sur iPhone) l'appui long sélectionnait la carte au lieu
