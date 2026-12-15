@@ -5,6 +5,8 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "Voir la fiche": "See details",
+    "Passer par ce point": "Route via this point",
     "↶ Annuler": "↶ Undo",
     "Route": "Road",
     "Quitter le tracé": "Leave route drawing",

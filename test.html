@@ -1220,6 +1220,7 @@ body.pm-planning #pmMap{cursor:crosshair}
 .rp-wp.z i{width:26px;height:26px;background:#14201b;border-color:#fff;color:#fff}
 .rp-pop{display:flex;flex-direction:column;gap:8px;min-width:150px}
 .rp-pop b{font-size:14px}
+.rp-poi .btn{flex:1 1 0;min-height:46px;text-align:center;justify-content:center}
 @media (min-width:701px){
   .rp-bar{left:12px;right:auto;bottom:16px;width:380px;border:1px solid var(--line);border-radius:18px;padding-bottom:14px}
   body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) .rp-bar{display:flex}
@@ -1230,6 +1231,7 @@ body.pm-planning #pmMap{cursor:crosshair}
   body.pm-planning .pm-note{top:68px;max-width:calc(100% - 140px)}
   body.pm-planning #pmMap .leaflet-bottom{bottom:var(--rp-h,0px)}
   body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) .rp-bar{display:none}
+  body.pm-planning .pm-mapwrap:has(#pmSheet:not([hidden])) #pmMap .leaflet-bottom{bottom:0}
 }
 /* ajout d'un point en trois étapes (06/11/2026) */
 .pm-step{display:block;font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
@@ -11088,7 +11090,7 @@ function pmDraw(draw) {
   for (const g of cells.values()) {
     if (g.length === 1) {
       const d = g[0];
-      L.marker([d.it.lat, d.it.lon], { icon: pmIcon(d.it), keyboard: true, zIndexOffset: d.z, title: d.title, riseOnHover: true }).on('click', () => pmShow(d.it)).addTo(PM.layer);
+      L.marker([d.it.lat, d.it.lon], { icon: pmIcon(d.it), keyboard: true, zIndexOffset: d.z, title: d.title, riseOnHover: true }).on('click', () => (PM.plan ? rpPoiAsk(d.it) : pmShow(d.it))).addTo(PM.layer); // pendant un tracé : fiche ou étape, au choix
       continue;
     }
     const la = g.reduce((a, d) => a + d.it.lat, 0) / g.length, lo = g.reduce((a, d) => a + d.it.lon, 0) / g.length;
@@ -12141,6 +12143,19 @@ function rpUI() {
   setSeg('#rpProf', RP.prof);
   $('#rpEdit').hidden = RP.naming; $('#rpNameBox').hidden = !RP.naming;
   requestAnimationFrame(() => { const b = $('#rpBar'); document.body.style.setProperty('--rp-h', (PM.plan && !b.hidden ? b.offsetHeight : 0) + 'px'); });
+}
+// Toucher un point utile pendant un tracé (15/12/2026, demande d'Antoine) : voir sa fiche, ou faire passer l'itinéraire par lui
+// (le point devient le point suivant du tracé, comme un appui sur la carte à cet endroit).
+function rpPoiAsk(it) {
+  const t = PM_TYPES[it.type], u = it.src === 'usr', title = it.name || (u ? t.lbl : (pmKind(it.tags) || t.lbl));
+  PM.sel = null;
+  pmSheet(`<div class="pm-sh"><div>
+      <div class="pm-badges"><span class="pm-tb${u ? '' : ' osm'}" style="--c:${t.col}">${pmSvg(t.d)}${escH(t.lbl)}</span></div>
+      <h3 id="pmSheetTitle">${escH(title)}</h3>
+    </div><button type="button" class="pm-x" data-pm-close aria-label="${escH(T("Fermer"))}">✕</button></div>
+    <div class="pm-acts rp-poi"><button type="button" class="btn" id="rpPoiSee">${escH(T("Voir la fiche"))}</button><button type="button" class="btn primary" id="rpPoiVia">${escH(T("Passer par ce point"))}</button></div>`);
+  $('#rpPoiSee').addEventListener('click', e => { e.stopPropagation(); pmShow(it); });
+  $('#rpPoiVia').addEventListener('click', e => { e.stopPropagation(); pmSheetClose(); rpAdd({ lat: it.lat, lng: it.lon }); });
 }
 function rpEnter() {
   if (!PM.map || PM.plan) return;
