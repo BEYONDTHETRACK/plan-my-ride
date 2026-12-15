@@ -5,6 +5,7 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "Points utiles masqués : rallume-les avec le filtre, à droite": "Useful places hidden: turn them back on with the filter, on the right",
     "Appui long sur le tracé pour y ajouter un passage": "Long press on the line to add a via point",
     "Clic droit sur le tracé pour y ajouter un passage": "Right-click the line to add a via point",
     "Touche la carte pour continuer, déplace un point pour ajuster, appui long sur le tracé pour ajouter un passage.": "Tap the map to continue, drag a point to adjust, long press on the line to add a via point.",

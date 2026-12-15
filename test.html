@@ -1208,10 +1208,10 @@ body.pm-placing .pm-loc{bottom:16px}
 .pm-swl{flex:none;color:var(--ink)}
 .pm-legend button[aria-pressed="false"] .pm-swl{opacity:.35}
 .pm-srcb.off{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-@media (min-width:701px){#pmSrcBtn{display:none}}
+/* la pastille et sa légende dépliante valent aussi sur ordinateur (15/12/2026) : en mode tracé les sources sont masquées à l'ouverture, il faut pouvoir les rallumer partout */
+#mapPage .pm-legend{display:none;left:auto;right:66px;bottom:auto;top:var(--leg-top,120px);width:250px;flex-direction:column;z-index:6}
+#mapPage .pm-mapwrap.leg-open .pm-legend{display:flex}
 @media (max-width:700px){
-  #mapPage .pm-legend{display:none;left:auto;right:66px;bottom:auto;top:var(--leg-top,120px);width:250px;flex-direction:column;z-index:6}
-  #mapPage .pm-mapwrap.leg-open .pm-legend{display:flex}
   #mapPage .pm-zoom{right:auto;left:12px;bottom:34px}
 }
 /* Planificateur d'itinéraire, V1 (14/12/2026, page de test seulement, demande d'Antoine) : bouton #pmPlan dans la colonne
@@ -1261,7 +1261,9 @@ body.pm-placing .pm-loc{bottom:16px}
 .rp-name[hidden],.rp-edit[hidden]{display:none}
 .rp-edit{display:flex;flex-direction:column;gap:10px}
 .rp-name input{height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px var(--f-body)}
-body.pm-planning .pm-add,body.pm-planning .pm-legend,body.pm-planning .pm-zoom,body.pm-planning #pmPlan{display:none}
+body.pm-planning .pm-add,body.pm-planning .pm-legend,body.pm-planning .pm-zoom{display:none}
+/* le bouton du tracé reste en place pendant le tracé (cerclé) : le retirer faisait remonter la colonne, et sur ordinateur le menu des fonds s'ouvrait sous le curseur */
+body.pm-planning #pmPlan{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--brand)}
 body.pm-planning #pmMap{cursor:crosshair}
 .rp-wp{width:36px!important;height:36px!important;display:flex;align-items:center;justify-content:center;background:transparent;border:0}
 .rp-wp i{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid #14201b;box-shadow:0 1px 4px rgba(0,0,0,.4);font:800 11px/1 Archivo,system-ui,sans-serif;font-style:normal;color:#14201b}
@@ -11372,7 +11374,7 @@ function evInit(ctl) {
   PM.map.on('overlayadd overlayremove', e => {
     if (e.layer !== EV.group) return;
     const on = e.type === 'overlayadd'; if (on === EV.on && (on ? EV.group.getLayers().length : true)) return;
-    EV.on = on; try { localStorage.setItem('pmr-pm-ev', on ? '1' : '0'); } catch (er) {}
+    EV.on = on; if (!EV.quiet) try { localStorage.setItem('pmr-pm-ev', on ? '1' : '0'); } catch (er) {} // EV.quiet : masqué le temps d'un tracé, le choix gardé ne change pas
     if (!on) PM.map.closePopup();
     evRender();
   });
@@ -12304,6 +12306,16 @@ function rpPoiAsk(it) {
   $('#rpPoiSee').addEventListener('click', e => { e.stopPropagation(); pmShow(it); });
   $('#rpPoiVia').addEventListener('click', e => { e.stopPropagation(); pmSheetClose(); rpAdd({ lat: it.lat, lng: it.lon }, null, { n: title, t: it.type }); });
 }
+// Carte nue à l'ouverture du tracé (15/12/2026, demande d'Antoine : « sans aucune distraction visuelle ») : points utiles
+// (OpenStreetMap et POI Sillage) et EuroVelo masqués en entrant ; on les rallume par le filtre et le menu des fonds, à droite.
+// En quittant le tracé, la Carte retrouve les réglages d'avant.
+function rpBare(on) {
+  const setSrc = (k, v) => { PM.src[k] = v; const b = $(k === 'osm' ? '#pmSrcOsm' : '#pmSrcUsr'); if (b) b.setAttribute('aria-pressed', String(v)); };
+  const evSet = v => { if (!EV.group || v === PM.map.hasLayer(EV.group)) return; EV.quiet = true; try { if (v) EV.group.addTo(PM.map); else PM.map.removeLayer(EV.group); } finally { EV.quiet = false; } };
+  if (on) { RP.keep = { osm: PM.src.osm, usr: PM.src.usr, ev: EV.on }; setSrc('osm', false); setSrc('usr', false); evSet(false); }
+  else if (RP.keep) { setSrc('osm', RP.keep.osm); setSrc('usr', RP.keep.usr); if (RP.keep.ev) evSet(true); RP.keep = null; }
+  const sb = $('#pmSrcBtn'); if (sb) sb.classList.toggle('off', !(PM.src.osm && PM.src.usr));
+}
 function rpEnter() {
   if (!PM.map || PM.plan) return;
   if (PM.placing) pmPlacingOff();
@@ -12314,7 +12326,10 @@ function rpEnter() {
   PM.map.doubleClickZoom.disable(); // un double clic poserait deux points
   if (!RP.attr && PM.map.attributionControl) { PM.map.attributionControl.addAttribution(T("Itinéraire : BRouter")); RP.attr = true; }
   pmRouteDraw(); // retire le parcours ouvert de la carte
-  pmRender(); // points utiles en petits ronds discrets pendant le tracé
+  rpBare(true);
+  pmRender(); // carte nue ; une fois rallumés par le filtre, les points utiles sont de petits ronds discrets
+  let tip = false; try { tip = !localStorage.getItem('pmr-rp-poitip'); localStorage.setItem('pmr-rp-poitip', '1'); } catch (e) {}
+  if (tip) setTimeout(() => { if (PM.plan) pmFlash(T("Points utiles masqués : rallume-les avec le filtre, à droite"), 5000); }, 400);
   if (!RP.wps.length) rpDraftLoad();
   rpSync().then(() => { if (PM.plan && RP.wps.length > 1) rpFit(); });
   pmStatus();
@@ -12324,7 +12339,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
 function rpExit() {
   if (!PM.plan) return;
   PM.plan = false; document.body.classList.remove('pm-planning'); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
-  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); pmRouteDraw(); pmRender(); } // le parcours ouvert revient sur la Carte
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
 function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }
