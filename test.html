@@ -1590,6 +1590,15 @@ html[data-theme="dark"] .lp-map img{filter:brightness(.82)}
 .lp2 .lp-imp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:700px){.lp2 .lp-imp{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
 @media (min-width:701px){.lp2 .lp-imp{left:calc(50% + 48px)}}
+/* « Tracer » à côté de « Importer un GPX » (15/12/2026, page de test) : les deux boutons dans une même barre flottante */
+.lp2 .lp-acts{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(380px,calc(100% - 32px));z-index:3;display:flex;gap:10px}
+.lp2 .lp-acts .lp-imp{position:static;transform:none;width:auto;flex:1 1 0;white-space:nowrap}
+.lp2 .lp-acts .lp-plan{flex:0 1 auto;padding:0 22px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.lp2 .lp-acts .lp-plan svg circle{fill:currentColor;stroke:none}
+.lp-plan[hidden]{display:none!important}
+@media (max-width:700px){.lp2 .lp-acts{bottom:calc(73px + env(safe-area-inset-bottom,0px))}}
+@media (min-width:701px){.lp2 .lp-acts{left:calc(50% + 48px)}}
+html.demo-web .lp-acts{display:none!important}
 dialog.lp-dlg{max-width:440px;padding:8px 16px 20px;flex-direction:column;gap:14px}
 dialog.lp-dlg[open]{display:flex}
 dialog.lp-dlg::backdrop{background:rgba(20,32,27,.38)}
@@ -2049,7 +2058,10 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <div class="lp-bar"><span class="lp-n" id="lpShown"></span><label class="lp-sortl"><span>Tri</span><select id="lpSort" aria-label="Trier les parcours"><option value="recent">Récents</option><option value="km">Distance</option><option value="name">Nom</option></select></label></div>
   </div>
   <ul class="lp-list" id="lpList"></ul>
-  <label class="btn primary lp-imp no-guest" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer un GPX</label>
+  <div class="lp-acts">
+    <label class="btn primary lp-imp no-guest" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer un GPX</label>
+    <button type="button" class="btn lp-imp lp-plan" id="lpPlan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="19" cy="5.5" r="2.3"/></svg>Tracer</button>
+  </div>
   <dialog class="exp-dlg lp-dlg" id="lpDlg" aria-labelledby="lpDlgT">
     <span class="lp-grab" aria-hidden="true"></span>
     <div class="lp-dhead"><span class="lp-dth" id="lpDlgTh"></span><div class="lp-dtxt"><h2 id="lpDlgT"></h2><span class="lp-dnum" id="lpDlgNum"></span><span class="hint" id="lpDlgWhen"></span></div><button type="button" class="tt-x" id="lpDlgX" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -11280,7 +11292,8 @@ function evInit(ctl) {
 
 /* ouverture de la page */
 function pmRouteDraw() {
-  const P = S.P || null;
+  // tracé d'itinéraire (15/12/2026, demande d'Antoine) : carte vierge, le parcours ouvert n'y est pas dessiné (les EuroVelo restent au choix)
+  const P = PM.plan || PM.planSoon ? null : S.P || null;
   $('#pmRoute').hidden = !P;
   if (P === PM.routeSig) return false;
   PM.routeSig = P;
@@ -12138,6 +12151,7 @@ function rpEnter() {
   PM.plan = true; document.body.classList.add('pm-planning'); $('#rpBar').hidden = false; RP.naming = false; $('#pmTitle').textContent = T("Tracer un itinéraire");
   PM.map.doubleClickZoom.disable(); // un double clic poserait deux points
   if (!RP.attr && PM.map.attributionControl) { PM.map.attributionControl.addAttribution(T("Itinéraire : BRouter")); RP.attr = true; }
+  pmRouteDraw(); // retire le parcours ouvert de la carte
   if (!RP.wps.length) rpDraftLoad();
   rpSync().then(() => { if (PM.plan && RP.wps.length > 1) rpFit(); });
   pmStatus();
@@ -12147,7 +12161,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
 function rpExit() {
   if (!PM.plan) return;
   PM.plan = false; document.body.classList.remove('pm-planning'); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
-  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); }
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); pmRouteDraw(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
 function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }
@@ -12198,6 +12212,9 @@ if (IS_TEST) {
   const rpHook = () => { if (!PM.map || PM.map._rpHooked) return; PM.map._rpHooked = true;
     PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (!$('#pmSheet').hidden) { pmSheetClose(); return; } rpAdd(e.latlng); }); };
   $('#pmPlan').addEventListener('click', () => { rpHook(); rpEnter(); });
+  // depuis Mes parcours : la Carte s'ouvre directement en mode tracé, sans passer par le parcours ouvert (PM.planSoon le temps de l'ouverture)
+  $('#lpPlan').hidden = false;
+  $('#lpPlan').addEventListener('click', async () => { PM.planSoon = true; try { await pmOpen(); rpHook(); rpEnter(); } finally { PM.planSoon = false; } });
   addEventListener('resize', () => { if (PM.plan) rpUI(); });
 }
 
