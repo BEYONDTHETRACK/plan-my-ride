@@ -1241,6 +1241,11 @@ body.pm-planning #pmMap{cursor:crosshair}
 .rp-wp.z i{width:26px;height:26px;background:#14201b;border-color:#fff;color:#fff}
 .rp-pop{display:flex;flex-direction:column;gap:8px;min-width:150px}
 .rp-pop b{font-size:14px}
+.rp-dlg h2{margin:0 0 6px;font-size:20px}
+.rp-dlg .hint{margin:0 0 14px}
+.rp-dacts{display:flex;flex-direction:column;gap:8px}
+.rp-dacts .btn{min-height:48px;justify-content:center;text-align:center}
+.rp-dacts .linkbtn{align-self:center;min-height:40px}
 .rp-pop span{font-size:12.5px;color:#555}
 .rp-stop i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50% 50% 50% 2px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 13px/1 system-ui;font-style:normal}
 .rp-poi .btn{flex:1 1 0;min-height:46px;text-align:center;justify-content:center}
@@ -2706,6 +2711,11 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <button type="button" data-fmt="story"><i class="r story" aria-hidden="true"></i><b>Story 9:16</b><span>Pour partager depuis le téléphone</span></button>
   </div>
   <form method="dialog" class="exp-foot"><button class="btn" value="cancel">Annuler</button></form>
+</dialog>
+<dialog class="exp-dlg rp-dlg" id="rpDlg" aria-labelledby="rpDlgT">
+  <h2 id="rpDlgT">Tracer un itinéraire</h2>
+  <p class="hint" id="rpDlgTxt"></p>
+  <div class="rp-dacts"><button type="button" class="btn primary" id="rpDlgResume">Reprendre le tracé en cours</button><button type="button" class="btn" id="rpDlgNew">Nouvelle trace</button><button type="button" class="linkbtn" id="rpDlgX">Annuler</button></div>
 </dialog>
 <dialog class="exp-dlg kind-dlg" id="kindDlg" aria-labelledby="kindTitle">
   <button type="button" class="kd-x" id="kindX" aria-label="Annuler l'import" title="Annuler l'import">×</button>
@@ -12303,10 +12313,28 @@ if (IS_TEST) {
   // Le premier appui sur la carte pose un point. La carte est créée à la première ouverture de la page : on s'y branche à ce moment.
   const rpHook = () => { if (!PM.map || PM.map._rpHooked) return; PM.map._rpHooked = true;
     PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (!$('#pmSheet').hidden) { pmSheetClose(); return; } rpAdd(e.latlng); }); };
-  $('#pmPlan').addEventListener('click', () => { rpHook(); rpEnter(); });
-  // depuis Mes parcours : la Carte s'ouvre directement en mode tracé, sans passer par le parcours ouvert (PM.planSoon le temps de l'ouverture)
+  // « Tracer » (15/12/2026, demande d'Antoine) : un seul tracé en cours est gardé (pmr-rp-draft). S'il y en a un, une fenêtre
+  // demande de le reprendre ou d'en commencer un nouveau, qui le remplace ; sinon on part d'une carte vide sans rien demander.
+  const rpDraftN = () => { if (RP.wps.length) return RP.wps.length; try { const d = JSON.parse(localStorage.getItem('pmr-rp-draft') || 'null'); return d && Array.isArray(d.w) ? d.w.length : 0; } catch (e) { return 0; } };
+  const rpGo = async (fresh, fromLib) => {
+    if (fresh) { RP.wps = []; RP.segs = []; RP.undo = []; $('#rpName').value = ''; rpDraftSave(); }
+    if (fromLib) { PM.planSoon = true; try { await pmOpen(); } finally { PM.planSoon = false; } } // depuis Mes parcours : la Carte s'ouvre directement en mode tracé
+    rpHook(); rpEnter();
+  };
+  const rpAsk = fromLib => {
+    if (PM.plan) return;
+    const n = rpDraftN(); if (!n) return rpGo(true, fromLib);
+    const d = $('#rpDlg'); d._lib = fromLib;
+    $('#rpDlgTxt').textContent = n === 1 ? T("Tu as un tracé en cours (1 point). Une nouvelle trace le remplace.") : T("Tu as un tracé en cours ({0} points). Une nouvelle trace le remplace.", [n]);
+    if (!d.open) d.showModal();
+  };
+  $('#rpDlgResume').addEventListener('click', () => { const d = $('#rpDlg'); d.close(); rpGo(false, d._lib); });
+  $('#rpDlgNew').addEventListener('click', () => { const d = $('#rpDlg'); d.close(); rpGo(true, d._lib); });
+  $('#rpDlgX').addEventListener('click', () => $('#rpDlg').close());
+  $('#rpDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // appui hors de la fenêtre
+  $('#pmPlan').addEventListener('click', () => rpAsk(false));
   $('#lpPlan').hidden = false;
-  $('#lpPlan').addEventListener('click', async () => { PM.planSoon = true; try { await pmOpen(); rpHook(); rpEnter(); } finally { PM.planSoon = false; } });
+  $('#lpPlan').addEventListener('click', () => rpAsk(true));
   addEventListener('resize', () => { if (PM.plan) rpUI(); });
 }
 

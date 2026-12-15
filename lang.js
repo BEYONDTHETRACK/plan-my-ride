@@ -5,6 +5,10 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "Reprendre le tracé en cours": "Resume the route in progress",
+    "Nouvelle trace": "New route",
+    "Tu as un tracé en cours (1 point). Une nouvelle trace le remplace.": "You have a route in progress (1 point). A new route replaces it.",
+    "Tu as un tracé en cours ({0} points). Une nouvelle trace le remplace.": "You have a route in progress ({0} points). A new route replaces it.",
     "POI Sillage": "Sillage POIs",
     "Étape de ton itinéraire": "Stop on your route",
     "Voir la fiche": "See details",
