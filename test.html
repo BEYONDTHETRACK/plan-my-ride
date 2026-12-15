@@ -1265,6 +1265,9 @@ body.pm-planning .pm-add,body.pm-planning .pm-legend,body.pm-planning .pm-zoom{d
 /* le bouton du tracé reste en place pendant le tracé (cerclé) : le retirer faisait remonter la colonne, et sur ordinateur le menu des fonds s'ouvrait sous le curseur */
 body.pm-planning #pmPlan{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--brand)}
 body.pm-planning #pmMap{cursor:crosshair}
+/* pas de sélection ni de menu du navigateur à l'appui long sur la carte (15/12/2026) */
+#pmMap,#pmMap *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#pmMap img{-webkit-user-drag:none}
 .rp-wp{width:36px!important;height:36px!important;display:flex;align-items:center;justify-content:center;background:transparent;border:0}
 .rp-wp i{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#14201b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font:800 12px/1 Archivo,system-ui,sans-serif;font-style:normal;color:#fff;font-variant-numeric:tabular-nums}
 .rp-wp i svg{width:18px;height:18px}
@@ -12446,11 +12449,27 @@ if (IS_TEST) {
   $('#rpName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); rpSave(); } });
   // Le premier appui sur la carte pose un point. La carte est créée à la première ouverture de la page : on s'y branche à ce moment.
   const rpHook = () => { if (!PM.map || PM.map._rpHooked) return; PM.map._rpHooked = true;
-    PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (!$('#pmSheet').hidden) { pmSheetClose(); return; }
+    PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (Date.now() - (RP.holdAt || 0) < 1200) return; // le doigt qui se relève après un appui long ne pose pas de point
+      if (!$('#pmSheet').hidden) { pmSheetClose(); return; }
       if (!RP.tipDone && RP.wps.length > 1 && rpNearSeg(e.containerPoint, 14) >= 0) { RP.tipDone = true; pmFlash(MAP_TOUCH ? T("Appui long sur le tracé pour y ajouter un passage") : T("Clic droit sur le tracé pour y ajouter un passage"), 4500); }
       rpAdd(e.latlng); });
-    PM.map.on('contextmenu', e => { if (!PM.plan || RP.naming) return; const i = rpNearSeg(e.containerPoint, 24); if (i < 0) return;
-      if (e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault(); rpAdd(e.latlng, i + 1); }); };
+    PM.map.on('contextmenu', e => { if (!PM.plan || RP.naming || Date.now() - (RP.holdAt || 0) < 1200) return; const i = rpNearSeg(e.containerPoint, 24); if (i < 0) return;
+      if (e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault(); rpAdd(e.latlng, i + 1); });
+    // Appui long au doigt (15/12/2026) : sur le téléphone d'Antoine (Chrome sur iPhone) l'appui long sélectionnait la carte au lieu
+    // d'ajouter un passage. La sélection et le menu du navigateur sont coupés sur la carte (CSS .pm-map et ci-dessous), et l'appui
+    // long est détecté ici sans dépendre de l'évènement contextmenu : un doigt posé 550 ms sans bouger de plus de 10 px, près du tracé.
+    const box = PM.map.getContainer(); let ht = 0, h0 = null;
+    const hStop = () => { clearTimeout(ht); ht = 0; h0 = null; };
+    box.addEventListener('contextmenu', e => { if (PM.plan) e.preventDefault(); });
+    box.addEventListener('touchstart', e => { hStop();
+      if (!PM.plan || RP.naming || e.touches.length !== 1 || e.target.closest('.leaflet-marker-icon,.leaflet-popup,.leaflet-control')) return;
+      const t = e.touches[0]; h0 = { x: t.clientX, y: t.clientY };
+      ht = setTimeout(() => { const p0 = h0; hStop(); if (!p0 || !PM.plan) return;
+        const r = box.getBoundingClientRect(), cp = L.point(p0.x - r.left, p0.y - r.top), i = rpNearSeg(cp, 28); if (i < 0) return;
+        RP.holdAt = Date.now(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (er) {}
+        rpAdd(PM.map.containerPointToLatLng(cp), i + 1); }, 550); }, { passive: true });
+    box.addEventListener('touchmove', e => { if (!h0) return; const t = e.touches[0]; if (e.touches.length !== 1 || Math.hypot(t.clientX - h0.x, t.clientY - h0.y) > 10) hStop(); }, { passive: true });
+    box.addEventListener('touchend', hStop, { passive: true }); box.addEventListener('touchcancel', hStop, { passive: true }); };
   // « Tracer » (15/12/2026, demande d'Antoine) : un seul tracé en cours est gardé (pmr-rp-draft). S'il y en a un, une fenêtre
   // demande de le reprendre ou d'en commencer un nouveau, qui le remplace ; sinon on part d'une carte vide sans rien demander.
   const rpDraftN = () => { if (RP.wps.length) return RP.wps.length; try { const d = JSON.parse(localStorage.getItem('pmr-rp-draft') || 'null'); return d && Array.isArray(d.w) ? d.w.length : 0; } catch (e) { return 0; } };
