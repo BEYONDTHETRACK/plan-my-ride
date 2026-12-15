@@ -1183,6 +1183,16 @@ html[data-motion="reduce"] .pm-note .pm-turn{animation:none}
 .pm-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 body.pm-placing .pm-add,body.pm-placing .pm-legend{display:none}
 body.pm-placing .pm-loc{bottom:16px}
+/* Un point OpenStreetMap confirmé par un·e cycliste devient un POI Sillage (15/12/2026, page de test, demande d'Antoine) : même
+   repère plein que les points des cyclistes (la coche verte reste), fiche « POI Sillage » avec la mention d'origine OpenStreetMap
+   (attribution demandée par la licence ODbL : à garder). */
+.pm-pin.osm.ver{background:var(--c);border:2.5px solid #fff;box-shadow:0 0 0 1px var(--c),0 3px 8px rgba(20,32,27,.25)}
+.pm-pin.osm.ver svg{width:19px;height:19px;stroke:#fff}
+.pm-src .src-sil{display:none}
+.pm-badges.sil .src-osm{display:none}
+.pm-badges.sil .src-sil{display:inline}
+.pm-badges.sil .src-sil b{color:var(--ink)}
+.pm-badges.sil .pm-tb.osm{background:var(--c);border:0;color:#fff}
 /* Carte allégée (15/12/2026, page de test, demande d'Antoine sur téléphone) : plus de bouton « Fermer » (les onglets suffisent),
    recherche de ville dans l'en-tête à côté du titre, sources des points (OpenStreetMap / Par les cyclistes) derrière une pastille
    #pmSrcBtn de la colonne de droite sur téléphone ; « Ajouter » reste en bas. */
@@ -1200,7 +1210,7 @@ body.pm-placing .pm-loc{bottom:16px}
 .pm-srcb.off{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 @media (min-width:701px){#pmSrcBtn{display:none}}
 @media (max-width:700px){
-  #mapPage .pm-legend{display:none;left:auto;right:66px;bottom:auto;top:var(--leg-top,120px);width:230px;flex-direction:column;z-index:6}
+  #mapPage .pm-legend{display:none;left:auto;right:66px;bottom:auto;top:var(--leg-top,120px);width:250px;flex-direction:column;z-index:6}
   #mapPage .pm-mapwrap.leg-open .pm-legend{display:flex}
   #mapPage .pm-zoom{right:auto;left:12px;bottom:34px}
 }
@@ -11171,8 +11181,9 @@ function pmRender() {
     nU++;
   }
   pmDraw(draw);
-  $('#pmCntOsm').textContent = PM.map.getZoom() < PM_MINZ ? T("zoome pour les voir") : T("{0} points · données libres", [nO]);
-  $('#pmCntUsr').textContent = nV ? T("{0} points · dont {1} confirmé(s) ✓", [nU + nV, nV]) : T("{0} points · avis et photos", [nU]);
+  const nPts = n => (n > 1 ? T("{0} points", [n]) : T("{0} point", [n])); // « 1 point », pas « 1 points » (15/12/2026)
+  $('#pmCntOsm').textContent = PM.map.getZoom() < PM_MINZ ? T("zoome pour les voir") : nPts(nO) + ' · ' + T("données libres");
+  $('#pmCntUsr').textContent = nPts(nU + nV) + ' · ' + (nV ? (nV > 1 ? T("dont {0} confirmés", [nV]) : T("dont {0} confirmé", [nV])) + '\u00a0✓' : T("avis et photos"));
   const showCnt = PM.map.getZoom() >= PM_MINZ;
   for (const el of document.querySelectorAll('#pmChips [data-k]')) {
     const n = cnt[el.dataset.k] || 0; el.classList.toggle('pm-cnt', showCnt);
@@ -11789,8 +11800,8 @@ function pmShow(it) {
   const title = it.name || (u ? t.lbl : (pmKind(it.tags) || t.lbl));
   const own = u && p.user_id === SB_UID;
   pmSheet(`<div class="pm-sh"><div>
-      <div class="pm-badges"><span class="pm-tb${u ? '' : ' osm'}" style="--c:${t.col}">${pmSvg(t.d)}${escH(t.lbl)}</span>
-        <span class="pm-src">${u ? escH(T("Ajouté par un cycliste")) : escH(T("Source : © OpenStreetMap"))}</span>
+      <div class="pm-badges${!u && PM.ver.has(it.ref) ? ' sil' : ''}"><span class="pm-tb${u ? '' : ' osm'}" style="--c:${t.col}">${pmSvg(t.d)}${escH(t.lbl)}</span>
+        <span class="pm-src">${u ? escH(T("Ajouté par un cycliste")) : `<span class="src-osm">${escH(T("Source : © OpenStreetMap"))}</span><span class="src-sil"><b>${escH(T("POI Sillage"))}</b> · ${escH(T("données d'origine © OpenStreetMap"))}</span>`}</span>
         <span class="pm-ver" id="pmVer"${!u && PM.ver.has(it.ref) ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${escH(T("Vérifié par les cyclistes"))}</span></div>
       <h3 id="pmSheetTitle">${escH(title)}</h3>
       ${!u && it.name && pmKind(it.tags) ? `<span class="pm-src">${escH(pmKind(it.tags))}</span>` : ''}
@@ -11823,7 +11834,7 @@ async function pmLoadDetail(it) {
   if (it.src !== 'usr') { // même règle que poi_verified : « oui » + avis validés > « non »
     const ok = c.ok + revs.filter(r => r.status === 'valid').length, ver = ok > c.ko;
     if (ver !== PM.ver.has(it.ref)) { if (ver) PM.ver.set(it.ref, { poi_key: it.ref, ok, ko: c.ko }); else PM.ver.delete(it.ref); pmRender(); }
-    const vb = $('#pmVer'); if (vb) vb.hidden = !ver;
+    const vb = $('#pmVer'); if (vb) { vb.hidden = !ver; const bd = vb.closest('.pm-badges'); if (bd) bd.classList.toggle('sil', !!ver); } // confirmé : la fiche le présente comme POI Sillage
   }
   const yes = t.yes || T("Oui, toujours là"), no = t.no || T("Non, disparu");
   const state = c.last_ok ? T("Confirmé {0}", [pmAgo(c.last_ok)]) : T("Pas encore confirmé");
@@ -12234,7 +12245,7 @@ function rpPoiAsk(it) {
   const t = PM_TYPES[it.type], u = it.src === 'usr', title = it.name || (u ? t.lbl : (pmKind(it.tags) || t.lbl));
   PM.sel = null;
   pmSheet(`<div class="pm-sh"><div>
-      <div class="pm-badges"><span class="pm-tb${u ? '' : ' osm'}" style="--c:${t.col}">${pmSvg(t.d)}${escH(t.lbl)}</span></div>
+      <div class="pm-badges"><span class="pm-tb${u || PM.ver.has(it.ref) ? '' : ' osm'}" style="--c:${t.col}">${pmSvg(t.d)}${escH(t.lbl)}</span></div>
       <h3 id="pmSheetTitle">${escH(title)}</h3>
     </div><button type="button" class="pm-x" data-pm-close aria-label="${escH(T("Fermer"))}">✕</button></div>
     <div class="pm-acts rp-poi"><button type="button" class="btn" id="rpPoiSee">${escH(T("Voir la fiche"))}</button><button type="button" class="btn primary" id="rpPoiVia">${escH(T("Passer par ce point"))}</button></div>`);

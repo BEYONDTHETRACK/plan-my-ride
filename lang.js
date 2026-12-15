@@ -5,6 +5,13 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "{0} points": "{0} places",
+    "{0} point": "{0} place",
+    "données libres": "open data",
+    "avis et photos": "reviews and photos",
+    "dont {0} confirmés": "{0} confirmed",
+    "dont {0} confirmé": "{0} confirmed",
+    "données d'origine © OpenStreetMap": "original data © OpenStreetMap",
     "Reprendre le tracé en cours": "Resume the route in progress",
     "Nouvelle trace": "New route",
     "Tu as un tracé en cours (1 point). Une nouvelle trace le remplace.": "You have a route in progress (1 point). A new route replaces it.",
