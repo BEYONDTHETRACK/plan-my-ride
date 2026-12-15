@@ -1298,6 +1298,8 @@ body.pm-planning #pmMap{cursor:crosshair}
 .rp-wxs input{width:100%;text-align:right}
 .rp-wxi{margin:0;font-size:12.5px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
 .rp-wxi.err{color:var(--head)}
+.rp-wxn{font-weight:700;color:var(--ink)}
+.rp-wxn:empty{display:none}
 .rpw-m{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto}
 .rpw-a{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45),0 0 0 1.5px rgba(21,32,42,.35)}
 .rpw-a svg{width:22px;height:22px}
@@ -2332,6 +2334,7 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       <div class="rp-wx" id="rpWx" hidden>
         <div class="rp-wxf"><input type="date" id="rpWxD" aria-label="Jour du départ"><input type="time" id="rpWxT" aria-label="Heure du départ"><label class="rp-wxs"><input type="number" id="rpWxV" min="5" max="60" step="0.5" inputmode="decimal" aria-label="Vitesse moyenne"><span id="rpWxU"></span></label></div>
         <p class="rp-wxi" id="rpWxI" aria-live="polite"></p>
+        <p class="rp-wxi rp-wxn" id="rpWxNow" aria-hidden="true"></p>
       </div>
       <div class="rp-edit" id="rpEdit">
         <div class="rp-tools">
@@ -12370,7 +12373,45 @@ function rpwUpdate() {
     catch (e) { if (my !== RPW.seq) return; RPW.lists = null; RPW.key = ''; RPW.err = T("Météo indisponible : {0}", [e && e.message || e]); }
     RPW.busy = false; rpwDraw(); rpwInfo(); }, 900);
 }
+/* Vent et pluie animés sur la carte du tracé (15/12/2026, demande d'Antoine : « l'animation du vent ») : même moteur que la carte
+   de Sortie (`flowEngine` : particules de vent colorées, masses de pluie prévue dessous), branché sur la carte des points utiles.
+   L'heure défile toute seule du départ à l'arrivée (1,5 s par heure de route, 12 à 90 s, pause puis reprise), un point noir suit
+   la trace à la vitesse moyenne choisie ; `#rpWxNow` dit l'heure montrée. Sans animation (réglage « Animation » décoché ou
+   mouvements réduits) : vent figé à l'heure du départ. Comme sur les autres cartes : pas pour le compte gratuit ni la démo (`LIM`),
+   et la grille de vent compte 81 lieux dans le quota à chaque nouvelle zone de carte. */
+function rpwFlowOk() { return !!(PM.plan && RPW.on && !LIM && RP.P && RP.P.total >= 0.2 && !RP.busy && !RPW.err && rpwT0() > 0); }
+function rpwEnds() { const t0 = rpwT0(); return [t0, t0 + RP.P.total / RPW.v * 3600e3]; }
+function rpwPlayStop() { if (RPW.raf) cancelAnimationFrame(RPW.raf); RPW.raf = 0; if (RPW.rider) { RPW.rider.remove(); RPW.rider = null; } const n = $('#rpWxNow'); if (n) n.textContent = ''; }
+function rpwRider(t) {
+  const P = RP.P, [t0, t1] = rpwEnds(), d = clamp((t - t0) / (t1 - t0 || 1), 0, 1) * P.total;
+  let lo = 0, hi = P.n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P.d[m] < d) lo = m + 1; else hi = m; }
+  const b = P.pts[lo], a = P.pts[Math.max(0, lo - 1)], f = lo > 0 && P.d[lo] > P.d[lo - 1] ? clamp((d - P.d[lo - 1]) / (P.d[lo] - P.d[lo - 1]), 0, 1) : 1;
+  const ll = [a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f];
+  if (!RPW.rider) RPW.rider = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#14201b', fillOpacity: 1, interactive: false }).addTo(PM.map); else RPW.rider.setLatLng(ll);
+  return d;
+}
+function rpwPlayFrame(now) {
+  RPW.raf = 0; if (!rpwFlowOk()) { rpwPlayStop(); return; }
+  const [t0, t1] = rpwEnds(), dur = clamp((t1 - t0) / 3600e3 * 1500, 12000, 90000), cyc = dur + 900;
+  if (!RPW.p0) RPW.p0 = now;
+  const e = (now - RPW.p0) % cyc; RPW.ft = t0 + Math.min(1, e / dur) * (t1 - t0);
+  const d = rpwRider(RPW.ft);
+  if (!RPW.fl || now - RPW.fl > 250) { RPW.fl = now; RPW.flow.load(); // le champ de vent suit l'heure, 4 fois par seconde
+    const n = $('#rpWxNow'); if (n) n.textContent = T("▶ {0} · km {1}", [hm.format(new Date(RPW.ft)), fD(d)]); }
+  RPW.raf = requestAnimationFrame(rpwPlayFrame);
+}
+function rpwFlow() {
+  if (!PM.map) return;
+  if (!rpwFlowOk()) { if (RPW.flow) RPW.flow.off(); rpwPlayStop(); return; }
+  if (!RPW.flow) RPW.flow = flowEngine({ map: () => PM.map, time: () => RPW.ft || rpwT0(), span: () => { const [a, b] = rpwEnds(); return [a - 3600e3, b + 3600e3]; },
+    allowed: rpwFlowOk, wind: () => true, rain: () => true, status: () => {} });
+  const [t0, t1] = rpwEnds();
+  const pk = t0 + '|' + t1 + '|' + RP.P.n; // la lecture ne repart du départ que si l'horaire ou le tracé ont changé (pas à chaque zoom)
+  if (flowPlayable()) { if (pk !== RPW.pk) { RPW.pk = pk; RPW.p0 = 0; RPW.fl = 0; } if (!RPW.raf) RPW.raf = requestAnimationFrame(rpwPlayFrame); }
+  else { rpwPlayStop(); RPW.ft = t0; RPW.flow.load(); const n = $('#rpWxNow'); if (n) n.textContent = T("vent à {0}", [hm.format(new Date(t0))]); }
+}
 function rpwDraw() {
+  rpwFlow();
   if (!PM.map) return;
   if (!RPW.layer) RPW.layer = L.layerGroup();
   RPW.layer.clearLayers();
@@ -12495,7 +12536,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
 function rpExit() {
   if (!PM.plan) return;
   PM.plan = false; document.body.classList.remove('pm-planning'); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
-  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); if (RPW.flow) RPW.flow.off(); rpwPlayStop(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
 function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }

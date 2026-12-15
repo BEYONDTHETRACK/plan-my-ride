@@ -5,6 +5,8 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "▶ {0} · km {1}": "▶ {0} · km {1}",
+    "vent à {0}": "wind at {0}",
     "Météo sur le tracé": "Weather along the route",
     "Jour du départ": "Start day",
     "Heure du départ": "Start time",
