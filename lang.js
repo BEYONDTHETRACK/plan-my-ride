@@ -5,6 +5,7 @@ window.PMR_I18N = {
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",
+    "Fermer la boucle": "Close the loop",
     "Liste des points du tracé": "List of route points",
     "Points du tracé": "Route points",
     "Aucun point pour l'instant : touche la carte pour poser le départ.": "No point yet: tap the map to set the start.",
