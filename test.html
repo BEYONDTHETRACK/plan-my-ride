@@ -1298,8 +1298,39 @@ body.pm-planning #pmMap{cursor:crosshair}
 .rp-wxs input{width:100%;text-align:right}
 .rp-wxi{margin:0;font-size:12.5px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
 .rp-wxi.err{color:var(--head)}
-.rp-wxn{font-weight:700;color:var(--ink)}
+/* Place sur la carte pendant le tracé (15/12/2026, demande d'Antoine : « sur un plus petit écran on a trop d'éléments qui cachent la carte ») :
+   - volet des types de points (#pmChips) replié à l'ouverture du tracé, bouton chevron #rpChipsBtn dans l'en-tête ; il se déplie tout seul
+     quand on rallume une source de points ;
+   - réglages météo repliés derrière une ligne « jeu. 17 déc. · 08:00 · 25 km/h » (#rpWxSet, toucher pour régler), l'heure qui défile à droite ;
+   - sur téléphone : bouton du tracé retiré de la colonne de droite, colonne resserrée, mentions de la carte en petit, panneau resserré. */
+.rp-wxl{display:flex;align-items:center;gap:8px;min-height:32px}
+.rp-wxset{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:700 13px var(--f-body);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.rp-wxset::after{content:'';flex:none;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.rp-wxset[aria-expanded="true"]::after{transform:rotate(225deg) translateY(-2px)}
+.rp-wxn{margin-left:auto;flex:none;font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .rp-wxn:empty{display:none}
+.rp-wxf[hidden]{display:none}
+.rp-fold{flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.rp-fold[hidden]{display:none}
+.rp-fold svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.rp-fold[aria-expanded="true"] svg{transform:rotate(180deg)}
+/* repli du volet des types : sur téléphone seulement (sur ordinateur la place ne manque pas, et replier le volet faisait glisser la colonne de boutons sous le curseur) */
+@media (max-width:700px){body.pm-planning:not(.rp-chips) #pmChips{display:none}}
+@media (min-width:701px){.rp-fold{display:none}}
+body.pm-planning #pmMap .leaflet-control-attribution{font-size:10px;line-height:1.25;padding:1px 5px}
+@media (max-width:700px){
+  body.pm-planning #pmPlan{display:none}
+  body.pm-planning .pm-ctl{gap:6px}
+  body.pm-planning #mapPage .pm-top{padding-bottom:6px}
+}
+@media (max-height:720px){
+  .rp-bar{gap:6px;padding-top:6px}
+  .rp-ib{width:40px;height:40px}
+  .rp-ib svg{width:18px;height:18px}
+  .rp-x{width:34px;height:34px}
+  .rp-bar .seg2 button{min-height:34px}
+  .rp-wxi{font-size:12px}
+}
 .rpw-m{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:auto}
 .rpw-a{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45),0 0 0 1.5px rgba(21,32,42,.35)}
 .rpw-a svg{width:22px;height:22px}
@@ -2301,6 +2332,7 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
   <div class="pm-top">
     <div class="lp-head"><h2 id="pmTitle">Points utiles</h2>
   <div class="pm-search" id="pmSearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pmQ" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off" enterkeyhint="search"><ul class="pm-qlist" id="pmQList" hidden></ul></div>
+      <button type="button" class="rp-fold" id="rpChipsBtn" aria-expanded="false" aria-controls="pmChips" aria-label="Types de points" title="Types de points" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button>
       <span class="pm-hbtn"><button type="button" class="btn small pm-all" id="pmAll" hidden>Tout afficher</button><button type="button" class="btn small pg-x">Fermer</button></span></div>
     <div class="pm-chips" id="pmChips" role="group" aria-label="Types de points"></div>
   </div>
@@ -2332,9 +2364,9 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       <p class="rp-hint" id="rpHint" aria-live="polite"></p>
       <ul class="rp-list" id="rpList" aria-label="Points du tracé" hidden></ul>
       <div class="rp-wx" id="rpWx" hidden>
-        <div class="rp-wxf"><input type="date" id="rpWxD" aria-label="Jour du départ"><input type="time" id="rpWxT" aria-label="Heure du départ"><label class="rp-wxs"><input type="number" id="rpWxV" min="5" max="60" step="0.5" inputmode="decimal" aria-label="Vitesse moyenne"><span id="rpWxU"></span></label></div>
+        <div class="rp-wxl"><button type="button" class="rp-wxset" id="rpWxSet" aria-expanded="false" aria-controls="rpWxF"></button><span class="rp-wxn" id="rpWxNow" aria-hidden="true"></span></div>
+        <div class="rp-wxf" id="rpWxF" hidden><input type="date" id="rpWxD" aria-label="Jour du départ"><input type="time" id="rpWxT" aria-label="Heure du départ"><label class="rp-wxs"><input type="number" id="rpWxV" min="5" max="60" step="0.5" inputmode="decimal" aria-label="Vitesse moyenne"><span id="rpWxU"></span></label></div>
         <p class="rp-wxi" id="rpWxI" aria-live="polite"></p>
-        <p class="rp-wxi rp-wxn" id="rpWxNow" aria-hidden="true"></p>
       </div>
       <div class="rp-edit" id="rpEdit">
         <div class="rp-tools">
@@ -10640,7 +10672,7 @@ function pmNote(txt, btn, busy) {
 }
 function pmStatus() {
   if (!PM.map || PM.flashUntil > Date.now()) return;
-  if (PM.placing || (PM.plan && PM.map.getZoom() < PM_MINZ)) return pmNote(''); // tracé d'itinéraire : pas de rappel « Zoome… » en travers de la carte
+  if (PM.placing || (PM.plan && (PM.map.getZoom() < PM_MINZ || (!PM.src.osm && !PM.src.usr)))) return pmNote(''); // tracé d'itinéraire : pas de rappel « Zoome… » en travers de la carte
   if (PM.map.getZoom() < PM_MINZ) return PM.loc.watch == null && navigator.geolocation
     ? pmNote(T("Zoome pour voir les points OpenStreetMap"), [T("Me localiser"), () => pmLocStart()])
     : pmNote(T("Zoome pour voir les points OpenStreetMap"));
@@ -11110,6 +11142,8 @@ async function poiFromPacks(P, chunks, radius) {
   return { items, rest };
 }
 async function pmLoadOsm() {
+  // tracé avec les deux sources de points masquées (carte nue) : rien à charger, la connexion reste pour le calcul des routes (15/12/2026)
+  if (PM.plan && !PM.src.osm && !PM.src.usr) { PM.queue = []; pmStatus(); return; }
   if (!PM.map || PM.map.getZoom() < PM_MINZ) { pmStatus(); return; }
   const keys = pmTilesInView().slice(0, 36);
   PM.queue = PM.queue.filter(k => keys.includes(k)); // on oublie les carrés qui ne sont plus à l'écran
@@ -12466,6 +12500,9 @@ function rpwInfo() {
 function rpwUI() {
   const b = $('#rpWxBtn'); if (!b) return;
   b.setAttribute('aria-pressed', String(RPW.on)); $('#rpWx').hidden = !RPW.on || RP.naming;
+  // réglages repliés : une ligne « jeu. 17 déc. · 08:00 · 25 km/h », dépliée au toucher
+  const st = $('#rpWxSet'); $('#rpWxF').hidden = !RPW.edit; st.setAttribute('aria-expanded', String(!!RPW.edit));
+  st.textContent = `${dayFmt.format(new Date(rpwT0()))} · ${hm.format(new Date(rpwT0()))} · ${fV(RPW.v, 1)} ${UL.kmh}`; st.title = T("Régler le jour, l'heure et la vitesse");
   $('#rpWxD').value = RPW.d; $('#rpWxT').value = RPW.t; $('#rpWxU').textContent = UL.kmh;
   if (document.activeElement !== $('#rpWxV')) $('#rpWxV').value = UNITS.mi ? Math.round(RPW.v / 1.609344 * 2) / 2 : RPW.v;
 }
@@ -12537,7 +12574,7 @@ function rpEnter() {
   $('#pmSheet').hidden = true; PM.sel = null;
   if (PM.loc.follow) { PM.loc.follow = false; pmLocUI(); }
   if (PM.rot && PM.map.getBearing()) { PM.loc.bt = 0; PM.map.setBearing(0); } // nord en haut pour tracer (comme pour placer un point)
-  PM.plan = true; document.body.classList.add('pm-planning'); $('#rpBar').hidden = false; RP.naming = false; $('#pmTitle').textContent = T("Tracer");
+  PM.plan = true; document.body.classList.add('pm-planning'); document.body.classList.remove('rp-chips'); $('#rpChipsBtn').hidden = false; $('#rpChipsBtn').setAttribute('aria-expanded', 'false'); setTimeout(() => { if (PM.map) PM.map.invalidateSize(); }, 80); $('#rpBar').hidden = false; RP.naming = false; $('#pmTitle').textContent = T("Tracer");
   PM.map.doubleClickZoom.disable(); // un double clic poserait deux points
   if (!RP.attr && PM.map.attributionControl) { PM.map.attributionControl.addAttribution(T("Itinéraire : BRouter")); RP.attr = true; }
   pmRouteDraw(); // retire le parcours ouvert de la carte
@@ -12553,7 +12590,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
   if (b.isValid()) PM.map.fitBounds(b, { paddingTopLeft: [30, 80], paddingBottomRight: [30, ($('#rpBar').offsetHeight || 0) + 30], maxZoom: 15 }); }
 function rpExit() {
   if (!PM.plan) return;
-  PM.plan = false; document.body.classList.remove('pm-planning'); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
+  PM.plan = false; document.body.classList.remove('pm-planning', 'rp-chips'); $('#rpChipsBtn').hidden = true; setTimeout(() => { if (PM.map) PM.map.invalidateSize(); }, 80); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
   if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); if (RPW.flow) RPW.flow.off(); rpwPlayStop(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
@@ -12597,7 +12634,14 @@ if (IS_TEST) {
   $('#rpX').addEventListener('click', rpExit);
   $('#rpListBtn').addEventListener('click', () => { RP.list = !RP.list; rpUI(); });
   rpwLoad();
-  $('#rpWxBtn').addEventListener('click', () => { RPW.on = !RPW.on; rpwSave(); rpUI(); rpwUpdate(); });
+  let wxSeen = false; try { wxSeen = !!localStorage.getItem('pmr-rp-wx'); } catch (e) {}
+  $('#rpWxBtn').addEventListener('click', () => { RPW.on = !RPW.on; if (RPW.on && !wxSeen) { RPW.edit = true; wxSeen = true; } rpwSave(); rpUI(); rpwUpdate(); }); // première fois : réglages dépliés
+  $('#rpWxSet').addEventListener('click', () => { RPW.edit = !RPW.edit; rpUI(); });
+  // volet des types de points : replié à l'ouverture du tracé, déplié par le chevron ou en rallumant une source
+  const chipsSet = on => { document.body.classList.toggle('rp-chips', on); $('#rpChipsBtn').setAttribute('aria-expanded', String(on)); if (PM.map) setTimeout(() => { PM.map.invalidateSize(); rpUI(); }, 60); };
+  $('#rpChipsBtn').addEventListener('click', () => chipsSet(!document.body.classList.contains('rp-chips')));
+  $('#pmLegend').addEventListener('click', () => setTimeout(() => { if (!PM.plan) return; if (PM.src.osm || PM.src.usr) { pmLoadOsm(); pmLoadUsr(); if (!document.body.classList.contains('rp-chips')) chipsSet(true); } else pmStatus(); }, 0)); // source rallumée : on charge ses points et on déplie les types
+  RP.chipsSet = chipsSet;
   $('#rpWxD').min = ymd(new Date());
   $('#rpWxD').addEventListener('change', e => { if (!/^\d{4}-\d\d-\d\d$/.test(e.target.value)) return; RPW.d = e.target.value; rpwSave(); rpwUpdate(); });
   $('#rpWxT').addEventListener('change', e => { if (!/^\d\d:\d\d/.test(e.target.value)) return; RPW.t = e.target.value.slice(0, 5); rpwSave(); rpwUpdate(); });
