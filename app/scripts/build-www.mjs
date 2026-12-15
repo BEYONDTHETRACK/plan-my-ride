@@ -90,6 +90,14 @@ swap('MapLibre CSS', 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.19.0/dist/mapli
 swap('redirection du mot de passe oublié', 'redirectTo: location.origin + location.pathname', `redirectTo: (window.SILLAGE_WEB || location.origin + location.pathname)`);
 // Admin : reste une page web (ouverte dans le navigateur du téléphone)
 swap('lien Admin', `href="${TEST ? 'sup-test-k7q2x9.html' : 'sup-k7q2x9.html'}"`, `href="${WEB}${TEST ? 'sup-test-k7q2x9.html' : 'sup-k7q2x9.html'}"`, true);
+// Tracé d'itinéraire (essai de la page de test, 15/12/2026) : pas dans l'app tant qu'Antoine ne l'a pas validé. Les deux boutons
+// « Tracer » (Carte, Mes parcours) ne s'affichent déjà qu'à l'adresse test.html ; ici on les retire de la page embarquée, pour
+// qu'il n'y ait plus d'entrée du tout. À supprimer le jour où le tracé doit arriver dans l'app.
+for (const [what, id] of [['bouton « Tracer » de la Carte', 'pmPlan'], ['bouton « Tracer » de Mes parcours', 'lpPlan']]) {
+  const re = new RegExp(`<button\\b[^>]*\\bid="${id}"[^>]*>.*?</button>`);
+  if (re.test(h)) h = h.replace(re, '');
+  if (h.includes(`id="${id}"`)) die(`${what} encore présent dans la page de l'app : adapter build-www.mjs`);
+}
 
 fs.writeFileSync(path.join(WWW, 'index.html'), h);
 
