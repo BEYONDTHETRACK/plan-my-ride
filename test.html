@@ -11227,7 +11227,9 @@ async function pkBlob(p) {
     if (rec && rec.built === ver && rec.blob) return rec.blob;
     const r = await fetch(PK_URL + encodeURIComponent(p.file) + '&v=' + encodeURIComponent(ver)); if (!r.ok) throw new Error('pack ' + r.status); // &v = version du pack : sans elle le cache du navigateur (24 h) redonnait l'ancien fichier
     const blob = await r.blob();
-    await idbRun('pois', 'readwrite', st => st.put({ key, at: Date.now(), built: ver, blob })).then(() => { (PK.stored || (PK.stored = new Set())).add(p.file); }, () => {});
+    const at = Date.now();
+    await idbRun('pois', 'readwrite', st => st.put({ key, at, built: ver, blob })).then(() => { (PK.stored || (PK.stored = new Set())).add(p.file); }, () => {});
+    try { await idbRun('pois', 'readwrite', st => st.put({ key: 'pkm1|' + p.file, at, built: ver, bytes: blob.size })); } catch (e) {} // fiche légère pour Moi (voir pkStoredInfo)
     return blob;
   })();
   PK.blobs.set(p.file, job); job.catch(() => PK.blobs.delete(p.file));
@@ -11371,7 +11373,22 @@ $('#pkX').addEventListener('click', () => { $('#pkDlg').close(); $('#pkLater').h
    et téléchargement d'un pays choisi dans la liste sans passer par une trace. Mêmes fonctions que le panneau d'Ultra (pkBlob). */
 async function pkStoredInfo() {
   const m = new Map();
-  try { const rs = await idbRun('pois', 'readonly', o => o.getAll(IDBKeyRange.bound('pk1|', 'pk1|\uffff'))); for (const r of rs || []) m.set(String(r.key).slice(4), { bytes: r.blob ? r.blob.size : 0, built: r.built, at: r.at }); } catch (e) {}
+  /* Mémoire (16/12/2026, mesure sur iPhone : pic à 1,1 Go en ouvrant Moi) : avant, getAll sur pk1|… remontait les packs
+     entiers (données de tous les points du pays) pour n'en lire que la taille, la version et la date. Désormais : les clés
+     des packs (getAllKeys, rien d'autre) et une petite fiche par pack (pkm1|fichier), écrite au téléchargement ; pour un
+     pack plus ancien sans fiche, la fiche est créée une seule fois, en lisant ce pack seul. */
+  try {
+    const ks = (await idbRun('pois', 'readonly', o => o.getAllKeys(IDBKeyRange.bound('pk1|', 'pk1|\uffff')))) || [];
+    const ms = (await idbRun('pois', 'readonly', o => o.getAll(IDBKeyRange.bound('pkm1|', 'pkm1|\uffff')))) || [];
+    const meta = new Map(ms.map(r => [String(r.key).slice(5), r]));
+    for (const k of ks) {
+      const f = String(k).slice(4); let r = meta.get(f);
+      if (!r) {
+        try { const full = await idbRun('pois', 'readonly', o => o.get(k)); if (full) { r = { key: 'pkm1|' + f, at: full.at, built: full.built, bytes: full.blob ? full.blob.size : 0 }; await idbRun('pois', 'readwrite', o => o.put(r)); } } catch (e) {}
+      }
+      if (r) m.set(f, { bytes: r.bytes || 0, built: r.built, at: r.at });
+    }
+  } catch (e) {}
   return m;
 }
 const pkVer = p => p.ver || (PK.idx.built + '|' + p.bytes);
@@ -11409,7 +11426,7 @@ async function offGet(files, btn) {
   offChanged(); await offRender();
 }
 async function offDel(files) {
-  for (const f of files) { try { await idbRun('pois', 'readwrite', o => o.delete('pk1|' + f)); } catch (e) {} if (PK.stored) PK.stored.delete(f); PK.blobs.delete(f); }
+  for (const f of files) { try { await idbRun('pois', 'readwrite', o => o.delete('pk1|' + f)); await idbRun('pois', 'readwrite', o => o.delete('pkm1|' + f)); } catch (e) {} if (PK.stored) PK.stored.delete(f); PK.blobs.delete(f); }
   offMsg(T("Supprimé.")); offChanged(); await offRender();
 }
 const offArm = (b, fn) => { if (b.dataset.arm) { clearTimeout(+b.dataset.arm); fn(); return; } const old = b.textContent; b.classList.add('arm'); b.textContent = T("Confirmer ?"); b.dataset.arm = setTimeout(() => { b.classList.remove('arm'); b.textContent = old; delete b.dataset.arm; }, 4000); };

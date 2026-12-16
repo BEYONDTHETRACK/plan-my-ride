@@ -248,3 +248,6 @@ Mesure (Chronologies, trace de 70 km, 20 s par étape) : 80 % de processeur et 4
 - particules du vent animé (`flowEngine`) : 30 images/s (pas `K` et effacement doublés, âge +2), boucle arrêtée (plus de `requestAnimationFrame` en attente) hors de l'écran, page ouverte ou arrière-plan ; `E.wake` la relance (IntersectionObserver, `flowWakeAll`) ; canvas en ×2 au plus ;
 - fond MapLibre : `pixelRatio` ×2 au plus (l'export image `SGL_SHOT` garde la densité de l'écran).
 À remesurer avec la même séquence (et la jauge CPU de Xcode, sans inspecteur).
+
+## Moi → Cartes hors ligne : plus de packs remontés en mémoire (16/12/2026, test.html, mesure sur iPhone)
+Ouvrir Moi faisait monter la mémoire (pic à 1,1 Go mesuré, 580 Mo restant ensuite) : `pkStoredInfo()` faisait un `getAll` sur `pk1|…`, donc remontait chaque pack de pays entier (blob des points) pour n'en lire que taille, version et date. Désormais `pkBlob` écrit en plus une fiche légère `pkm1|<fichier>` `{ at, built, bytes }` (même store `pois`) ; `pkStoredInfo` lit les clés `pk1|` (`getAllKeys`) et les fiches `pkm1|` ; un pack ancien sans fiche est lu seul une fois pour créer sa fiche ; la suppression d'un pays efface aussi sa fiche. À vérifier par une mesure Safari allégée (Processeur + Mémoire).
