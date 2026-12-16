@@ -12864,6 +12864,19 @@ function rpNearSeg(cp, px) {
       const d = L.LineUtil.pointToSegmentDistance(cp, a, b); if (d < bd) { bd = d; best = i; } a = b; if (k >= s.pts.length - 1) break; } });
   return best;
 }
+// Où insérer un point utile choisi comme étape (17/12/2026 : « Passer par ce point » l'ajoutait toujours à la fin, Antoine le veut
+// en étape intermédiaire). Près du tracé (moins de 1,5 km) : dans le tronçon qui passe le plus près. Sinon : à la place qui allonge
+// le moins l'itinéraire, la fin comprise (le départ reste le départ). null = à la fin.
+function rpViaAt(lat, lon) {
+  const P = { lat, lon }, W = RP.wps; if (W.length < 2) return null;
+  let bi = -1, bd = 1.5;
+  RP.segs.forEach((s, i) => { if (!s) return; const step = Math.max(1, Math.floor(s.pts.length / 400));
+    for (let k = 0; k < s.pts.length; k += step) { const d = hav(P, { lat: s.pts[k][0], lon: s.pts[k][1] }); if (d < bd) { bd = d; bi = i; } } });
+  if (bi >= 0) return bi + 1;
+  let best = null, cost = hav(W[W.length - 1], P);
+  for (let i = 0; i < W.length - 1; i++) { const c = hav(W[i], P) + hav(P, W[i + 1]) - hav(W[i], W[i + 1]); if (c < cost) { cost = c; best = i + 1; } }
+  return best;
+}
 function rpFull() { // tous les tronçons bout à bout ; null tant qu'il en manque
   if (RP.wps.length < 2 || RP.segs.some(s => !s)) return null;
   const out = [];
@@ -13099,7 +13112,7 @@ function rpPoiAsk(it) {
     </div><button type="button" class="pm-x" data-pm-close aria-label="${escH(T("Fermer"))}">✕</button></div>
     <div class="pm-acts rp-poi"><button type="button" class="btn" id="rpPoiSee">${escH(T("Voir la fiche"))}</button><button type="button" class="btn primary" id="rpPoiVia">${escH(T("Passer par ce point"))}</button></div>`);
   $('#rpPoiSee').addEventListener('click', e => { e.stopPropagation(); pmShow(it); });
-  $('#rpPoiVia').addEventListener('click', e => { e.stopPropagation(); pmSheetClose(); rpAdd({ lat: it.lat, lng: it.lon }, null, { n: title, t: it.type }); });
+  $('#rpPoiVia').addEventListener('click', e => { e.stopPropagation(); pmSheetClose(); rpAdd({ lat: it.lat, lng: it.lon }, rpViaAt(it.lat, it.lon), { n: title, t: it.type }); });
 }
 // Carte nue à l'ouverture du tracé (15/12/2026, demande d'Antoine : « sans aucune distraction visuelle ») : points utiles
 // (OpenStreetMap et POI Sillage) et EuroVelo masqués en entrant ; on les rallume par le filtre et le menu des fonds, à droite.
