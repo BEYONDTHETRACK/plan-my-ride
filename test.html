@@ -237,6 +237,14 @@ body.fs-lock{overflow:hidden}
 .legend .ramp{width:120px;height:6px}
 
 .chart-wrap{position:relative;padding:8px 6px 4px}
+/* heure en deux listes (heure | minutes) à la place de <input type=time> (16/12/2026) : voir timeSel() */
+.ts-src{display:none!important}
+.tsel{display:inline-flex;gap:6px;align-items:center;min-width:0}
+.tsel select{font-family:var(--f-mono);font-size:14px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 6px;min-width:0;flex:1 1 0;color:var(--ink)}
+.tsel .ts-sep{font-family:var(--f-mono);color:var(--muted)}
+.field .tsel,.rp-wxf .tsel{display:flex;width:100%}
+.rp-wxf .tsel{flex:1 1 0;width:auto}
+.pd-times .tsel select,.plan-table .tsel select{padding:4px 6px}
 /* appui long sur le profil : plus de sélection du texte autour ni de menu « Copier » (16/12/2026, retour testeur iPhone) */
 #chartCard{-webkit-user-select:none;user-select:none}
 #chartCard .chart-wrap,#chartCard canvas{-webkit-touch-callout:none}
@@ -8663,6 +8671,46 @@ function tdAdvice(w) {
   if (!out.length) return tn || T("Rien de spécial à prévoir.");
   const t = out.join(', '); return (tn ? tn + ' ' : '') + t.charAt(0).toUpperCase() + t.slice(1) + '.';
 }
+/* Heure en deux listes (16/12/2026, demande d'Antoine) : la roulette d'iOS ignore step et propose toutes les minutes
+   (et AM/PM selon le téléphone). Chaque <input type="time"> est caché (.ts-src) et suivi de deux <select> : heure 0–23,
+   minutes par pas de 15 min, 5 min en Commute (champs step="300", et #time quand le mode est Commute).
+   L'input reste la source : le code continue de lire et d'écrire .value ; l'écriture est interceptée pour remettre les
+   listes à jour (valeur arrondie au pas), et un choix dans les listes écrit l'input puis déclenche input + change.
+   Les champs ajoutés plus tard (jours Ultra) sont pris par un MutationObserver. */
+const TS_DESC = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+function tsStep(inp) { return inp.id === 'time' && S.mode === 'taf' ? 5 : +inp.getAttribute('step') === 300 ? 5 : 15; }
+function timeSel(inp) {
+  if (inp._ts || inp.type !== 'time') return; inp._ts = 1;
+  const box = document.createElement('span'); box.className = 'tsel';
+  const lbl = inp.getAttribute('aria-label') || (inp.id && document.querySelector(`label[for="${inp.id}"]`)?.textContent) || T('Heure');
+  const h = document.createElement('select'), m = document.createElement('select');
+  h.className = m.className = inp.className;
+  h.setAttribute('aria-label', T("{0} : heure", [lbl])); m.setAttribute('aria-label', T("{0} : minutes", [lbl]));
+  if (inp.id) { h.id = inp.id + 'H'; const l = document.querySelector(`label[for="${inp.id}"]`); if (l) l.addEventListener('click', e => { e.preventDefault(); h.focus(); }); } // label[for] gardé : le code s'en sert (applyModeUI)
+  h.innerHTML = '<option value="" hidden>--</option>' + Array.from({ length: 24 }, (_, i) => `<option value="${i}">${String(i).padStart(2, '0')}</option>`).join('');
+  const sep = document.createElement('span'); sep.className = 'ts-sep'; sep.textContent = ':';
+  box.append(h, sep, m); inp.after(box); inp.classList.add('ts-src');
+  let step = 0;
+  const fill = () => { const s = tsStep(inp); if (s === step) return; step = s;
+    m.innerHTML = '<option value="" hidden>--</option>' + Array.from({ length: 60 / s }, (_, i) => `<option value="${i * s}">${String(i * s).padStart(2, '0')}</option>`).join(''); };
+  const sync = () => { fill(); const v = TS_DESC.get.call(inp);
+    if (!/^\d\d:\d\d/.test(v)) { h.value = ''; m.value = ''; return; }
+    let hh = +v.slice(0, 2), mm = Math.round(+v.slice(3, 5) / step) * step; if (mm >= 60) { mm = 0; hh = (hh + 1) % 24; }
+    const r = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    if (r !== v.slice(0, 5)) TS_DESC.set.call(inp, r);
+    h.value = String(hh); m.value = String(mm); };
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return TS_DESC.get.call(this); }, set(v) { TS_DESC.set.call(this, v); sync(); } });
+  const pick = () => { if (h.value === '') h.value = '8'; if (m.value === '') m.value = '0';
+    TS_DESC.set.call(inp, String(h.value).padStart(2, '0') + ':' + String(m.value).padStart(2, '0'));
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  h.addEventListener('change', pick); m.addEventListener('change', pick);
+  for (const e of [h, m]) e.addEventListener('focus', sync); // le pas peut changer avec le mode (Commute)
+  inp._tsSync = sync; sync();
+}
+document.querySelectorAll('input[type="time"]').forEach(timeSel);
+new MutationObserver(ms => { for (const r of ms) for (const n of r.addedNodes) if (n.nodeType === 1) {
+  if (n.matches && n.matches('input[type="time"]')) timeSel(n); else if (n.querySelectorAll) n.querySelectorAll('input[type="time"]').forEach(timeSel); } })
+  .observe(document.body, { childList: true, subtree: true });
 /* Conseil de tenue (16/12/2026, demande d'Antoine après le retour d'un testeur : « manchettes et coupe-vent » trop léger
    pour un ressenti de 4 à 10 °C). Même règle en Sortie, Ultra et Commute, calculée sur le ressenti le plus froid
    (air + vent de la vitesse), qui est indiqué dans la phrase. Tranches : < 0, 0–8, 8–15, 15–20 °C ; rien au-dessus de 20.

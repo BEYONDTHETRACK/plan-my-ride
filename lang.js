@@ -1732,6 +1732,8 @@ window.PMR_I18N = {
     "manches courtes, manchettes et gilet léger en option": "short sleeves, arm warmers and a light gilet optional",
     "une couche à retirer en route (jusqu'à {0} °C ressentis)": "a layer to take off on the way (feels like up to {0} °C)",
     "Pour un ressenti de {0} °C au plus froid, {1}": "With a coldest feels-like of {0} °C, {1}",
+    "{0} : heure": "{0}: hour",
+    "{0} : minutes": "{0}: minutes",
     "lumières": "lights",
     "prudence, rafales à {0} km/h": "careful, gusts at {0} km/h",
     "bidon plein": "full bottle",
