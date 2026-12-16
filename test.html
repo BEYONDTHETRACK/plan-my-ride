@@ -1500,6 +1500,26 @@ body.pm-planning #pmMap .leaflet-control-attribution{font-size:10px;line-height:
 /* Air, UV et humidité (16/12/2026) : trois valeurs encadrées à la suite du résumé (#stats) ; pastille du niveau à côté du chiffre */
 .stat .v .air-pill{font:700 12.5px var(--f-body,inherit);letter-spacing:0;border-radius:999px;padding:2px 9px;border:1.5px solid currentColor;vertical-align:middle;margin-left:4px;white-space:nowrap}
 .air-pill.l0{color:var(--lv0t)} .air-pill.l1{color:var(--lv1t)} .air-pill.l2{color:var(--lv2t)}
+/* bouton « ? » et bulle d'explication (clic, ou survol à la souris) */
+.stat.air{position:relative}
+.stat.air.pop-on{z-index:6}
+.stat.air .label{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.air-q{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;color:var(--muted);font:700 12.5px/1 var(--f-body);padding:0;cursor:pointer;position:relative;letter-spacing:0}
+.air-q::after{content:"";position:absolute;inset:-11px} /* zone d'appui de 44 px */
+.air-q:hover,.air-q[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.air-q:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.air-pop{position:absolute;top:calc(100% + 8px);left:0;width:330px;max-width:calc(100vw - 32px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18);font:400 13.5px/1.45 var(--f-body);letter-spacing:0;text-transform:none;scroll-margin:16px 0 96px}
+.air-pop.end{left:auto;right:0}
+.air-pop h4{margin:0 0 6px;font:700 15px/1.3 var(--f-body)}
+.air-pop p{margin:0 0 8px}
+.air-pop p:last-child{margin-bottom:0;color:var(--muted);font-size:12.5px}
+.air-pop ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:2px}
+.air-pop li{display:flex;align-items:center;gap:8px;padding:3px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+.air-pop li i{flex:none;width:10px;height:10px;border-radius:50%}
+.air-pop li i.l0{background:var(--lv0)} .air-pop li i.l1{background:var(--lv1)} .air-pop li i.l2{background:var(--lv2)}
+.air-pop li span{flex:none;width:76px;color:var(--muted)}
+.air-pop li.cur{background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:700}
+.air-pop li.cur span{color:var(--ink)}
 #results .card-head{padding:14px 18px}
 #results .card-head h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
 #results .card-head .hint{font-size:13px}
@@ -4428,35 +4448,84 @@ function airTiles(on) {
 }
 function airRender() {
   const els = airTiles(true), D = AIR.data; if (!els) return;
-  const put = (e, label, v, s, tip) => { e.innerHTML = `<span class="label">${label}</span><span class="v">${v}</span><span class="s">${s || ''}</span>`; e.title = tip || ''; };
+  airPopClose();
+  const K = ['aq', 'uv', 'hum'], ASK = [T("Comprendre l'indice de qualité de l'air"), T("Comprendre l'indice UV"), T("Comprendre l'humidité et le point de rosée")];
+  const put = (e, label, v, s) => { const i = els.indexOf(e);
+    e.innerHTML = `<span class="label"><span>${label}</span><button type="button" class="air-q" data-air="${K[i]}" aria-expanded="false" aria-label="${ASK[i]}">?</button></span><span class="v">${v}</span><span class="s">${s || ''}</span>`; };
+  AIR.lv = {};
   const pill = (lv, txt) => ` <span class="air-pill l${lv}">${txt}</span>`, none = '–';
   const L = [T("Qualité de l'air"), T("Indice UV"), T("Humidité")];
   if (!D) { els.forEach((e, i) => put(e, L[i], none, T("Chargement…"))); return; }
   const stat = ser => { const ok = ser.filter(p => isFinite(p.v)); if (!ok.length) return null; let mx = ok[0], mn = ok[0]; ok.forEach(p => { if (p.v > mx.v) mx = p; if (p.v < mn.v) mn = p; }); return { mx, mn, part: ok.length < ser.length }; };
   const off = D.quota ? T("Quota du jour atteint") : T("Indisponible pour l'instant");
-  const src = T("Qualité de l'air : Copernicus CAMS via Open-Meteo, indice européen de 0 (bon) à plus de 100 (extrêmement mauvais). UV et humidité : Open-Meteo.");
   // qualité de l'air : indice européen le plus élevé de la sortie, et le polluant qui pèse le plus à ce moment-là
   const sa = stat(airSeries(D.aq, 'european_aqi'));
   if (sa) {
-    const lv = airLv(AIR_AQ_LV, sa.mx.v);
+    const lv = airLv(AIR_AQ_LV, sa.mx.v); AIR.lv.aq = AIR_AQ_LV.indexOf(lv);
     const subs = [['european_aqi_pm2_5', T("particules fines")], ['european_aqi_pm10', T("particules (PM10)")], ['european_aqi_nitrogen_dioxide', T("dioxyde d'azote")], ['european_aqi_ozone', T("ozone")]]
       .map(([k, n]) => [airAt(D.aq, D.pts, sa.mx.km, sa.mx.t, k), n]).filter(x => isFinite(x[0])).sort((a, b) => b[0] - a[0]);
-    put(els[0], L[0], n0(sa.mx.v) + pill(lv[1], airLbl(lv[2])), (subs.length ? T("Indice européen · surtout {0}", [subs[0][1]]) : T("Indice européen")) + (sa.part ? T(" · début de sortie seulement") : ''), src);
-  } else put(els[0], L[0], none, D.aqFar ? T("Prévue seulement pour les {0} prochains jours", [AIR_AQ_DAYS]) : off, src);
+    put(els[0], L[0], n0(sa.mx.v) + pill(lv[1], airLbl(lv[2])), (subs.length ? T("Indice européen · surtout {0}", [subs[0][1]]) : T("Indice européen")) + (sa.part ? T(" · début de sortie seulement") : ''));
+  } else put(els[0], L[0], none, D.aqFar ? T("Prévue seulement pour les {0} prochains jours", [AIR_AQ_DAYS]) : off);
   // UV : le plus fort de la sortie
   const su = stat(airSeries(D.hum, 'uv_index'));
   if (su) {
-    const lv = airLv(AIR_UV_LV, su.mx.v), night = su.mx.v < 0.05;
-    put(els[1], L[1], (night ? '0' : n1(su.mx.v)) + pill(night ? 0 : lv[1], night ? T("Nul") : airLbl(lv[2])), night ? T("Pas de soleil pendant la sortie") : T("Au plus fort vers {0}", [hm.format(new Date(su.mx.t))]), src);
-  } else put(els[1], L[1], none, off, src);
+    const lv = airLv(AIR_UV_LV, su.mx.v), night = su.mx.v < 0.05; AIR.lv.uv = AIR_UV_LV.indexOf(lv);
+    put(els[1], L[1], (night ? '0' : n1(su.mx.v)) + pill(night ? 0 : lv[1], night ? T("Nul") : airLbl(lv[2])), night ? T("Pas de soleil pendant la sortie") : T("Au plus fort vers {0}", [hm.format(new Date(su.mx.t))]));
+  } else put(els[1], L[1], none, off);
   // humidité et point de rosée
   const sr = stat(airSeries(D.hum, 'relative_humidity_2m')), sd = stat(airSeries(D.hum, 'dew_point_2m'));
   if (sr) {
     const a = Math.round(sr.mn.v), b = Math.round(sr.mx.v);
     put(els[2], L[2], (a === b ? n0(a) : n0(a) + '–' + n0(b)) + ' <small>%</small>',
-      sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : '', src);
-  } else put(els[2], L[2], none, off, src);
+      sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : '');
+  } else put(els[2], L[2], none, off);
 }
+/* Bulle d'explication des trois valeurs (16/12/2026, demande d'Antoine : un « ? » encerclé ; au clic ou au survol, une bulle
+   s'ouvre avec toute l'explication). Clic = la bulle reste jusqu'au clic suivant, à un clic ailleurs ou à Échap ; survol à la
+   souris = elle se referme en quittant la valeur. La ligne du niveau de la sortie est mise en avant. */
+const AIR_AQ_RG = ['0–20', '20–40', '40–60', '60–80', '80–100', '100 +'], AIR_UV_RG = ['0–2', '3–5', '6–7', '8–10', '11 +'];
+function airInfo(kind) {
+  const rows = (tab, rg, cur) => '<ul>' + tab.map((r, i) => `<li${i === cur ? ' class="cur"' : ''}><i class="l${r[1]}"></i><span>${rg[i]}</span>${airLbl(r[2])}</li>`).join('') + '</ul>';
+  if (kind === 'aq') return `<h4>${T("Qualité de l'air : indice européen")}</h4><p>${T("Plus le chiffre est bas, mieux c'est. Celui de la fiche est le plus élevé que tu rencontreras pendant la sortie.")}</p>`
+    + rows(AIR_AQ_LV, AIR_AQ_RG, AIR.lv && AIR.lv.aq)
+    + `<p>${T("L'indice regarde les particules fines, les particules, le dioxyde d'azote et l'ozone : c'est le plus mauvais des quatre qui fixe le chiffre.")}</p><p>${T("Prévision sur {0} jours. Source : Copernicus CAMS, via Open-Meteo.", [AIR_AQ_DAYS])}</p>`;
+  if (kind === 'uv') return `<h4>${T("Indice UV")}</h4><p>${T("Force du soleil sur la peau, nuages compris. Celui de la fiche est le plus fort de la sortie.")}</p>`
+    + rows(AIR_UV_LV, AIR_UV_RG, AIR.lv && AIR.lv.uv)
+    + `<p>${T("À partir de 3, protège-toi : crème solaire, lunettes, manches.")}</p><p>${T("Source : Open-Meteo.")}</p>`;
+  return `<h4>${T("Humidité et point de rosée")}</h4><p>${T("L'humidité est la part de vapeur d'eau que l'air contient, par rapport au maximum qu'il peut porter à cette température.")}</p>`
+    + `<p>${T("Le point de rosée dit mieux ce que tu ressentiras : sous {0} {2}, l'air est sec ; au-dessus de {1} {2}, il est lourd et la sueur s'évapore mal.", [fT(10), fT(18), UL.C])}</p><p>${T("Source : Open-Meteo.")}</p>`;
+}
+function airPopClose() {
+  const p = AIR.pop; if (!p) return; AIR.pop = null;
+  if (p.btn && p.btn.isConnected) p.btn.setAttribute('aria-expanded', 'false');
+  if (p.el.parentNode) p.el.parentNode.classList.remove('pop-on');
+  p.el.remove();
+}
+function airPopOpen(btn, pin) {
+  const tile = btn.closest('.stat.air'); if (!tile) return;
+  if (AIR.pop && AIR.pop.btn === btn) { AIR.pop.pin = AIR.pop.pin || pin; return; }
+  airPopClose();
+  const el = document.createElement('div'); el.className = 'air-pop'; el.id = 'airPop'; el.setAttribute('role', 'note');
+  el.innerHTML = airInfo(btn.dataset.air);
+  const r = tile.getBoundingClientRect(); if (r.left + r.width / 2 > innerWidth / 2) el.classList.add('end'); // valeur de droite : la bulle s'ouvre vers la gauche
+  tile.classList.add('pop-on'); tile.appendChild(el);
+  btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', 'airPop');
+  AIR.pop = { el, btn, pin };
+  if (pin) { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+}
+(() => {
+  const box = $('#stats'); if (!box) return;
+  box.addEventListener('click', e => { const b = e.target.closest('.air-q'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (AIR.pop && AIR.pop.btn === b && AIR.pop.pin) airPopClose(); else airPopOpen(b, true); });
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  box.addEventListener('mouseover', e => { const b = e.target.closest('.air-q'); if (b && fine.matches) airPopOpen(b, false); });
+  box.addEventListener('mouseout', e => { const p = AIR.pop; if (!p || p.pin || !fine.matches) return;
+    const t = p.btn.closest('.stat.air'); if (t && e.relatedTarget && t.contains(e.relatedTarget)) return; // la bulle fait partie de la valeur : on peut y lire
+    if (e.target.closest('.stat.air') === t) airPopClose(); });
+  document.addEventListener('click', e => { if (AIR.pop && !e.target.closest('.air-pop, .air-q')) airPopClose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && AIR.pop) { const b = AIR.pop.btn; airPopClose(); try { b.focus(); } catch (er) {} } });
+})();
 
 function renderSummary(opt) {
   { const k = $('#verdictKick'); if (k) k.hidden = true; }
