@@ -114,6 +114,8 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Sillage affiche ta position sur la carte des points utiles et peut orienter la carte dans ton sens de déplacement. Ta position reste sur ton téléphone.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Sillage affiche ta position sur la carte des points utiles et peut orienter la carte dans ton sens de déplacement. Ta position reste sur ton téléphone.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

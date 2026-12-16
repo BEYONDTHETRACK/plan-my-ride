@@ -157,6 +157,71 @@
     return aClick.call(a);
   };
 
+  // ---- Position sur iPhone : module natif à la place de la géolocalisation de la page ----
+  // 16/12/2026 (retour d'Antoine : après « Me localiser » et l'autorisation donnée, quitter la Carte ou l'app puis revenir
+  // redemandait l'autorisation). Dans la WebView d'iOS, `navigator.geolocation` affiche sa propre question
+  // (« app.sillage-ride.eu souhaite utiliser votre position ») que l'app ne peut ni retenir ni éviter : elle revient à chaque
+  // nouvelle écoute. Le module Geolocation passe par l'autorisation du téléphone, demandée une seule fois par iOS puis retenue
+  // (Réglages → Sillage → Position). On remplace donc ici les trois fonctions de `navigator.geolocation` et la question
+  // `navigator.permissions.query({ name: 'geolocation' })` : la page (pmLocStart, pmLocResume…) ne change pas.
+  // Android : rien à faire, Capacitor répond déjà à la WebView avec l'autorisation du téléphone.
+  var G = P.Geolocation;
+  if (platform === 'ios' && G && navigator.geolocation) (function () {
+    var geo = navigator.geolocation, watches = {}, wn = 0;
+    var granted = function (s) { return !!s && (s.location === 'granted' || s.coarseLocation === 'granted'); };
+    var gErr = function (e) { // même forme que l'erreur du navigateur : 1 refusé, 2 position introuvable, 3 délai dépassé
+      var m = String((e && (e.message || e.errorMessage)) || e || ''), c = String((e && e.code) || ''), t = m + ' ' + c;
+      var code = e && e.code === 1 ? 1 : /GLOC-000[38]|denied|restricted|refus/i.test(t) ? 1 : /GLOC-0010|time ?out|in time/i.test(t) ? 3 : 2;
+      return { code: code, message: m, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
+    };
+    var gOpt = function (o) { o = o || {}; return { enableHighAccuracy: !!o.enableHighAccuracy, timeout: o.timeout > 0 ? o.timeout : 20000, maximumAge: o.maximumAge > 0 ? o.maximumAge : 0 }; };
+    var allowed = function () { // autorisation du téléphone : iOS ne pose la question que la première fois
+      return G.checkPermissions().then(function (s) {
+        if (granted(s)) return true;
+        if (s && s.location === 'denied') return false;
+        return G.requestPermissions().then(granted);
+      });
+    };
+    var refused = function () { return { code: 1, message: 'permission denied' }; };
+    var set = function (obj, name, fn) {
+      var proto = Object.getPrototypeOf(obj);
+      try { Object.defineProperty(proto && name in proto ? proto : obj, name, { value: fn, configurable: true, writable: true }); } catch (e) {}
+      try { if (obj[name] !== fn) Object.defineProperty(obj, name, { value: fn, configurable: true, writable: true }); } catch (e) {}
+      return obj[name] === fn;
+    };
+    var ok1 = set(geo, 'watchPosition', function (ok, ko, opt) {
+      var id = ++wn, w = watches[id] = { off: false, cb: null };
+      allowed().then(function (yes) {
+        if (!yes) throw refused();
+        return G.watchPosition(gOpt(opt), function (pos, err) {
+          if (w.off) return;
+          if (err || !pos) { if (typeof ko === 'function') ko(gErr(err)); return; }
+          if (typeof ok === 'function') ok(pos);
+        });
+      }).then(function (cid) {
+        if (w.off) { try { G.clearWatch({ id: cid }); } catch (e) {} delete watches[id]; } else w.cb = cid; // arrêtée avant d'avoir démarré
+      }).catch(function (e) { if (!w.off && typeof ko === 'function') ko(gErr(e)); });
+      return id;
+    });
+    var ok2 = set(geo, 'clearWatch', function (id) {
+      var w = watches[id]; if (!w) return; w.off = true;
+      if (w.cb != null) { try { G.clearWatch({ id: w.cb }); } catch (e) {} delete watches[id]; }
+    });
+    var ok3 = set(geo, 'getCurrentPosition', function (ok, ko, opt) {
+      allowed().then(function (yes) { if (!yes) throw refused(); return G.getCurrentPosition(gOpt(opt)); })
+        .then(function (pos) { if (typeof ok === 'function') ok(pos); })
+        .catch(function (e) { if (typeof ko === 'function') ko(gErr(e)); });
+    });
+    if (!(ok1 && ok2 && ok3)) return; // la WebView garde ses fonctions : on ne touche pas non plus à la question des autorisations
+    // « l'autorisation est-elle déjà donnée ? » : la page s'en sert pour remettre la position à la réouverture de la Carte
+    var state = function () { return G.checkPermissions().then(function (s) { return { state: granted(s) ? 'granted' : s && s.location === 'denied' ? 'denied' : 'prompt', onchange: null }; }); };
+    var perms = navigator.permissions, q0 = perms && typeof perms.query === 'function' ? perms.query.bind(perms) : null;
+    var query = function (d) { if (d && d.name === 'geolocation') return state(); return q0 ? q0(d) : Promise.reject(new TypeError('permissions.query')); };
+    if (perms) set(perms, 'query', query);
+    else { try { Object.defineProperty(navigator, 'permissions', { value: { query: query }, configurable: true }); } catch (e) {} }
+    window.SILLAGE_GEO = 'native';
+  })();
+
   // ---- Bouton retour d'Android ---------------------------------------------
   // Même ordre que la touche Échap de la page : fenêtre, carte plein écran, panneau, page, puis l'app passe en arrière-plan.
   function esc() { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }

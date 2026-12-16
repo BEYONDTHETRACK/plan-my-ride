@@ -11854,6 +11854,14 @@ $('#pmCompass').addEventListener('click', () => {
   if (!PM.map) return;
   if ($('#pmOri').hidden) pmOriOpen(); else pmOriClose();
 });
+// App iPhone (16/12/2026, retour d'Antoine : la boussole redemandait son autorisation à chaque retour dans l'app). Dans l'app, iOS
+// accorde la boussole à la page sans rien afficher, mais la page doit quand même la demander pendant un appui, à chaque démarrage :
+// on le fait au premier appui, n'importe où, et le bandeau « Active la boussole du téléphone » n'a plus lieu d'apparaître.
+// (Dans Safari, la demande ouvre une fenêtre du système : là on garde le bandeau et son bouton « Activer ».)
+if (window.SILLAGE_NATIVE === 'ios') {
+  const once = () => { removeEventListener('touchend', once, true); removeEventListener('click', once, true); try { if (!PM.loc.compAsked) pmCompAsk(); } catch (e) {} };
+  addEventListener('touchend', once, true); addEventListener('click', once, true);
+}
 $('#pmOri').addEventListener('click', e => {
   if (e.target.closest('#pmOriN')) { pmOriClose(); pmBearTo(0); pmFlash(T("Nord en haut"), 1800); return; }
   const x = e.target.closest('[data-ori]'); if (!x || x.disabled) return;
