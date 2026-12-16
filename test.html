@@ -10960,7 +10960,30 @@ initInputs();
 applyModeUI();
 renderWxSrc();
 initMap();
-libInit();
+libInit().finally(() => { // retour après une remise à neuf (voir plus bas) : Parcours, Sorties ou Moi rouverts ; la Carte a déjà son propre retour (pmr-open-map)
+  let t = ''; try { t = sessionStorage.getItem('pmr-resume-tab') || ''; sessionStorage.removeItem('pmr-resume-tab'); } catch (e) {}
+  if (!['tabLib', 'tabOut', 'tabMe'].includes(t) || document.body.classList.contains('gated') || document.body.classList.contains('lib-open')) return;
+  const b = document.getElementById(t); if (b) b.click();
+});
+/* Remise à neuf au retour (16/12/2026, demande d'Antoine) : dans l'app iPhone / Android, une page restée ouverte des heures en
+   arrière-plan finissait parfois figée (zoom, onglets ; retours de deux testeurs, réglé à la main en fermant l'app). Au retour après
+   plus d'1 h en arrière-plan, la page est rechargée : même mode (#ultra, #velotaf dans l'adresse), même parcours (pmr-last-route,
+   rouvert par libInit), même onglet (pmr-resume-tab ci-dessus, pmr-open-map pour la Carte), météo remise à jour au passage.
+   Pas de rechargement si une fenêtre ou un formulaire d'ajout / d'avis est ouvert (saisie en cours). Les paramètres de l'adresse
+   (lien d'alerte ?route=…&time=…, ?invite=…) ne sont pas repris : ils ont déjà servi. Seulement dans l'app, pas sur le web. */
+(() => {
+  if (!document.documentElement.classList.contains('native')) return;
+  const AFTER = 60 * 60e3; let away = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { away = Date.now(); return; }
+    const gone = away ? Date.now() - away : 0; away = 0;
+    if (gone < AFTER) return;
+    if (document.querySelector('dialog[open]') || [...document.querySelectorAll('.pm-form')].some(e => e.offsetParent)) return;
+    const tab = document.querySelector('.tabbar [aria-current="page"]');
+    try { sessionStorage.setItem('pmr-resume-tab', (tab && tab.id) || ''); } catch (e) {}
+    location.replace(location.pathname + location.hash);
+  });
+})();
 /* ---------- Carte des points utiles (essai du 31/10/2026) ----------
    Points OpenStreetMap chargés par carrés de 0,1° autour de la vue (Overpass, cache IndexedDB 7 jours), en pâle et pointillés ;
    points ajoutés par les cyclistes (table poi) en couleur vive, visibles dès l'ajout avec « en cours de validation » ;
