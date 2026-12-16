@@ -1497,20 +1497,9 @@ body.pm-planning #pmMap .leaflet-control-attribution{font-size:10px;line-height:
    mêmes blocs que la v1.0, cartes arrondies, chiffres en Plex Mono, étiquettes en capitales, verdict en carte avec « Partir à … »,
    tuiles séparées, barre du vent ressenti, rangée d'heures de départ, pastilles « Pour vous » dans la feuille de route. */
 #results .card{border-radius:16px}
-/* Air, UV et humidité (16/12/2026) : trois fiches côte à côte, une colonne sur téléphone */
-.air-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:14px 18px 6px}
-.air-tile{min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
-.air-tile h3{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
-.air-val{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.air-val b{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
-.air-pill{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;border:1.5px solid currentColor}
-.air-pill.l0{color:var(--lv0t)} .air-pill.l1{color:var(--lv1t)} .air-pill.l2{color:var(--lv2t)} .air-pill.na{color:var(--muted);border-style:dashed;font-weight:600}
-.air-sub{font-size:13px;color:var(--muted);min-height:1.3em;flex:1 0 auto}
-.air-spark{width:100%;height:38px;display:block;margin-top:4px;overflow:visible}
-.air-spark path.ln{fill:none;stroke:var(--ink);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.air-spark path.ar{fill:var(--ink);opacity:.09;stroke:none}
-.air-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.air-foot{padding:4px 18px 14px;font-size:12px;color:var(--muted)}
+/* Air, UV et humidité (16/12/2026) : trois valeurs encadrées à la suite du résumé (#stats) ; pastille du niveau à côté du chiffre */
+.stat .v .air-pill{font:700 12.5px var(--f-body,inherit);letter-spacing:0;border-radius:999px;padding:2px 9px;border:1.5px solid currentColor;vertical-align:middle;margin-left:4px;white-space:nowrap}
+.air-pill.l0{color:var(--lv0t)} .air-pill.l1{color:var(--lv1t)} .air-pill.l2{color:var(--lv2t)}
 #results .card-head{padding:14px 18px}
 #results .card-head h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
 #results .card-head .hint{font-size:13px}
@@ -2768,12 +2757,6 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
         <span id="ccKey"><i style="background:linear-gradient(90deg,rgba(96,108,121,.1),rgba(96,108,121,.75))"></i>Nuages : strate grise en haut (plus foncée = plus couvert)</span>
         <span><i style="background:var(--night);border:1px solid var(--line)"></i>Nuit</span>
       </div>
-    </section>
-
-    <section class="card" id="airCard" hidden>
-      <div class="card-head"><h2>Air, UV et humidité</h2><span class="hint" id="airHint"></span></div>
-      <div class="air-grid" id="airGrid"></div>
-      <div class="air-foot" id="airFoot"></div>
     </section>
 
     <section class="card" id="optCard">
@@ -4360,8 +4343,8 @@ function renderAll(opts, opt) {
 }
 
 /* ---------- Air, UV et humidité (16/12/2026, demande d'Antoine après un tour d'Epic Ride Weather) ----------
-   Carte « Air, UV et humidité » sous le graphe : qualité de l'air (indice européen), indice UV, humidité et point de rosée,
-   lus le long du parcours à l'heure de passage. Deux demandes à part de la météo du parcours, sur quelques points seulement
+   Trois valeurs encadrées à la suite du résumé (Distance, Arrivée…) : qualité de l'air (indice européen), indice UV, humidité
+   et point de rosée, lus le long du parcours à l'heure de passage. Deux demandes à part de la météo du parcours, sur quelques points seulement
    (un tous les 25 km environ, 6 au plus) : prévisions Open-Meteo pour humidité, point de rosée et UV (16 jours), et l'API
    « qualité de l'air » d'Open-Meteo (données Copernicus CAMS, 5 jours). La météo principale (VARS, modèles, repli) n'est pas
    touchée. Les deux passent par le relais `open-meteo` (api: 'air' pour la seconde) et comptent dans le quota du compte. */
@@ -4399,13 +4382,13 @@ function airAt(set, pts, km, tMs, k) {
   return isFinite(u) && isFinite(w) ? u + (w - u) * f : isFinite(u) ? u : w;
 }
 function airUpdate() {
-  const card = $('#airCard'); if (!card) return;
-  // mode démo et compte gratuit : pas de carte (leur météo vient de MET Norway, sans frais pour nous ; ici ce serait Open-Meteo)
-  if (LIM || !S.P || !S.tl || !S.wx || !(S.tl.end > S.tl.start)) { card.hidden = true; return; }
+  const box = $('#stats'); if (!box) return;
+  // mode démo et compte gratuit : rien (leur météo vient de MET Norway, sans frais pour nous ; ici ce serait Open-Meteo).
+  // Commute : le résumé est coupé en deux colonnes (aller, retour), pas de place pour ces valeurs.
+  if (LIM || !S.P || !S.tl || !S.wx || !(S.tl.end > S.tl.start) || (S.laps && S.laps.taf)) { airTiles(false); return; }
   const pts = airPts(), now = Date.now(), from = utcDay(S.tl.start), to = utcDay(S.tl.end);
   const fcMax = utcDay(now + AIR_FC_DAYS * 864e5), aqMax = utcDay(now + AIR_AQ_DAYS * 864e5);
   const key = [pts.map(p => p.lat.toFixed(3) + ',' + p.lon.toFixed(3)).join(';'), from, to].join('|');
-  card.hidden = false;
   if (key === AIR.key && (AIR.data || AIR.busy)) return airRender();
   AIR.key = key; AIR.data = null; AIR.busy = true; const id = ++AIR.id;
   airRender();
@@ -4430,52 +4413,49 @@ function airSeries(set, k) { // 48 pas le long du parcours, à l'heure de passag
   }
   return out;
 }
-function airSpark(ser, lo, hi) { // petite courbe : x = km, y entre lo et hi
-  const ok = ser.filter(p => isFinite(p.v)); if (ok.length < 2) return '';
-  const W = 200, H = 38, X = p => (p.km / (S.P.total || 1)) * W, Y = p => H - 2 - (Math.min(hi, Math.max(lo, p.v)) - lo) / ((hi - lo) || 1) * (H - 6);
-  const d = ok.map((p, i) => (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(p).toFixed(1)).join('');
-  return `<svg class="air-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${d}L${X(ok[ok.length - 1]).toFixed(1)} ${H}L${X(ok[0]).toFixed(1)} ${H}Z"/><path class="ln" d="${d}"/></svg>`
-    + `<div class="air-axis"><span>${T("départ")}</span><span>${fD(S.P.total, 0)} ${UL.km}</span></div>`;
+// Les trois valeurs sont des « .stat » comme Distance, Arrivée… ajoutées à la suite dans #stats (demande d'Antoine du 16/12/2026 :
+// « sous ces valeurs encadrées »). renderSummary refait #stats à chaque calcul : on les remet à chaque fois.
+function airTiles(on) {
+  const box = $('#stats'); if (!box) return null;
+  let els = [...box.querySelectorAll(':scope > .stat.air')];
+  if (!on) els.forEach(e => e.remove());
+  else if (els.length !== 3) { els.forEach(e => e.remove());
+    els = [0, 1, 2].map(() => { const e = document.createElement('div'); e.className = 'stat air'; box.appendChild(e); return e; }); }
+  // téléphone : la dernière valeur seule sur sa ligne prend toute la largeur (même règle que renderSummary)
+  const small = [...box.children].filter(e => e.classList.contains('stat') && !e.classList.contains('wind'));
+  small.forEach(e => e.classList.remove('span')); if (small.length % 2) small[small.length - 1].classList.add('span');
+  return on ? els : null;
 }
 function airRender() {
-  const grid = $('#airGrid'), D = AIR.data; if (!grid) return;
-  const tile = (title, val, pill, lv, sub, spark) => `<div class="air-tile"><h3>${title}</h3><div class="air-val"><b>${val}</b>${pill ? `<span class="air-pill ${lv}">${pill}</span>` : ''}</div><div class="air-sub">${sub || ''}</div>${spark || ''}</div>`;
-  const wait = T("Chargement…"), none = '<span aria-hidden="true">–</span>';
-  if (!D) {
-    grid.innerHTML = [T("Qualité de l'air"), T("Indice UV"), T("Humidité")].map(t => tile(t, none, wait, 'na', '')).join('');
-    $('#airHint').textContent = ''; $('#airFoot').textContent = ''; return;
-  }
+  const els = airTiles(true), D = AIR.data; if (!els) return;
+  const put = (e, label, v, s, tip) => { e.innerHTML = `<span class="label">${label}</span><span class="v">${v}</span><span class="s">${s || ''}</span>`; e.title = tip || ''; };
+  const pill = (lv, txt) => ` <span class="air-pill l${lv}">${txt}</span>`, none = '–';
+  const L = [T("Qualité de l'air"), T("Indice UV"), T("Humidité")];
+  if (!D) { els.forEach((e, i) => put(e, L[i], none, T("Chargement…"))); return; }
   const stat = ser => { const ok = ser.filter(p => isFinite(p.v)); if (!ok.length) return null; let mx = ok[0], mn = ok[0]; ok.forEach(p => { if (p.v > mx.v) mx = p; if (p.v < mn.v) mn = p; }); return { mx, mn, part: ok.length < ser.length }; };
   const off = D.quota ? T("Quota du jour atteint") : T("Indisponible pour l'instant");
-  // qualité de l'air
-  let h1;
-  const aq = airSeries(D.aq, 'european_aqi'), sa = stat(aq);
+  const src = T("Qualité de l'air : Copernicus CAMS via Open-Meteo, indice européen de 0 (bon) à plus de 100 (extrêmement mauvais). UV et humidité : Open-Meteo.");
+  // qualité de l'air : indice européen le plus élevé de la sortie, et le polluant qui pèse le plus à ce moment-là
+  const sa = stat(airSeries(D.aq, 'european_aqi'));
   if (sa) {
     const lv = airLv(AIR_AQ_LV, sa.mx.v);
-    const subs = [['european_aqi_pm2_5', T("particules fines (PM2,5)")], ['european_aqi_pm10', T("particules (PM10)")], ['european_aqi_nitrogen_dioxide', T("dioxyde d'azote")], ['european_aqi_ozone', T("ozone")]]
+    const subs = [['european_aqi_pm2_5', T("particules fines")], ['european_aqi_pm10', T("particules (PM10)")], ['european_aqi_nitrogen_dioxide', T("dioxyde d'azote")], ['european_aqi_ozone', T("ozone")]]
       .map(([k, n]) => [airAt(D.aq, D.pts, sa.mx.km, sa.mx.t, k), n]).filter(x => isFinite(x[0])).sort((a, b) => b[0] - a[0]);
-    h1 = tile(T("Qualité de l'air"), n0(sa.mx.v), airLbl(lv[2]), 'l' + lv[1],
-      T("Indice européen le plus élevé de la sortie") + (subs.length ? T(" · surtout {0}", [subs[0][1]]) : '') + (sa.part ? T(" · début de sortie seulement") : ''), airSpark(aq, 0, Math.max(60, sa.mx.v)));
-  } else h1 = tile(T("Qualité de l'air"), none, D.aqFar ? T("Trop loin") : off, 'na', D.aqFar ? T("Prévue seulement pour les {0} prochains jours", [AIR_AQ_DAYS]) : '');
-  // UV
-  let h2;
-  const uv = airSeries(D.hum, 'uv_index'), su = stat(uv);
+    put(els[0], L[0], n0(sa.mx.v) + pill(lv[1], airLbl(lv[2])), (subs.length ? T("Indice européen · surtout {0}", [subs[0][1]]) : T("Indice européen")) + (sa.part ? T(" · début de sortie seulement") : ''), src);
+  } else put(els[0], L[0], none, D.aqFar ? T("Prévue seulement pour les {0} prochains jours", [AIR_AQ_DAYS]) : off, src);
+  // UV : le plus fort de la sortie
+  const su = stat(airSeries(D.hum, 'uv_index'));
   if (su) {
     const lv = airLv(AIR_UV_LV, su.mx.v), night = su.mx.v < 0.05;
-    h2 = tile(T("Indice UV"), night ? '0' : n1(su.mx.v), night ? T("Nul") : airLbl(lv[2]), 'l' + lv[1],
-      night ? T("Pas de soleil pendant la sortie") : T("Au plus fort vers {0}, à {1} km du départ", [hm.format(new Date(su.mx.t)), fD(su.mx.km, 0)]), airSpark(uv, 0, Math.max(6, su.mx.v)));
-  } else h2 = tile(T("Indice UV"), none, off, 'na', '');
+    put(els[1], L[1], (night ? '0' : n1(su.mx.v)) + pill(night ? 0 : lv[1], night ? T("Nul") : airLbl(lv[2])), night ? T("Pas de soleil pendant la sortie") : T("Au plus fort vers {0}", [hm.format(new Date(su.mx.t))]), src);
+  } else put(els[1], L[1], none, off, src);
   // humidité et point de rosée
-  let h3;
-  const rh = airSeries(D.hum, 'relative_humidity_2m'), sr = stat(rh), sd = stat(airSeries(D.hum, 'dew_point_2m'));
+  const sr = stat(airSeries(D.hum, 'relative_humidity_2m')), sd = stat(airSeries(D.hum, 'dew_point_2m'));
   if (sr) {
     const a = Math.round(sr.mn.v), b = Math.round(sr.mx.v);
-    h3 = tile(T("Humidité"), (a === b ? n0(a) : n0(a) + '–' + n0(b)) + ' %', '', '',
-      sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : '', airSpark(rh, 0, 100));
-  } else h3 = tile(T("Humidité"), none, off, 'na', '');
-  grid.innerHTML = h1 + h2 + h3;
-  $('#airHint').textContent = T("le long du parcours, à ton heure de passage");
-  $('#airFoot').textContent = T("Qualité de l'air : Copernicus CAMS via Open-Meteo, indice européen de 0 (bon) à plus de 100 (extrêmement mauvais). UV et humidité : Open-Meteo.");
+    put(els[2], L[2], (a === b ? n0(a) : n0(a) + '–' + n0(b)) + ' <small>%</small>',
+      sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : '', src);
+  } else put(els[2], L[2], none, off, src);
 }
 
 function renderSummary(opt) {
