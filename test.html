@@ -5155,7 +5155,7 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
   },
   _mk() { // crée la carte MapLibre du fond ; false si la carte graphique refuse
     this._dark = sglDark();
-    try { this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1 }); }
+    try { this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1, pixelRatio: Math.min(2, window.devicePixelRatio || 1) }); /* ×2 au plus (16/12/2026, mesure sur iPhone : ×3 coûte cher pour une différence invisible) */ }
     catch (e) { this._gl = null; return false; }
     return true;
   },
@@ -5595,7 +5595,7 @@ function flowEngine(o) {
     const old = E.field;
     E.field = { cols, rows, U, V, w: size.x, h: size.y };
     if (!E.cv) E.cv = L.DomUtil.create('canvas', 'flow-cv', m.getPane('flowPane'));
-    const cv = E.cv, dpr = window.devicePixelRatio || 1;
+    const cv = E.cv, dpr = Math.min(2, window.devicePixelRatio || 1);
     // nouvelle heure sur la même vue (lecture ▶, curseur) : seul le champ change, les traînées restent
     if (keep && old && old.w === size.x && old.h === size.y && E.parts.length && cv.style.opacity !== '0') {
       L.DomUtil.setPosition(cv, m.containerPointToLayerPoint([0, 0]));
@@ -5609,33 +5609,44 @@ function flowEngine(o) {
     E.stop(); E.frames = 0; E.raf = requestAnimationFrame(E.frame);
   };
   E.spawn = p => { const f = E.field; p.x = Math.random() * f.w; p.y = Math.random() * f.h; p.age = Math.floor(Math.random() * 80); p.max = 50 + Math.floor(Math.random() * 60); return p; };
-  E.frame = () => {
+  /* Coût (16/12/2026, mesure sur iPhone) : 30 images/s au lieu de 60 (pas et effacement doublés, même allure à l'œil) ;
+     carte hors de l'écran, page Parcours / Sorties / Moi / Carte ouverte ou app en arrière-plan : la boucle s'arrête
+     complètement (avant, elle redemandait une image à chaque rafraîchissement) ; E.wake la relance au retour. */
+  E.frame = now => {
     const f = E.field, cv = E.cv; if (!f || !cv || !o.allowed()) { E.raf = 0; return; }
     const c = cv.getContext('2d'), still = !$('#animOn').checked || reducedMotion();
-    if (document.hidden || !E.vis) { E.raf = requestAnimationFrame(E.frame); return; }
+    if (document.hidden || !E.vis || document.body.classList.contains('lib-open')) { E.raf = 0; return; }
+    if (now - (E.last || 0) < 30) { E.raf = requestAnimationFrame(E.frame); return; }
+    E.last = now;
     // traînées : on efface doucement l'image précédente
-    c.globalCompositeOperation = 'destination-in'; c.fillStyle = 'rgba(0,0,0,0.92)'; c.fillRect(0, 0, f.w, f.h);
+    c.globalCompositeOperation = 'destination-in'; c.fillStyle = 'rgba(0,0,0,0.85)'; c.fillRect(0, 0, f.w, f.h);
     c.globalCompositeOperation = 'source-over'; c.lineWidth = 1.4; c.lineCap = 'round';
-    const K = 0.055, paths = WIND_SCALE.map(() => new Path2D());
+    const K = 0.11, paths = WIND_SCALE.map(() => new Path2D());
     for (const p of E.parts) {
       const ci = Math.min(f.cols - 1, Math.max(0, Math.round(p.x / E.cell))), ri = Math.min(f.rows - 1, Math.max(0, Math.round(p.y / E.cell))), k = ri * f.cols + ci;
       const u = f.U[k], v = f.V[k], s = Math.hypot(u, v), nx = p.x + u * K, ny = p.y - v * K;
-      if (++p.age > p.max || nx < 0 || ny < 0 || nx > f.w || ny > f.h || s < 0.5) { E.spawn(p); p.age = 0; continue; }
+      if ((p.age += 2) > p.max || nx < 0 || ny < 0 || nx > f.w || ny > f.h || s < 0.5) { E.spawn(p); p.age = 0; continue; }
       let b = 0; for (let j = 0; j < WIND_SCALE.length; j++) if (s >= WIND_SCALE[j][0]) b = j;
       paths[b].moveTo(p.x, p.y); paths[b].lineTo(nx, ny); p.x = nx; p.y = ny;
     }
     c.globalAlpha = .9; paths.forEach((pa, j) => { c.strokeStyle = WIND_SCALE[j][1]; c.stroke(pa); }); c.globalAlpha = 1;
     // « Animation » décochée (ou mouvements réduits) : on laisse les traînées se former puis on fige
-    if (still && ++E.frames > 70) { E.raf = 0; return; }
+    if (still && ++E.frames > 35) { E.raf = 0; return; }
     E.raf = requestAnimationFrame(E.frame);
   };
   E.wake = () => { if (o.allowed() && E.field && !E.raf) { E.frames = 0; E.raf = requestAnimationFrame(E.frame); } };
+  E.box = () => m.getContainer();
   m.on('movestart zoomstart', E.hide);
   m.on('moveend resize', () => { if (o.allowed()) E.load(); });
-  if ('IntersectionObserver' in window) new IntersectionObserver(es => { E.vis = es[0].isIntersecting; }).observe(m.getContainer());
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { E.vis = es[0].isIntersecting; if (E.vis) E.wake(); }).observe(m.getContainer()); else E.vis = true;
+  FLOW_ENGINES.push(E);
   return E;
 }
 function flowHide() { if (FLOW.main) FLOW.main.hide(); }
+/* Réveil des animations de carte (16/12/2026) : retour dans l'app, page refermée, carte revenue à l'écran. */
+const FLOW_ENGINES = [];
+function flowWakeAll() { if (document.hidden || document.body.classList.contains('lib-open')) return; for (const E of FLOW_ENGINES) try { E.wake(); } catch (e) {} flowResume(); }
+document.addEventListener('visibilitychange', flowWakeAll);
 // heure choisie : libellé, position du cycliste sur la trace
 function flowLabel() {
   const t = FLOW.t, tl = S.tl, P = S.P;
@@ -5664,7 +5675,7 @@ function flowUpdate(newRun) {
   flowLabel(); FLOW.main.load();
   // démarrage automatique (demande d'Antoine, 26/11/2026) : à chaque nouveau calcul (ouverture de la page, parcours chargé,
   // nouvel horaire), la lecture ▶ part toute seule ; jamais si « Animation » est décochée ou si les mouvements sont réduits
-  if (FLOW.auto) { FLOW.auto = 0; clearTimeout(FLOW.autoT); FLOW.autoT = setTimeout(() => { if (!FLOW.play && flowAllowed() && flowPlayable()) flowPlay(); }, 500); }
+  if (FLOW.auto) { FLOW.auto = 0; clearTimeout(FLOW.autoT); FLOW.autoT = setTimeout(() => { if (!FLOW.play && flowAllowed() && flowPlayable()) flowPlay(true); }, 500); }
 }
 /* Radar de pluie (11/12/2026, page de test, demande d'Antoine : « la version gratuite de RainViewer ») : la pluie OBSERVÉE
    des 2 dernières heures (une image toutes les 10 minutes), pas une prévision : utile pour un départ maintenant.
@@ -5747,29 +5758,46 @@ function flowSetOn(on) {
 const flowPlayable = () => $('#animOn').checked && !reducedMotion();
 function flowPlayUI() {
   const b = $('#flowPlay'); if (!b) return;
-  b.hidden = !flowPlayable(); const on = !!FLOW.play;
+  b.hidden = !flowPlayable(); const on = !!(FLOW.play || FLOW.sus);
   b.textContent = on ? '❚❚' : '▶'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
   const lbl = on ? T("Mettre en pause le défilement du vent") : T("Faire défiler le vent de ton départ à ton arrivée");
   b.title = lbl; b.setAttribute('aria-label', lbl);
 }
-function flowPause() { clearTimeout(FLOW.autoT); if (FLOW.play) { cancelAnimationFrame(FLOW.play); FLOW.play = 0; } flowPlayUI(); }
+function flowPause() { clearTimeout(FLOW.autoT); FLOW.sus = 0; if (FLOW.play) { cancelAnimationFrame(FLOW.play); FLOW.play = 0; } flowPlayUI(); }
+/* Lecture ▶ et coût (16/12/2026, mesure sur iPhone : 43 images/s et 80 % de processeur sur le résumé, carte hors de l'écran).
+   La lecture se suspend (FLOW.sus) quand la carte n'est pas visible : sortie de l'écran, page ouverte par-dessus, app en
+   arrière-plan ; elle reprend toute seule au retour (flowResume). La lecture automatique ne fait plus qu'un passage, puis
+   s'arrête sur l'heure de départ ; la boucle reste pour la lecture lancée avec ▶. */
+function flowOnScreen() {
+  if (document.hidden || document.body.classList.contains('lib-open') || !FLOW.main) return false;
+  const el = FLOW.main.box && FLOW.main.box(); if (!el) return true;
+  const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+}
+function flowResume() {
+  if (!FLOW.sus || FLOW.play || !flowOnScreen() || !S.tl || !flowAllowed() || !flowPlayable()) return;
+  FLOW.sus = 0; if (FLOW.pl) FLOW.pl.last = 0; FLOW.play = requestAnimationFrame(flowPlayFrame);
+}
+window.addEventListener('scroll', () => { if (FLOW.sus) flowResume(); }, { passive: true, capture: true });
 function flowPlayFrame(now) {
   if (!S.tl || !flowAllowed() || !flowPlayable()) { flowPause(); return; }
+  if (!flowOnScreen()) { FLOW.play = 0; FLOW.sus = 1; return; }
   const P = FLOW.pl, a = S.tl.start, z = S.tl.end;
   const dt = Math.min(100, now - (P.last || now)); P.last = now; // onglet caché puis revenu : pas de saut
-  if (P.hold > 0) { P.hold -= dt; if (P.hold <= 0) FLOW.t = a; }
+  if (P.hold > 0) { P.hold -= dt; if (P.hold <= 0) {
+    if (!P.loop) { FLOW.t = Math.round(a / 900e3) * 900e3; $('#flowT').value = Math.round((FLOW.t - FLOW.a) / 900e3); flowLabel(); if (FLOW.main) FLOW.main.load(); FLOW.play = 0; flowPause(); return; }
+    FLOW.t = a; } }
   else { FLOW.t += dt * (z - a) / P.dur; if (FLOW.t >= z) { FLOW.t = z; P.hold = 900; } }
   $('#flowT').value = Math.round((FLOW.t - FLOW.a) / 900e3);
   flowLabel();
   if (FLOW.main && now - (P.wind || 0) > 250) { P.wind = now; FLOW.main.load(); }
   FLOW.play = requestAnimationFrame(flowPlayFrame);
 }
-function flowPlay() {
-  if (FLOW.play) { flowPause(); return; }
+function flowPlay(auto) {
+  if (FLOW.play || FLOW.sus) { flowPause(); return; }
   if (!S.tl || !flowAllowed() || !flowPlayable()) return;
   const a = S.tl.start, z = S.tl.end;
   if (FLOW.t == null || FLOW.t < a || FLOW.t >= z) FLOW.t = a; // avant le départ ou à l'arrivée : on part du départ
-  FLOW.pl = { dur: clamp((z - a) / 3600e3 * 1500, 12000, 90000), last: 0, wind: 0, hold: 0, t0: performance.now() };
+  FLOW.pl = { dur: clamp((z - a) / 3600e3 * 1500, 12000, 90000), last: 0, wind: 0, hold: 0, t0: performance.now(), loop: auto !== true };
   FLOW.play = requestAnimationFrame(flowPlayFrame); flowPlayUI();
 }
 $('#flowPlay').addEventListener('click', flowPlay);
@@ -10128,6 +10156,7 @@ function pageClose() {
   try { sessionStorage.removeItem('pmr-open-map'); } catch (e) {}
   for (const a of document.querySelectorAll('.tabbar [aria-current]')) a.removeAttribute('aria-current');
   const mt = $('#tabMode'); if (mt) mt.setAttribute('aria-current', 'page');
+  setTimeout(flowWakeAll, 0);
   for (const a of document.querySelectorAll('.tabbar a[data-mode]')) { if (a.dataset.mode === S.mode) a.setAttribute('aria-current', 'page'); }
 }
 for (const b of document.querySelectorAll('.pg-x')) b.addEventListener('click', pageClose);
