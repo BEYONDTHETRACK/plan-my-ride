@@ -241,6 +241,17 @@ body.fs-lock{overflow:hidden}
 .ts-src{display:none!important}
 .tsel{display:inline-flex;gap:6px;align-items:center;min-width:0}
 .tsel select{-webkit-appearance:none;appearance:none;font-family:var(--f-mono);font-size:14px;line-height:1.4;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238f9a94' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center/12px;border-radius:6px;padding:8px 22px 8px 10px;min-width:64px;width:0;flex:1 1 0;color:var(--ink);text-align:left}
+/* Départ, piste B (16/12/2026, choix d'Antoine) : jour en pastilles, heure en − / + (voir dayChips / timeStep) */
+#startRow{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+.dchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 0}
+.dchips::-webkit-scrollbar{display:none}
+.dchip{flex:none;height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px/1 var(--f-body);white-space:nowrap;cursor:pointer}
+.dchip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.ds-src{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none}
+.tstep{display:flex;gap:8px;align-items:center}
+.tstep>button{flex:none;width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 22px/1 var(--f-body);cursor:pointer;touch-action:manipulation}
+.tstep .tsv{position:relative;flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font:500 20px var(--f-mono);color:var(--ink)}
+.tstep .tsv select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 /* même hauteur que le champ date d'à côté (iOS dessine le date plus haut), et cible tactile de 44 px */
 .field input[type=date],.field .tsel select{min-height:44px}
 .tsel .ts-sep{font-family:var(--f-mono);color:var(--muted)}
@@ -8737,6 +8748,62 @@ function timeSel(inp) {
   for (const e of [h, m]) e.addEventListener('focus', sync); // le pas peut changer avec le mode (Commute)
   inp._tsSync = sync; sync();
 }
+/* Départ, piste B (16/12/2026, choix d'Antoine après essai des deux listes sur iPhone).
+   #date : pastilles Auj. / Demain / jours suivants (7 jours, bornés par min / max du champ) + « Autre… » qui ouvre le
+   calendrier du téléphone ; le champ reste la source (caché, .ds-src), son écriture remet les pastilles à jour.
+   #time : − / + par 15 min (5 min en Commute) ; toucher l'heure ouvre la liste de tous les créneaux (select invisible
+   par-dessus). Même principe que timeSel : l'input reste la source, input + change déclenchés à chaque choix. */
+function dayChips(inp) {
+  if (!inp || inp._ds) return; inp._ds = 1;
+  const box = document.createElement('div'); box.className = 'dchips'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', T("Jour du départ"));
+  inp.after(box); inp.classList.add('ds-src');
+  const fire = v => { TS_DESC.set.call(inp, v); render(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  const lbl = (d, k) => k === 0 ? T("Auj.") : k === 1 ? T("Demain") : (s => s.charAt(0).toUpperCase() + s.slice(1))(d.toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '') + '. ' + d.getDate());
+  function render() {
+    const v = TS_DESC.get.call(inp), t0 = new Date(); t0.setHours(12, 0, 0, 0);
+    const days = []; for (let k = 0; k < 7; k++) { const d = new Date(t0); d.setDate(d.getDate() + k); const y = ymd(d); if ((!inp.min || y >= inp.min) && (!inp.max || y <= inp.max)) days.push([y, lbl(d, k)]); }
+    if (v && !days.some(x => x[0] === v)) { const d = new Date(v + 'T12:00'); days.push([v, (s => s.charAt(0).toUpperCase() + s.slice(1))(d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, ''))]); }
+    const more = !inp.max || days.length < 7;
+    box.innerHTML = days.map(([y, l]) => `<button type="button" class="dchip" data-d="${y}" aria-pressed="${y === v}">${escH(l)}</button>`).join('')
+      + (more ? `<button type="button" class="dchip" data-more="1">${escH(T("Autre…"))}</button>` : '');
+    const on = box.querySelector('[aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.d) { fire(b.dataset.d); return; }
+    try { if (inp.showPicker) { inp.showPicker(); return; } } catch (er) {}
+    inp.focus(); inp.click();
+  });
+  inp.addEventListener('change', () => render());
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return TS_DESC.get.call(this); }, set(v) { TS_DESC.set.call(this, v); render(); } });
+  for (const a of ['min', 'max']) { const ds = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, a); Object.defineProperty(inp, a, { configurable: true, get() { return ds.get.call(this); }, set(v) { ds.set.call(this, v); render(); } }); }
+  new MutationObserver(render).observe(inp, { attributes: true, attributeFilter: ['min', 'max'] });
+  render();
+}
+function timeStep(inp) {
+  if (!inp || inp._ts) return; inp._ts = 1;
+  const box = document.createElement('div'); box.className = 'tstep';
+  box.innerHTML = `<button type="button" data-s="-1" aria-label="${escH(T("Plus tôt"))}">−</button><span class="tsv"><span></span><select aria-label="${escH(T("Heure de départ"))}"></select></span><button type="button" data-s="1" aria-label="${escH(T("Plus tard"))}">+</button>`;
+  inp.after(box); inp.classList.add('ts-src');
+  const out = box.querySelector('.tsv>span'), sel = box.querySelector('select');
+  let step = 0;
+  const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const fill = () => { const s = tsStep(inp); if (s === step) return; step = s; sel.innerHTML = Array.from({ length: 1440 / s }, (_, i) => `<option value="${hm(i * s)}">${hm(i * s)}</option>`).join(''); };
+  const sync = () => { fill(); const v = TS_DESC.get.call(inp);
+    if (!/^\d\d:\d\d/.test(v)) { out.textContent = '--:--'; return; }
+    let m = Math.round((+v.slice(0, 2) * 60 + +v.slice(3, 5)) / step) * step; m = ((m % 1440) + 1440) % 1440;
+    const r = hm(m); if (r !== v.slice(0, 5)) TS_DESC.set.call(inp, r);
+    out.textContent = r; sel.value = r; };
+  const set = r => { TS_DESC.set.call(inp, r); sync(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return TS_DESC.get.call(this); }, set(v) { TS_DESC.set.call(this, v); sync(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; sync(); const v = TS_DESC.get.call(inp) || '08:00';
+    const m = (+v.slice(0, 2) * 60 + +v.slice(3, 5) + (+b.dataset.s) * step + 1440) % 1440; set(hm(m)); });
+  sel.addEventListener('change', () => set(sel.value));
+  sel.addEventListener('focus', sync);
+  inp._tsSync = sync; sync();
+}
+dayChips(document.getElementById('date'));
+timeStep(document.getElementById('time'));
 document.querySelectorAll('input[type="time"]').forEach(timeSel);
 new MutationObserver(ms => { for (const r of ms) for (const n of r.addedNodes) if (n.nodeType === 1) {
   if (n.matches && n.matches('input[type="time"]')) timeSel(n); else if (n.querySelectorAll) n.querySelectorAll('input[type="time"]').forEach(timeSel); } })
