@@ -257,3 +257,6 @@ Avant : `pkScan` décompressait et relisait tout le pack du pays (≈ 22 Mo comp
 
 ## Départ, piste B (16/12/2026, test.html, choix d'Antoine après essai des deux listes)
 `#startRow` passe sur une colonne : `dayChips(#date)` = pastilles Auj. / Demain / 5 jours suivants (bornées par `min` / `max`, mis à jour quand ils changent, ex. compte limité en Commute) + « Autre… » (`showPicker` du champ date, caché en `.ds-src`) ; un jour hors pastilles s'ajoute en pastille. `timeStep(#time)` = − / + par 15 min (5 min en Commute via `tsStep`), toucher l'heure ouvre un `select` invisible de tous les créneaux (roulette native). Comme `timeSel`, les champs restent la source (setter `value` surchargé, `input` + `change` déclenchés). Les autres heures (alerte, Mes sorties, planificateur, Commute par jour, jours Ultra) gardent les deux listes.
+
+## Mise en ligne du 17/12/2026 (« on pousse en built et release »)
+Reporté dans `index.html` par `git diff 21d36f0 HEAD -- test.html` (patch) : conseil de tenue, profil sans sélection, départ en pastilles et − / + (autres heures en deux listes), rechargement après 1 h en arrière-plan, lecture du vent et vent animé allégés, définition ×2 (pixelRatio MapLibre reporté à la main, seul morceau refusé par le patch), fiches légères des packs (Moi), packs rangés par cases. Builds : iOS 24, Android versionCode 18.

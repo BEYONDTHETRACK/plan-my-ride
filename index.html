@@ -143,7 +143,7 @@ header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block
 aside.settings{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:18px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
 @media (max-width:920px){aside.settings{position:static}}
 .field{display:flex;flex-direction:column;gap:6px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .field input[type=date],.field input[type=time],.field input[type=number]{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;width:100%;font-family:var(--f-mono);font-size:14px}
 .range{display:flex;align-items:center;gap:10px}
 .range input{flex:1;accent-color:var(--accent)}
@@ -236,6 +236,32 @@ body.fs-lock{overflow:hidden}
 .legend .ramp{width:120px;height:6px}
 
 .chart-wrap{position:relative;padding:8px 6px 4px}
+/* heure en deux listes (heure | minutes) à la place de <input type=time> (16/12/2026) : voir timeSel() */
+.ts-src{display:none!important}
+.tsel{display:inline-flex;gap:6px;align-items:center;min-width:0}
+.tsel select{-webkit-appearance:none;appearance:none;font-family:var(--f-mono);font-size:14px;line-height:1.4;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238f9a94' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center/12px;border-radius:6px;padding:8px 22px 8px 10px;min-width:64px;width:0;flex:1 1 0;color:var(--ink);text-align:left}
+/* Départ, piste B (16/12/2026, choix d'Antoine) : jour en pastilles, heure en − / + (voir dayChips / timeStep) */
+#startRow{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+.dchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 0}
+.dchips::-webkit-scrollbar{display:none}
+.dchip{flex:none;height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px/1 var(--f-body);white-space:nowrap;cursor:pointer}
+.dchip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.dmore{position:relative;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.dmore[hidden]{display:none}
+.dmore>input.ds-src{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:.011;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;top:0;left:0;color:transparent;-webkit-text-fill-color:transparent;background:transparent}
+.tstep{display:flex;gap:8px;align-items:center}
+.tstep>button{flex:none;width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 22px/1 var(--f-body);cursor:pointer;touch-action:manipulation}
+.tstep .tsv{position:relative;flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font:500 20px var(--f-mono);color:var(--ink)}
+.tstep .tsv select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+/* même hauteur que le champ date d'à côté (iOS dessine le date plus haut), et cible tactile de 44 px */
+.field input[type=date],.field .tsel select{min-height:44px}
+.tsel .ts-sep{font-family:var(--f-mono);color:var(--muted)}
+.field .tsel,.rp-wxf .tsel{display:flex;width:100%}
+.rp-wxf .tsel{flex:1 1 0;width:auto}
+.pd-times .tsel select,.plan-table .tsel select{padding:4px 6px}
+/* appui long sur le profil : plus de sélection du texte autour ni de menu « Copier » (16/12/2026, retour testeur iPhone) */
+#chartCard{-webkit-user-select:none;user-select:none}
+#chartCard .chart-wrap,#chartCard canvas{-webkit-touch-callout:none}
 #chart{width:100%;height:270px;display:block;cursor:crosshair;touch-action:pan-y}
 .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);min-width:170px;z-index:5}
 .tip .mono{font-size:12px}
@@ -3889,7 +3915,8 @@ function renderSummary(opt) {
     S1.push(T("Vent de face sur <b>{0} %</b> du parcours{1}, de dos sur {2} %{3}{4}", [headP, where, tailP, st.hasGust ? T(", rafales jusqu'à {0} km/h", [fV(st.gust)]) : '', Math.abs(avgHead) < 4 ? T(" : peu d'effet sur ta vitesse.") : avgHead > 0 ? T(" : il te ralentira.") : T(" : il t'aidera.")]));
     S1.push((Math.round(st.tmin) === Math.round(st.tmax) ? T("Température autour de {0} °C", [deg(st.tmin)]) : T("Températures de {0} à {1} °C", [deg(st.tmin), deg(st.tmax)]))
       + (Math.round(st.amin) === Math.round(st.tmin) && Math.round(st.amax) === Math.round(st.tmax) ? '' : T(", ressenti de {0} à {1} °C", [deg(st.amin), deg(st.amax)]))
-      + (st.amin < 3 ? T(" : gants, couvre-chaussures et coupe-vent conseillés.") : st.amin < 8 ? T(" : prévoir manchettes et coupe-vent.") : st.amax > 30 ? T(" : pense à boire souvent.") : '.'));
+      + (st.amax > 30 ? T(" : pense à boire souvent.") : '.'));
+    { const tn = tenueTxt(st.amin, st.amax, !dry); if (tn) S1[S1.length - 1] += ' ' + tn; }
     const sky = sunPct < 5 ? T("Ciel couvert") : sunPct >= 95 ? T("Grand soleil") : T("Soleil {0} % du temps en selle", [n0(sunPct)]);
     S1.push(st.nightH > 0.1 ? T("{0}, et {1} de nuit : éclairage indispensable.", [sky, nb(durTxt(st.nightH))]) : `${sky}${sunPct < 5 || sunPct >= 95 ? T(" tout du long") : ''}.`);
     const VI = { clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', rain: '<path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.5A3.5 3.5 0 0117 15zM9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
@@ -4313,7 +4340,7 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
       if (!this._gl) {
         this._dark = sglDark();
         // MapLibre 6 lève une erreur si la carte graphique refuse WebGL2 : message, au lieu d'une carte vide
-        try { this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1 }); }
+        try { this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1, pixelRatio: Math.min(2, window.devicePixelRatio || 1) }); /* ×2 au plus (16/12/2026) */ }
         catch (e) { this._gl = null; ko(); return; }
         SGL.layers.add(this);
       }
@@ -4664,7 +4691,7 @@ function flowEngine(o) {
     const old = E.field;
     E.field = { cols, rows, U, V, w: size.x, h: size.y };
     if (!E.cv) E.cv = L.DomUtil.create('canvas', 'flow-cv', m.getPane('flowPane'));
-    const cv = E.cv, dpr = window.devicePixelRatio || 1;
+    const cv = E.cv, dpr = Math.min(2, window.devicePixelRatio || 1);
     // nouvelle heure sur la même vue (lecture ▶, curseur) : seul le champ change, les traînées restent
     if (keep && old && old.w === size.x && old.h === size.y && E.parts.length && cv.style.opacity !== '0') {
       L.DomUtil.setPosition(cv, m.containerPointToLayerPoint([0, 0]));
@@ -4678,33 +4705,44 @@ function flowEngine(o) {
     E.stop(); E.frames = 0; E.raf = requestAnimationFrame(E.frame);
   };
   E.spawn = p => { const f = E.field; p.x = Math.random() * f.w; p.y = Math.random() * f.h; p.age = Math.floor(Math.random() * 80); p.max = 50 + Math.floor(Math.random() * 60); return p; };
-  E.frame = () => {
+  /* Coût (16/12/2026, mesure sur iPhone) : 30 images/s au lieu de 60 (pas et effacement doublés, même allure à l'œil) ;
+     carte hors de l'écran, page Parcours / Sorties / Moi / Carte ouverte ou app en arrière-plan : la boucle s'arrête
+     complètement (avant, elle redemandait une image à chaque rafraîchissement) ; E.wake la relance au retour. */
+  E.frame = now => {
     const f = E.field, cv = E.cv; if (!f || !cv || !o.allowed()) { E.raf = 0; return; }
     const c = cv.getContext('2d'), still = !$('#animOn').checked || reducedMotion();
-    if (document.hidden || !E.vis) { E.raf = requestAnimationFrame(E.frame); return; }
+    if (document.hidden || !E.vis || document.body.classList.contains('lib-open')) { E.raf = 0; return; }
+    if (now - (E.last || 0) < 30) { E.raf = requestAnimationFrame(E.frame); return; }
+    E.last = now;
     // traînées : on efface doucement l'image précédente
-    c.globalCompositeOperation = 'destination-in'; c.fillStyle = 'rgba(0,0,0,0.92)'; c.fillRect(0, 0, f.w, f.h);
+    c.globalCompositeOperation = 'destination-in'; c.fillStyle = 'rgba(0,0,0,0.85)'; c.fillRect(0, 0, f.w, f.h);
     c.globalCompositeOperation = 'source-over'; c.lineWidth = 1.4; c.lineCap = 'round';
-    const K = 0.055, paths = WIND_SCALE.map(() => new Path2D());
+    const K = 0.11, paths = WIND_SCALE.map(() => new Path2D());
     for (const p of E.parts) {
       const ci = Math.min(f.cols - 1, Math.max(0, Math.round(p.x / E.cell))), ri = Math.min(f.rows - 1, Math.max(0, Math.round(p.y / E.cell))), k = ri * f.cols + ci;
       const u = f.U[k], v = f.V[k], s = Math.hypot(u, v), nx = p.x + u * K, ny = p.y - v * K;
-      if (++p.age > p.max || nx < 0 || ny < 0 || nx > f.w || ny > f.h || s < 0.5) { E.spawn(p); p.age = 0; continue; }
+      if ((p.age += 2) > p.max || nx < 0 || ny < 0 || nx > f.w || ny > f.h || s < 0.5) { E.spawn(p); p.age = 0; continue; }
       let b = 0; for (let j = 0; j < WIND_SCALE.length; j++) if (s >= WIND_SCALE[j][0]) b = j;
       paths[b].moveTo(p.x, p.y); paths[b].lineTo(nx, ny); p.x = nx; p.y = ny;
     }
     c.globalAlpha = .9; paths.forEach((pa, j) => { c.strokeStyle = WIND_SCALE[j][1]; c.stroke(pa); }); c.globalAlpha = 1;
     // « Animation » décochée (ou mouvements réduits) : on laisse les traînées se former puis on fige
-    if (still && ++E.frames > 70) { E.raf = 0; return; }
+    if (still && ++E.frames > 35) { E.raf = 0; return; }
     E.raf = requestAnimationFrame(E.frame);
   };
   E.wake = () => { if (o.allowed() && E.field && !E.raf) { E.frames = 0; E.raf = requestAnimationFrame(E.frame); } };
+  E.box = () => m.getContainer();
   m.on('movestart zoomstart', E.hide);
   m.on('moveend resize', () => { if (o.allowed()) E.load(); });
-  if ('IntersectionObserver' in window) new IntersectionObserver(es => { E.vis = es[0].isIntersecting; }).observe(m.getContainer());
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { E.vis = es[0].isIntersecting; if (E.vis) E.wake(); }).observe(m.getContainer()); else E.vis = true;
+  FLOW_ENGINES.push(E);
   return E;
 }
 function flowHide() { if (FLOW.main) FLOW.main.hide(); }
+/* Réveil des animations de carte (16/12/2026) : retour dans l'app, page refermée, carte revenue à l'écran. */
+const FLOW_ENGINES = [];
+function flowWakeAll() { if (document.hidden || document.body.classList.contains('lib-open')) return; for (const E of FLOW_ENGINES) try { E.wake(); } catch (e) {} flowResume(); }
+document.addEventListener('visibilitychange', flowWakeAll);
 // heure choisie : libellé, position du cycliste sur la trace
 function flowLabel() {
   const t = FLOW.t, tl = S.tl, P = S.P;
@@ -4731,7 +4769,7 @@ function flowUpdate(newRun) {
   flowLabel(); FLOW.main.load();
   // démarrage automatique (demande d'Antoine, 26/11/2026) : à chaque nouveau calcul (ouverture de la page, parcours chargé,
   // nouvel horaire), la lecture ▶ part toute seule ; jamais si « Animation » est décochée ou si les mouvements sont réduits
-  if (FLOW.auto) { FLOW.auto = 0; clearTimeout(FLOW.autoT); FLOW.autoT = setTimeout(() => { if (!FLOW.play && flowAllowed() && flowPlayable()) flowPlay(); }, 500); }
+  if (FLOW.auto) { FLOW.auto = 0; clearTimeout(FLOW.autoT); FLOW.autoT = setTimeout(() => { if (!FLOW.play && flowAllowed() && flowPlayable()) flowPlay(true); }, 500); }
 }
 function flowSetOn(on) {
   FLOW.on = on; $('#flowOn').checked = on; $('#flowOn2').checked = on;
@@ -4746,29 +4784,46 @@ function flowSetOn(on) {
 const flowPlayable = () => $('#animOn').checked && !reducedMotion();
 function flowPlayUI() {
   const b = $('#flowPlay'); if (!b) return;
-  b.hidden = !flowPlayable(); const on = !!FLOW.play;
+  b.hidden = !flowPlayable(); const on = !!(FLOW.play || FLOW.sus);
   b.textContent = on ? '❚❚' : '▶'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
   const lbl = on ? T("Mettre en pause le défilement du vent") : T("Faire défiler le vent de ton départ à ton arrivée");
   b.title = lbl; b.setAttribute('aria-label', lbl);
 }
-function flowPause() { clearTimeout(FLOW.autoT); if (FLOW.play) { cancelAnimationFrame(FLOW.play); FLOW.play = 0; } flowPlayUI(); }
+function flowPause() { clearTimeout(FLOW.autoT); FLOW.sus = 0; if (FLOW.play) { cancelAnimationFrame(FLOW.play); FLOW.play = 0; } flowPlayUI(); }
+/* Lecture ▶ et coût (16/12/2026, mesure sur iPhone : 43 images/s et 80 % de processeur sur le résumé, carte hors de l'écran).
+   La lecture se suspend (FLOW.sus) quand la carte n'est pas visible : sortie de l'écran, page ouverte par-dessus, app en
+   arrière-plan ; elle reprend toute seule au retour (flowResume). La lecture automatique ne fait plus qu'un passage, puis
+   s'arrête sur l'heure de départ ; la boucle reste pour la lecture lancée avec ▶. */
+function flowOnScreen() {
+  if (document.hidden || document.body.classList.contains('lib-open') || !FLOW.main) return false;
+  const el = FLOW.main.box && FLOW.main.box(); if (!el) return true;
+  const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+}
+function flowResume() {
+  if (!FLOW.sus || FLOW.play || !flowOnScreen() || !S.tl || !flowAllowed() || !flowPlayable()) return;
+  FLOW.sus = 0; if (FLOW.pl) FLOW.pl.last = 0; FLOW.play = requestAnimationFrame(flowPlayFrame);
+}
+window.addEventListener('scroll', () => { if (FLOW.sus) flowResume(); }, { passive: true, capture: true });
 function flowPlayFrame(now) {
   if (!S.tl || !flowAllowed() || !flowPlayable()) { flowPause(); return; }
+  if (!flowOnScreen()) { FLOW.play = 0; FLOW.sus = 1; return; }
   const P = FLOW.pl, a = S.tl.start, z = S.tl.end;
   const dt = Math.min(100, now - (P.last || now)); P.last = now; // onglet caché puis revenu : pas de saut
-  if (P.hold > 0) { P.hold -= dt; if (P.hold <= 0) FLOW.t = a; }
+  if (P.hold > 0) { P.hold -= dt; if (P.hold <= 0) {
+    if (!P.loop) { FLOW.t = Math.round(a / 900e3) * 900e3; $('#flowT').value = Math.round((FLOW.t - FLOW.a) / 900e3); flowLabel(); if (FLOW.main) FLOW.main.load(); FLOW.play = 0; flowPause(); return; }
+    FLOW.t = a; } }
   else { FLOW.t += dt * (z - a) / P.dur; if (FLOW.t >= z) { FLOW.t = z; P.hold = 900; } }
   $('#flowT').value = Math.round((FLOW.t - FLOW.a) / 900e3);
   flowLabel();
   if (FLOW.main && now - (P.wind || 0) > 250) { P.wind = now; FLOW.main.load(); }
   FLOW.play = requestAnimationFrame(flowPlayFrame);
 }
-function flowPlay() {
-  if (FLOW.play) { flowPause(); return; }
+function flowPlay(auto) {
+  if (FLOW.play || FLOW.sus) { flowPause(); return; }
   if (!S.tl || !flowAllowed() || !flowPlayable()) return;
   const a = S.tl.start, z = S.tl.end;
   if (FLOW.t == null || FLOW.t < a || FLOW.t >= z) FLOW.t = a; // avant le départ ou à l'arrivée : on part du départ
-  FLOW.pl = { dur: clamp((z - a) / 3600e3 * 1500, 12000, 90000), last: 0, wind: 0, hold: 0, t0: performance.now() };
+  FLOW.pl = { dur: clamp((z - a) / 3600e3 * 1500, 12000, 90000), last: 0, wind: 0, hold: 0, t0: performance.now(), loop: auto !== true };
   FLOW.play = requestAnimationFrame(flowPlayFrame); flowPlayUI();
 }
 $('#flowPlay').addEventListener('click', flowPlay);
@@ -7618,13 +7673,127 @@ function tdLine(w) {
 function tdAdvice(w) {
   if (!w) return '';
   const out = [];
-  if (w.rain >= 0.2) out.push(T("veste de pluie"));
-  if (w.tmin < 0) out.push(T("gants d'hiver et couvre-chef")); else if (w.tmin < 4) out.push(T("gants longs")); else if (w.tmin < 8) out.push(T("manchettes ou coupe-vent"));
   if (w.dark > 0.3) out.push(T("lumières"));
   if (w.gust >= GUST_WARN) out.push(T("prudence, rafales à {0} km/h", [fV(w.gust)]));
   if (w.tmax > 28) out.push(T("bidon plein"));
-  if (!out.length) return T("Rien de spécial à prévoir.");
-  const t = out.join(', '); return t.charAt(0).toUpperCase() + t.slice(1) + '.';
+  const tn = tenueTxt(w.tmin, w.tmax, w.rain >= 0.2);
+  if (!out.length) return tn || T("Rien de spécial à prévoir.");
+  const t = out.join(', '); return (tn ? tn + ' ' : '') + t.charAt(0).toUpperCase() + t.slice(1) + '.';
+}
+/* Heure en deux listes (16/12/2026, demande d'Antoine) : la roulette d'iOS ignore step et propose toutes les minutes
+   (et AM/PM selon le téléphone). Chaque <input type="time"> est caché (.ts-src) et suivi de deux <select> : heure 0–23,
+   minutes par pas de 15 min, 5 min en Commute (champs step="300", et #time quand le mode est Commute).
+   L'input reste la source : le code continue de lire et d'écrire .value ; l'écriture est interceptée pour remettre les
+   listes à jour (valeur arrondie au pas), et un choix dans les listes écrit l'input puis déclenche input + change.
+   Les champs ajoutés plus tard (jours Ultra) sont pris par un MutationObserver. */
+const TS_DESC = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+function tsStep(inp) { return inp.id === 'time' && S.mode === 'taf' ? 5 : +inp.getAttribute('step') === 300 ? 5 : 15; }
+function timeSel(inp) {
+  if (inp._ts || inp.type !== 'time') return; inp._ts = 1;
+  const box = document.createElement('span'); box.className = 'tsel';
+  const lbl = inp.getAttribute('aria-label') || (inp.id && document.querySelector(`label[for="${inp.id}"]`)?.textContent) || T('Heure');
+  const h = document.createElement('select'), m = document.createElement('select');
+  h.className = m.className = inp.className;
+  h.setAttribute('aria-label', T("{0} : heure", [lbl])); m.setAttribute('aria-label', T("{0} : minutes", [lbl]));
+  if (inp.id) { h.id = inp.id + 'H'; const l = document.querySelector(`label[for="${inp.id}"]`); if (l) l.addEventListener('click', e => { e.preventDefault(); h.focus(); }); } // label[for] gardé : le code s'en sert (applyModeUI)
+  h.innerHTML = '<option value="" hidden>--</option>' + Array.from({ length: 24 }, (_, i) => `<option value="${i}">${String(i).padStart(2, '0')}</option>`).join('');
+  const sep = document.createElement('span'); sep.className = 'ts-sep'; sep.textContent = ':';
+  box.append(h, sep, m); inp.after(box); inp.classList.add('ts-src');
+  let step = 0;
+  const fill = () => { const s = tsStep(inp); if (s === step) return; step = s;
+    m.innerHTML = '<option value="" hidden>--</option>' + Array.from({ length: 60 / s }, (_, i) => `<option value="${i * s}">${String(i * s).padStart(2, '0')}</option>`).join(''); };
+  const sync = () => { fill(); const v = TS_DESC.get.call(inp);
+    if (!/^\d\d:\d\d/.test(v)) { h.value = ''; m.value = ''; return; }
+    let hh = +v.slice(0, 2), mm = Math.round(+v.slice(3, 5) / step) * step; if (mm >= 60) { mm = 0; hh = (hh + 1) % 24; }
+    const r = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    if (r !== v.slice(0, 5)) TS_DESC.set.call(inp, r);
+    h.value = String(hh); m.value = String(mm); };
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return TS_DESC.get.call(this); }, set(v) { TS_DESC.set.call(this, v); sync(); } });
+  const pick = () => { if (h.value === '') h.value = '8'; if (m.value === '') m.value = '0';
+    TS_DESC.set.call(inp, String(h.value).padStart(2, '0') + ':' + String(m.value).padStart(2, '0'));
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  h.addEventListener('change', pick); m.addEventListener('change', pick);
+  for (const e of [h, m]) e.addEventListener('focus', sync); // le pas peut changer avec le mode (Commute)
+  inp._tsSync = sync; sync();
+}
+/* Départ, piste B (16/12/2026, choix d'Antoine après essai des deux listes sur iPhone).
+   #date : pastilles Auj. / Demain / jours suivants (7 jours, bornés par min / max du champ) + « Autre… » qui ouvre le
+   calendrier du téléphone ; le champ reste la source (caché, .ds-src), son écriture remet les pastilles à jour.
+   #time : − / + par 15 min (5 min en Commute) ; toucher l'heure ouvre la liste de tous les créneaux (select invisible
+   par-dessus). Même principe que timeSel : l'input reste la source, input + change déclenchés à chaque choix. */
+function dayChips(inp) {
+  if (!inp || inp._ds) return; inp._ds = 1;
+  // « Autre… » (17/12/2026) : sur iPhone, showPicker() sur un champ caché n'ouvre rien ; le vrai champ date est posé,
+  // transparent, sur la pastille, et c'est le doigt qui le touche : iOS ouvre alors son calendrier.
+  const box = document.createElement('div'); box.className = 'dchips'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', T("Jour du départ"));
+  const list = document.createElement('span'); list.style.display = 'contents';
+  const more = document.createElement('label'); more.className = 'dchip dmore'; more.textContent = T("Autre…");
+  inp.after(box); box.append(list, more); more.append(inp); inp.classList.add('ds-src');
+  const fire = v => { TS_DESC.set.call(inp, v); render(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  const lbl = (d, k) => k === 0 ? T("Auj.") : k === 1 ? T("Demain") : (s => s.charAt(0).toUpperCase() + s.slice(1))(d.toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '') + '. ' + d.getDate());
+  function render() {
+    const v = TS_DESC.get.call(inp), t0 = new Date(); t0.setHours(12, 0, 0, 0);
+    const days = []; for (let k = 0; k < 7; k++) { const d = new Date(t0); d.setDate(d.getDate() + k); const y = ymd(d); if ((!inp.min || y >= inp.min) && (!inp.max || y <= inp.max)) days.push([y, lbl(d, k)]); }
+    if (v && !days.some(x => x[0] === v)) { const d = new Date(v + 'T12:00'); days.push([v, lbl(d, 9) + ' ' + d.toLocaleDateString(LOC, { month: 'short' })]); }
+    list.innerHTML = days.map(([y, l]) => `<button type="button" class="dchip" data-d="${y}" aria-pressed="${y === v}">${escH(l)}</button>`).join('');
+    more.hidden = !(!inp.max || days.length < 7);
+    const on = list.querySelector('[aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'); if (b) fire(b.dataset.d);
+  });
+  more.addEventListener('click', e => { if (e.target !== inp) { try { inp.showPicker && inp.showPicker(); } catch (er) {} } }); // ordinateur : clic à côté du champ
+  inp.addEventListener('change', () => render());
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return TS_DESC.get.call(this); }, set(v) { TS_DESC.set.call(this, v); render(); } });
+  for (const a of ['min', 'max']) { const ds = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, a); Object.defineProperty(inp, a, { configurable: true, get() { return ds.get.call(this); }, set(v) { ds.set.call(this, v); render(); } }); }
+  new MutationObserver(render).observe(inp, { attributes: true, attributeFilter: ['min', 'max'] });
+  render();
+}
+function timeStep(inp) {
+  if (!inp || inp._ts) return; inp._ts = 1;
+  const box = document.createElement('div'); box.className = 'tstep';
+  box.innerHTML = `<button type="button" data-s="-1" aria-label="${escH(T("Plus tôt"))}">−</button><span class="tsv"><span></span><select aria-label="${escH(T("Heure de départ"))}"></select></span><button type="button" data-s="1" aria-label="${escH(T("Plus tard"))}">+</button>`;
+  inp.after(box); inp.classList.add('ts-src');
+  const out = box.querySelector('.tsv>span'), sel = box.querySelector('select');
+  let step = 0;
+  const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const fill = () => { const s = tsStep(inp); if (s === step) return; step = s; sel.innerHTML = Array.from({ length: 1440 / s }, (_, i) => `<option value="${hm(i * s)}">${hm(i * s)}</option>`).join(''); };
+  const sync = () => { fill(); const v = TS_DESC.get.call(inp);
+    if (!/^\d\d:\d\d/.test(v)) { out.textContent = '--:--'; return; }
+    let m = Math.round((+v.slice(0, 2) * 60 + +v.slice(3, 5)) / step) * step; m = ((m % 1440) + 1440) % 1440;
+    const r = hm(m); if (r !== v.slice(0, 5)) TS_DESC.set.call(inp, r);
+    out.textContent = r; sel.value = r; };
+  const set = r => { TS_DESC.set.call(inp, r); sync(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return TS_DESC.get.call(this); }, set(v) { TS_DESC.set.call(this, v); sync(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; sync(); const v = TS_DESC.get.call(inp) || '08:00';
+    const m = (+v.slice(0, 2) * 60 + +v.slice(3, 5) + (+b.dataset.s) * step + 1440) % 1440; set(hm(m)); });
+  sel.addEventListener('change', () => set(sel.value));
+  sel.addEventListener('focus', sync);
+  inp._tsSync = sync; sync();
+}
+dayChips(document.getElementById('date'));
+timeStep(document.getElementById('time'));
+document.querySelectorAll('input[type="time"]').forEach(timeSel);
+new MutationObserver(ms => { for (const r of ms) for (const n of r.addedNodes) if (n.nodeType === 1) {
+  if (n.matches && n.matches('input[type="time"]')) timeSel(n); else if (n.querySelectorAll) n.querySelectorAll('input[type="time"]').forEach(timeSel); } })
+  .observe(document.body, { childList: true, subtree: true });
+/* Conseil de tenue (16/12/2026, demande d'Antoine après le retour d'un testeur : « manchettes et coupe-vent » trop léger
+   pour un ressenti de 4 à 10 °C). Même règle en Sortie, Ultra et Commute, calculée sur le ressenti le plus froid
+   (air + vent de la vitesse), qui est indiqué dans la phrase. Tranches : < 0, 0–8, 8–15, 15–20 °C ; rien au-dessus de 20.
+   En plus : veste de pluie si pluie prévue ; « une couche à retirer en route » si le ressenti varie de 10 °C ou plus
+   (seulement quand il fait moins de 20 °C au plus froid). */
+function tenueTxt(amin, amax, wet) {
+  if (!isFinite(amin)) return '';
+  const base = amin < 0 ? T("tenue d'hiver complète : 3 couches, collant thermique, gants d'hiver, bonnet, cache-cou et couvre-chaussures")
+    : amin < 8 ? T("tenue d'hiver : sous-maillot chaud, veste coupe-vent, collant, gants longs, cache-cou et couvre-chaussures")
+    : amin < 15 ? T("mi-saison : manches longues et coupe-vent léger, jambières, gants mi-saison")
+    : amin < 20 ? T("manches courtes, manchettes et gilet léger en option") : '';
+  const extra = [];
+  if (wet) extra.push(T("veste de pluie"));
+  if (base && isFinite(amax) && amax - amin >= 10) extra.push(T("une couche à retirer en route (jusqu'à {0} °C ressentis)", [fT(amax)]));
+  if (!base && !extra.length) return '';
+  const s = base ? [T("Pour un ressenti de {0} °C au plus froid, {1}", [fT(amin), base]), ...extra].join(' ; ') : extra.join(' ; ');
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
 }
 function tafDayRender(laps, vs, fmtL) {
   const el = $('#tafDay'); el.hidden = false;
@@ -8536,6 +8705,7 @@ function pageClose() {
   try { sessionStorage.removeItem('pmr-open-map'); } catch (e) {}
   for (const a of document.querySelectorAll('.tabbar [aria-current]')) a.removeAttribute('aria-current');
   const mt = $('#tabMode'); if (mt) mt.setAttribute('aria-current', 'page');
+  setTimeout(flowWakeAll, 0);
   for (const a of document.querySelectorAll('.tabbar a[data-mode]')) { if (a.dataset.mode === S.mode) a.setAttribute('aria-current', 'page'); }
 }
 for (const b of document.querySelectorAll('.pg-x')) b.addEventListener('click', pageClose);
@@ -9351,7 +9521,30 @@ initInputs();
 applyModeUI();
 renderWxSrc();
 initMap();
-libInit();
+libInit().finally(() => { // retour après une remise à neuf (voir plus bas) : Parcours, Sorties ou Moi rouverts ; la Carte a déjà son propre retour (pmr-open-map)
+  let t = ''; try { t = sessionStorage.getItem('pmr-resume-tab') || ''; sessionStorage.removeItem('pmr-resume-tab'); } catch (e) {}
+  if (!['tabLib', 'tabOut', 'tabMe'].includes(t) || document.body.classList.contains('gated') || document.body.classList.contains('lib-open')) return;
+  const b = document.getElementById(t); if (b) b.click();
+});
+/* Remise à neuf au retour (16/12/2026, demande d'Antoine) : dans l'app iPhone / Android, une page restée ouverte des heures en
+   arrière-plan finissait parfois figée (zoom, onglets ; retours de deux testeurs, réglé à la main en fermant l'app). Au retour après
+   plus d'1 h en arrière-plan, la page est rechargée : même mode (#ultra, #velotaf dans l'adresse), même parcours (pmr-last-route,
+   rouvert par libInit), même onglet (pmr-resume-tab ci-dessus, pmr-open-map pour la Carte), météo remise à jour au passage.
+   Pas de rechargement si une fenêtre ou un formulaire d'ajout / d'avis est ouvert (saisie en cours). Les paramètres de l'adresse
+   (lien d'alerte ?route=…&time=…, ?invite=…) ne sont pas repris : ils ont déjà servi. Seulement dans l'app, pas sur le web. */
+(() => {
+  if (!document.documentElement.classList.contains('native')) return;
+  const AFTER = 60 * 60e3; let away = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { away = Date.now(); return; }
+    const gone = away ? Date.now() - away : 0; away = 0;
+    if (gone < AFTER) return;
+    if (document.querySelector('dialog[open]') || [...document.querySelectorAll('.pm-form')].some(e => e.offsetParent)) return;
+    const tab = document.querySelector('.tabbar [aria-current="page"]');
+    try { sessionStorage.setItem('pmr-resume-tab', (tab && tab.id) || ''); } catch (e) {}
+    location.replace(location.pathname + location.hash);
+  });
+})();
 /* ---------- Carte des points utiles (essai du 31/10/2026) ----------
    Points OpenStreetMap chargés par carrés de 0,1° autour de la vue (Overpass, cache IndexedDB 7 jours), en pâle et pointillés ;
    points ajoutés par les cyclistes (table poi) en couleur vive, visibles dès l'ajout avec « en cours de validation » ;
@@ -9551,56 +9744,74 @@ async function pkBlob(p) {
     if (rec && rec.built === ver && rec.blob) return rec.blob;
     const r = await fetch(PK_URL + encodeURIComponent(p.file) + '&v=' + encodeURIComponent(ver)); if (!r.ok) throw new Error('pack ' + r.status); // &v = version du pack : sans elle le cache du navigateur (24 h) redonnait l'ancien fichier
     const blob = await r.blob();
-    await idbRun('pois', 'readwrite', st => st.put({ key, at: Date.now(), built: ver, blob })).then(() => { (PK.stored || (PK.stored = new Set())).add(p.file); }, () => {});
+    const at = Date.now();
+    await idbRun('pois', 'readwrite', st => st.put({ key, at, built: ver, blob })).then(() => { (PK.stored || (PK.stored = new Set())).add(p.file); }, () => {});
+    try { await idbRun('pois', 'readwrite', st => st.put({ key: 'pkm1|' + p.file, at, built: ver, bytes: blob.size })); } catch (e) {} // fiche légère pour Moi (voir pkStoredInfo)
+    setTimeout(() => { if (PK.split) PK.split.delete(p.file); pkSplit(p).catch(() => {}); }, 0); // pays téléchargé : rangé par cases tout de suite, la Carte n'aura pas à attendre
     return blob;
   })();
   PK.blobs.set(p.file, job); job.catch(() => PK.blobs.delete(p.file));
   return job;
 }
 // Parcourt un pack et range dans PK.tiles les points du rectangle (lecture rapide de lat / lon avant le JSON complet).
-async function pkScan(p, s, w, n, e) {
-  const blob = await pkBlob(p);
-  const rd = blob.stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
-  let buf = '';
-  const line = l => {
-    const i = l.indexOf('"lat":'); if (i < 0) return;
-    const lat = parseFloat(l.slice(i + 6, i + 20)); if (!(lat >= s && lat < n)) return;
-    const j = l.indexOf('"lon":', i); const lon = parseFloat(l.slice(j + 6, j + 20)); if (!(lon >= w && lon < e)) return;
-    let r; try { r = JSON.parse(l); } catch (x) { return; }
-    const k = Math.floor(lat / PM_TILE) + ':' + Math.floor(lon / PM_TILE);
-    let t = PK.tiles.get(k); if (!t) PK.tiles.set(k, (t = [])); else if (t.some(x => x.id === r.id)) return; // un point en double aux frontières
-    t.push(r);
-  };
-  for (;;) {
-    const { value, done } = await rd.read(); if (done) break;
-    buf += value; let nl;
-    while ((nl = buf.indexOf('\n')) >= 0) { line(buf.slice(0, nl)); buf = buf.slice(nl + 1); }
-  }
-  if (buf) line(buf);
+/* Lecture des packs par cases (16/12/2026, carte qui ramait avec le pack France sur iPhone). Avant : pour chaque nouvelle
+   zone, le pack du pays entier était décompressé et relu ligne par ligne (≈ 22 Mo compressés pour la France).
+   Désormais, un seul passage par version de pack (pkSplit) range les lignes par case de 0,1° dans IndexedDB
+   (pkt1|fichier|a:o, lignes NDJSON jointes) avec une fiche pkx1|fichier { built } ; ensuite, une zone ne lit que ses
+   cases (pkTiles). Le passage écrit par lots (≈ 4 Mo) pour ne jamais garder le pays entier en mémoire. */
+const pkVerOf = p => p.ver || (PK.idx.built + '|' + p.bytes);
+function pkTx(mode, fn) { // transaction sur « pois » avec accès direct au magasin (lectures / écritures enchaînées)
+  return idb().then(db => new Promise((ok, ko) => { const tx = db.transaction('pois', mode); const out = fn(tx.objectStore('pois')); tx.oncomplete = () => ok(out); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }));
 }
-// Points des carrés demandés (clés « a:o » de 0,1°). Les packs lus sont ceux des carrés demandés (pas ceux de la marge) ;
-// les carrés de la marge ne sont marqués faits que si tous leurs packs ont été lus.
+async function pkSplit(p) {
+  PK.split = PK.split || new Map();
+  if (PK.split.has(p.file)) return PK.split.get(p.file);
+  const job = (async () => {
+    const ver = pkVerOf(p), mk = 'pkx1|' + p.file;
+    try { const m = await idbRun('pois', 'readonly', o => o.get(mk)); if (m && m.built === ver) return; } catch (e) {}
+    const pre = 'pkt1|' + p.file + '|';
+    try { await idbRun('pois', 'readwrite', o => o.delete(IDBKeyRange.bound(pre, pre + '\uffff'))); } catch (e) {}
+    const blob = await pkBlob(p);
+    const rd = blob.stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '', pend = new Map(), size = 0;
+    const flush = async () => {
+      if (!pend.size) return; const batch = pend; pend = new Map(); size = 0;
+      await pkTx('readwrite', st => { for (const [k, ls] of batch) { const key = pre + k, rq = st.get(key); rq.onsuccess = () => { const old = rq.result; st.put({ key, lines: (old ? old.lines + '\n' : '') + ls.join('\n') }); }; } });
+    };
+    const line = l => {
+      const i = l.indexOf('"lat":'); if (i < 0) return;
+      const lat = parseFloat(l.slice(i + 6, i + 20)), j = l.indexOf('"lon":', i), lon = parseFloat(l.slice(j + 6, j + 20)); if (!isFinite(lat) || !isFinite(lon)) return;
+      const k = Math.floor(lat / PM_TILE) + ':' + Math.floor(lon / PM_TILE);
+      let a = pend.get(k); if (!a) pend.set(k, (a = [])); a.push(l); size += l.length;
+    };
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += value; const parts = buf.split('\n'); buf = parts.pop();
+      for (const l of parts) if (l) line(l);
+      if (size > 4e6) await flush();
+    }
+    if (buf) line(buf);
+    await flush();
+    await idbRun('pois', 'readwrite', o => o.put({ key: mk, built: ver, at: Date.now() }));
+  })();
+  PK.split.set(p.file, job); job.catch(() => PK.split.delete(p.file));
+  return job;
+}
+// Points des carrés demandés (clés « a:o » de 0,1°) : seules leurs cases sont lues, une fois chaque pack rangé par pkSplit.
 async function pkTiles(keys) {
   await pkIndex();
   const need = keys.filter(k => !PK.done.has(k));
   if (need.length) {
-    let a0 = 1e9, a1 = -1e9, o0 = 1e9, o1 = -1e9; const packs = new Map();
-    for (const k of need) {
-      const [a, o] = k.split(':').map(Number); a0 = Math.min(a0, a); a1 = Math.max(a1, a); o0 = Math.min(o0, o); o1 = Math.max(o1, o);
-      for (const p of pkPacksFor(...pkTileRect(k))) packs.set(p.file, p);
+    const byKey = new Map(need.map(k => [k, pkPacksFor(...pkTileRect(k))])), packs = new Map();
+    for (const ps of byKey.values()) for (const p of ps) packs.set(p.file, p);
+    for (const p of packs.values()) await pkSplit(p);
+    const rows = await pkTx('readonly', st => { const out = []; for (const [k, ps] of byKey) for (const p of ps) { const rq = st.get('pkt1|' + p.file + '|' + k); rq.onsuccess = () => { if (rq.result) out.push([k, rq.result.lines]); }; } return out; });
+    for (const k of need) if (!PK.tiles.has(k)) PK.tiles.set(k, []);
+    for (const [k, txt] of rows) {
+      const t = PK.tiles.get(k), seen = new Set(t.map(x => x.id));
+      for (const l of txt.split('\n')) { if (!l) continue; let r; try { r = JSON.parse(l); } catch (x) { continue; } if (seen.has(r.id)) continue; seen.add(r.id); t.push(r); } // un point en double aux frontières
     }
-    a0 -= 3; a1 += 3; o0 -= 3; o1 += 3; // 0,3° de marge : les carrés voisins sont prêts quand on déplace la carte
-    const s = a0 * PM_TILE, n = (a1 + 1) * PM_TILE, w = o0 * PM_TILE, e = (o1 + 1) * PM_TILE, zk = [a0, a1, o0, o1, ...packs.keys()].join(',');
-    if (!PK.scans.has(zk)) {
-      const job = (async () => {
-        for (const p of packs.values()) await pkScan(p, s, w, n, e);
-        for (let a = a0; a <= a1; a++) for (let o = o0; o <= o1; o++) {
-          const k = a + ':' + o; if (pkPacksFor(...pkTileRect(k)).every(p => packs.has(p.file))) PK.done.add(k);
-        }
-      })();
-      PK.scans.set(zk, job); job.finally(() => PK.scans.delete(zk));
-    }
-    await PK.scans.get(zk);
+    for (const k of need) PK.done.add(k);
   }
   return new Map(keys.map(k => [k, PK.tiles.get(k) || []]));
 }
@@ -9695,7 +9906,22 @@ $('#pkX').addEventListener('click', () => { $('#pkDlg').close(); $('#pkLater').h
    et téléchargement d'un pays choisi dans la liste sans passer par une trace. Mêmes fonctions que le panneau d'Ultra (pkBlob). */
 async function pkStoredInfo() {
   const m = new Map();
-  try { const rs = await idbRun('pois', 'readonly', o => o.getAll(IDBKeyRange.bound('pk1|', 'pk1|\uffff'))); for (const r of rs || []) m.set(String(r.key).slice(4), { bytes: r.blob ? r.blob.size : 0, built: r.built, at: r.at }); } catch (e) {}
+  /* Mémoire (16/12/2026, mesure sur iPhone : pic à 1,1 Go en ouvrant Moi) : avant, getAll sur pk1|… remontait les packs
+     entiers (données de tous les points du pays) pour n'en lire que la taille, la version et la date. Désormais : les clés
+     des packs (getAllKeys, rien d'autre) et une petite fiche par pack (pkm1|fichier), écrite au téléchargement ; pour un
+     pack plus ancien sans fiche, la fiche est créée une seule fois, en lisant ce pack seul. */
+  try {
+    const ks = (await idbRun('pois', 'readonly', o => o.getAllKeys(IDBKeyRange.bound('pk1|', 'pk1|\uffff')))) || [];
+    const ms = (await idbRun('pois', 'readonly', o => o.getAll(IDBKeyRange.bound('pkm1|', 'pkm1|\uffff')))) || [];
+    const meta = new Map(ms.map(r => [String(r.key).slice(5), r]));
+    for (const k of ks) {
+      const f = String(k).slice(4); let r = meta.get(f);
+      if (!r) {
+        try { const full = await idbRun('pois', 'readonly', o => o.get(k)); if (full) { r = { key: 'pkm1|' + f, at: full.at, built: full.built, bytes: full.blob ? full.blob.size : 0 }; await idbRun('pois', 'readwrite', o => o.put(r)); } } catch (e) {}
+      }
+      if (r) m.set(f, { bytes: r.bytes || 0, built: r.built, at: r.at });
+    }
+  } catch (e) {}
   return m;
 }
 const pkVer = p => p.ver || (PK.idx.built + '|' + p.bytes);
@@ -9725,7 +9951,7 @@ async function offGet(files, btn) {
   if (btn) btn.disabled = true; offMsg(''); let fail = [];
   for (const f of files) {
     const p = (PK.idx.packs || []).find(x => x.file === f); if (!p) continue;
-    offMsg(T("Téléchargement · {0}…", [pkCcName(p)])); PK.blobs.delete(f);
+    offMsg(T("Téléchargement · {0}…", [pkCcName(p)])); PK.blobs.delete(f); if (PK.split) PK.split.delete(f);
     try { await pkBlob(p); } catch (e) { fail.push(pkCcName(p)); }
   }
   if (btn) btn.disabled = false;
@@ -9733,7 +9959,7 @@ async function offGet(files, btn) {
   offChanged(); await offRender();
 }
 async function offDel(files) {
-  for (const f of files) { try { await idbRun('pois', 'readwrite', o => o.delete('pk1|' + f)); } catch (e) {} if (PK.stored) PK.stored.delete(f); PK.blobs.delete(f); }
+  for (const f of files) { try { await idbRun('pois', 'readwrite', o => o.delete('pk1|' + f)); await idbRun('pois', 'readwrite', o => o.delete('pkm1|' + f)); await idbRun('pois', 'readwrite', o => o.delete('pkx1|' + f)); await idbRun('pois', 'readwrite', o => o.delete(IDBKeyRange.bound('pkt1|' + f + '|', 'pkt1|' + f + '|\uffff'))); } catch (e) {} if (PK.split) PK.split.delete(f); if (PK.stored) PK.stored.delete(f); PK.blobs.delete(f); }
   offMsg(T("Supprimé.")); offChanged(); await offRender();
 }
 const offArm = (b, fn) => { if (b.dataset.arm) { clearTimeout(+b.dataset.arm); fn(); return; } const old = b.textContent; b.classList.add('arm'); b.textContent = T("Confirmer ?"); b.dataset.arm = setTimeout(() => { b.classList.remove('arm'); b.textContent = old; delete b.dataset.arm; }, 4000); };
