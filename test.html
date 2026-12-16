@@ -736,7 +736,7 @@ body[data-mode="taf"] #chartCard{display:none}
   /* ordre : réglages en pastilles, verdict, carte en grand, puis les tuiles (pages Sortie et Ultra) */
   body:not([data-mode="taf"]) #results>*{order:5}
   body:not([data-mode="taf"]) #results>#chips{order:0}
-  body:not([data-mode="taf"]) #results>section[aria-label="Résumé"]{order:1}
+  body:not([data-mode="taf"]) #results>#sumSec{order:1}
   body:not([data-mode="taf"]) #results>#mapCard{order:2}
   body:not([data-mode="taf"]) #results>#stats{order:3}
   #map{height:58vh;min-height:300px}
@@ -871,7 +871,7 @@ body:not(.admin) .me-btns .adm{display:none}
 @media (min-width:701px) and (max-width:1099px){
   body:not([data-mode="taf"]) #results>*{order:5}
   body:not([data-mode="taf"]) #results>#chips{order:0}
-  body:not([data-mode="taf"]) #results>section[aria-label="Résumé"]{order:1}
+  body:not([data-mode="taf"]) #results>#sumSec{order:1}
   body:not([data-mode="taf"]) #results>#mapCard{order:2}
   body:not([data-mode="taf"]) #results>#stats{order:3}
 }
@@ -879,7 +879,7 @@ body:not(.admin) .me-btns .adm{display:none}
 @media (min-width:1100px){
   body:not([data-mode="taf"]) #results:not([hidden]){display:grid!important;grid-template-columns:minmax(360px,500px) minmax(0,1fr);align-items:start}
   body:not([data-mode="taf"]) #results>*{grid-column:1/-1}
-  body:not([data-mode="taf"]) #results>section[aria-label="Résumé"]{grid-column:1;grid-row:2}
+  body:not([data-mode="taf"]) #results>#sumSec{grid-column:1;grid-row:2}
   body:not([data-mode="taf"]) #results>#mapCard{grid-column:2;grid-row:2}
   body:not([data-mode="taf"]) #results>#chips{grid-row:1}
   body:not([data-mode="taf"]) .verdict{font-size:48px;line-height:1.02;letter-spacing:-.02em}
@@ -1535,11 +1535,11 @@ body.pm-planning #pmMap .leaflet-control-attribution{font-size:10px;line-height:
   body.map-opts #mapCard .arrows-toggle{display:inline-flex}
   body.map-opts #mapOptsBtn{background:var(--bg)}
 }
-body:not([data-mode="taf"]) #results>section[aria-label="Résumé"]{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;min-width:0}
-body:not([data-mode="taf"]) #results>section[aria-label="Résumé"] .vlines{background:transparent;border:0;border-radius:0;margin:14px 0 0;max-width:none}
-body:not([data-mode="taf"]) #results>section[aria-label="Résumé"] .vlines li{padding:11px 0;border-top:1px solid var(--line)}
-body:not([data-mode="taf"]) #results>section[aria-label="Résumé"] .vlines li:first-child{border-top:1px solid var(--line)}
-body:not([data-mode="taf"]) #results>section[aria-label="Résumé"] .verdict{margin-top:0}
+body:not([data-mode="taf"]) #results>#sumSec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;min-width:0}
+body:not([data-mode="taf"]) #results>#sumSec .vlines{background:transparent;border:0;border-radius:0;margin:14px 0 0;max-width:none}
+body:not([data-mode="taf"]) #results>#sumSec .vlines li{padding:11px 0;border-top:1px solid var(--line)}
+body:not([data-mode="taf"]) #results>#sumSec .vlines li:first-child{border-top:1px solid var(--line)}
+body:not([data-mode="taf"]) #results>#sumSec .verdict{margin-top:0}
 .vhours{margin-top:20px;display:flex;flex-direction:column;gap:6px}
 .vhours .vh-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .vhours .vh-head b{font:500 11.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -1583,7 +1583,7 @@ body[data-mode="taf"] .vkick{display:none}
 body[data-mode="taf"] .verdict-go{display:none}
 @media (min-width:1100px){
   body:not([data-mode="taf"]) .verdict{font-size:34px;line-height:1.15;letter-spacing:-.015em}
-  body:not([data-mode="taf"]) #results>section[aria-label="Résumé"]{align-self:stretch}
+  body:not([data-mode="taf"]) #results>#sumSec{align-self:stretch}
 }
 body:not([data-mode="taf"]) .stats:not(.duo-stats){gap:12px;background:transparent;border:0;border-radius:0;overflow:visible}
 body:not([data-mode="taf"]) .stats:not(.duo-stats)>.stat{border:1px solid var(--line);border-radius:16px;padding:14px 16px;gap:4px}
@@ -1629,8 +1629,8 @@ body:not([data-mode="taf"]) .stats:not(.duo-stats) .wbar{display:flex}
   header.top .modes .mi{width:19px;height:19px}
   header.top .modes a[aria-current="page"]{background:var(--ink);color:var(--panel)}
   body:not([data-mode="taf"]) .verdict{font-size:26px;line-height:1.15}
-  body:not([data-mode="taf"]) #results>section[aria-label="Résumé"]{padding:18px 16px}
-  body:not([data-mode="taf"]) #results>section[aria-label="Résumé"] .vlines li{gap:10px;padding:9px 0;font-size:14px;line-height:1.4}
+  body:not([data-mode="taf"]) #results>#sumSec{padding:18px 16px}
+  body:not([data-mode="taf"]) #results>#sumSec .vlines li{gap:10px;padding:9px 0;font-size:14px;line-height:1.4}
   .vlines svg{display:none}
   .vlines .vk{display:block;flex:0 0 84px;padding-top:2px;font:500 10.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
   .verdict-go{flex-wrap:nowrap;background:color-mix(in srgb,var(--tail) 10%,var(--panel));padding:10px 12px;gap:10px;margin-top:12px}
@@ -1659,10 +1659,43 @@ body[data-mode="taf"] #results>*{order:7}
 body[data-mode="taf"] #results>#chips{order:0}
 body[data-mode="taf"] #results>#tafTrips{order:1}
 body[data-mode="taf"] #results>#tafDay{order:2}
-body[data-mode="taf"] #results>#tafDuo{order:3}
-body[data-mode="taf"] #results>#stats{order:4}
+body[data-mode="taf"] #results>#tafAir{order:3}
+body[data-mode="taf"] #results>#tafDuo{order:4}
+body[data-mode="taf"] #results>#stats{order:5}
 body[data-mode="taf"] #results>#tafWarn{order:5}
 body[data-mode="taf"] #results>#weekCard{order:6}
+/* Commute : soleil, qualité de l'air, UV et humidité du jour (16/12/2026), mêmes cases que les valeurs encadrées de Sortie */
+#tafAir{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;min-width:0}
+#tafAir[hidden]{display:none}
+#tafAir>.stat{border:1px solid var(--line);border-radius:16px;padding:14px 16px;gap:4px}
+/* #sumSec = le résumé (verdict). Les règles le visaient par son étiquette « Résumé », que la traduction anglaise change en
+   « Summary » : en anglais, il perdait sa place et son cadre (corrigé le 16/12/2026). */
+/* Agencement du 16/12/2026, fait par Antoine dans l'Agenceur : téléphone et tablette (le grand écran ne change pas).
+   Sortie : réglages, verdict, carte, profil, valeurs encadrées (vent ressenti en premier), heure par heure, meilleure heure,
+   feuille de route, tendance, tours. Ultra : réglages, carte, planification, profil, roadbook, feuille de route ; verdict,
+   valeurs encadrées, meilleure heure et tendance masqués. Commute : avertissement « heure conseillée » masqué. */
+@media (max-width:1099px){
+  body[data-mode="ride"] #results>*,body[data-mode="ultra"] #results>*{order:10}
+  body[data-mode="ride"] #results>#chips,body[data-mode="ultra"] #results>#chips{order:0}
+  body[data-mode="ride"] #results>#sumSec{order:1}
+  body[data-mode="ride"] #results>#mapCard{order:2}
+  body[data-mode="ride"] #results>#chartCard{order:3}
+  body[data-mode="ride"] #results>#stats{order:4}
+  body[data-mode="ride"] #results>#hoursCard{order:5}
+  body[data-mode="ride"] #results>#optCard{order:6}
+  body[data-mode="ride"] #results>#roadCard{order:7}
+  body[data-mode="ride"] #results>#trendCard{order:8}
+  body[data-mode="ride"] #results>#lapCard{order:9}
+  body[data-mode="ride"] #stats>.stat.wind{order:-1}
+  body[data-mode="ultra"] #results>#mapCard{order:1}
+  body[data-mode="ultra"] #results>#planCard{order:2}
+  body[data-mode="ultra"] #results>#chartCard{order:3}
+  body[data-mode="ultra"] #results>#poiCard{order:4}
+  body[data-mode="ultra"] #results>#roadCard{order:5}
+  body[data-mode="ultra"] #results>#hoursCard{order:10}
+  body[data-mode="ultra"] #results>#sumSec,body[data-mode="ultra"] #results>#stats,body[data-mode="ultra"] #results>#optCard,body[data-mode="ultra"] #results>#trendCard{display:none}
+  body[data-mode="taf"] #results>#tafWarn{display:none}
+}
 body[data-mode="taf"] #results .card{border-radius:16px}
 .td-day{padding:18px 16px;display:flex;flex-direction:column;gap:12px}
 .td-kick{margin:0;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--lv1t,var(--ink))}
@@ -2612,6 +2645,7 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <div class="chips" id="chips" aria-label="Réglages rapides"></div>
     <section class="card tt" id="tafTrips" aria-label="Mes trajets" hidden></section>
     <section class="card td-day" id="tafDay" aria-label="Aujourd'hui" hidden></section>
+    <div id="tafAir" hidden></div>
     <dialog class="exp-dlg tt-dlg" id="ttDlg" aria-labelledby="ttDlgT">
       <div class="tt-dhead"><h2 id="ttDlgT">Trace</h2><button type="button" class="tt-x" id="ttDlgX" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <button type="button" class="btn primary tt-imp no-guest" id="ttImp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer un GPX</button>
@@ -2623,7 +2657,7 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
       <p class="hint" id="poiMineTxt"></p>
       <ul class="tt-list" id="poiMineList"></ul>
     </dialog>
-    <section aria-label="Résumé">
+    <section aria-label="Résumé" id="sumSec">
       <p class="vkick" id="verdictKick" hidden></p>
       <p class="verdict" id="verdict">Calcul en cours…</p>
       <div class="verdict-more" id="verdictMore" hidden></div>
@@ -4306,6 +4340,7 @@ async function trendUpdate() {
   const card = $('#trendCard'); if (!card) return;
   const on = MB_ADMIN && !LIM && S.P && S.mode !== 'taf';
   card.hidden = !on; if (!on) return;
+  if (getComputedStyle(card).display === 'none') return; // carte masquée par l'agencement (Ultra sur téléphone et tablette) : pas de demande
   const url = trendUrl(), id = ++TREND.req;
   if (url !== TREND.url || !TREND.days) {
     $('#trendLead').textContent = T("Chargement de la tendance (31 scénarios)…"); $('#trendList').innerHTML = '';
@@ -4403,21 +4438,25 @@ function airAt(set, pts, km, tMs, k) {
 }
 function airUpdate() {
   const box = $('#stats'); if (!box) return;
-  // mode démo et compte gratuit : rien (leur météo vient de MET Norway, sans frais pour nous ; ici ce serait Open-Meteo).
-  // Commute : le résumé est coupé en deux colonnes (aller, retour), pas de place pour ces valeurs.
-  if (LIM || !S.P || !S.tl || !S.wx || !(S.tl.end > S.tl.start) || (S.laps && S.laps.taf)) { airTiles(false); return; }
-  const pts = airPts(), now = Date.now(), from = utcDay(S.tl.start), to = utcDay(S.tl.end);
+  // Commute : les valeurs vont dans leur propre bloc (#tafAir, tafAirRender), pas dans #stats (masqué sur cette page)
+  const taf = S.mode === 'taf' && !!(S.laps && S.laps.taf), draw = taf ? tafAirRender : airRender;
+  if (!taf) tafAirRender(); else airTiles(false);
+  // mode démo et compte gratuit : rien (leur météo vient de MET Norway, sans frais pour nous ; ici ce serait Open-Meteo) ;
+  // en Commute il leur reste la case Soleil, qui vient de la météo du trajet.
+  // Valeurs encadrées masquées (Ultra sur téléphone et tablette, agencement du 16/12/2026) : rien à demander non plus.
+  if (LIM || !S.P || !S.tl || !S.wx || !(S.tl.end > S.tl.start) || (!taf && getComputedStyle(box).display === 'none')) { if (taf) tafAirRender(); else airTiles(false); return; }
+  const pts = taf ? tafAirPts() : airPts(), now = Date.now(), from = utcDay(S.tl.start), to = utcDay(S.tl.end);
   const fcMax = utcDay(now + AIR_FC_DAYS * 864e5), aqMax = utcDay(now + AIR_AQ_DAYS * 864e5);
   const key = [pts.map(p => p.lat.toFixed(3) + ',' + p.lon.toFixed(3)).join(';'), from, to].join('|');
-  if (key === AIR.key && (AIR.data || AIR.busy)) return airRender();
+  if (key === AIR.key && (AIR.data || AIR.busy)) return draw();
   AIR.key = key; AIR.data = null; AIR.busy = true; const id = ++AIR.id;
-  airRender();
+  draw();
   const fc = from > fcMax ? Promise.resolve(null) : airFetch('api.open-meteo.com/v1/forecast', AIR_HUM, pts, from, to > fcMax ? fcMax : to).catch(e => ({ err: e }));
   const aq = from > aqMax ? Promise.resolve({ far: true }) : airFetch('air-quality-api.open-meteo.com/v1/air-quality', AIR_AQ, pts, from, to > aqMax ? aqMax : to).catch(e => ({ err: e }));
   Promise.all([fc, aq]).then(([h, q]) => {
     if (id !== AIR.id) return;
     AIR.busy = false; AIR.data = { pts, hum: Array.isArray(h) ? h : null, aq: Array.isArray(q) ? q : null, aqFar: !!(q && q.far), quota: !!((h && h.err && h.err.quota) || (q && q.err && q.err.quota)) };
-    airRender();
+    if (S.mode === 'taf' && S.laps && S.laps.taf) tafAirRender(); else airRender();
   });
 }
 const AIR_AQ_LV = [[20, 0, "Bon"], [40, 0, "Correct"], [60, 1, "Dégradé"], [80, 2, "Mauvais"], [100, 2, "Très mauvais"], [Infinity, 2, "Extrêmement mauvais"]];
@@ -4425,16 +4464,18 @@ const AIR_AQ_LV = [[20, 0, "Bon"], [40, 0, "Correct"], [60, 1, "Dégradé"], [80
 const AIR_UV_LV = [[2.5, 0, "UV|Faible"], [5.5, 1, "UV|Modéré"], [7.5, 2, "UV|Élevé"], [10.5, 2, "UV|Très élevé"], [Infinity, 2, "UV|Extrême"]];
 const airLbl = k => T(k).split('|').pop();
 const airLv = (tab, v) => tab.find(r => v < r[0]) || tab[tab.length - 1];
-function airSeries(set, k) { // 48 pas le long du parcours, à l'heure de passage
+function airSeries(set, k, rg) { // 48 pas le long du parcours (ou d'une portion : rg = [premier point, dernier point]), à l'heure de passage
   const D = AIR.data, P = S.P, out = []; if (!set) return out;
+  const i0 = rg ? rg[0] : 0, i1 = rg ? rg[1] : P.n - 1;
   for (let s = 0; s <= 48; s++) {
-    const i = Math.min(P.n - 1, Math.round((P.n - 1) * s / 48));
+    const i = Math.min(i1, i0 + Math.round((i1 - i0) * s / 48));
     out.push({ km: P.d[i], t: S.tl.times[i], v: airAt(set, D.pts, P.d[i], S.tl.times[i], k) });
   }
   return out;
 }
 // Les trois valeurs sont des « .stat » comme Distance, Arrivée… ajoutées à la suite dans #stats (demande d'Antoine du 16/12/2026 :
 // « sous ces valeurs encadrées »). renderSummary refait #stats à chaque calcul : on les remet à chaque fois.
+const airStat = ser => { const ok = ser.filter(p => isFinite(p.v)); if (!ok.length) return null; let mx = ok[0], mn = ok[0]; ok.forEach(p => { if (p.v > mx.v) mx = p; if (p.v < mn.v) mn = p; }); return { mx, mn, part: ok.length < ser.length }; };
 function airTiles(on) {
   const box = $('#stats'); if (!box) return null;
   let els = [...box.querySelectorAll(':scope > .stat.air')];
@@ -4456,7 +4497,7 @@ function airRender() {
   const pill = (lv, txt) => ` <span class="air-pill l${lv}">${txt}</span>`, none = '–';
   const L = [T("Qualité de l'air"), T("Indice UV"), T("Humidité")];
   if (!D) { els.forEach((e, i) => put(e, L[i], none, T("Chargement…"))); return; }
-  const stat = ser => { const ok = ser.filter(p => isFinite(p.v)); if (!ok.length) return null; let mx = ok[0], mn = ok[0]; ok.forEach(p => { if (p.v > mx.v) mx = p; if (p.v < mn.v) mn = p; }); return { mx, mn, part: ok.length < ser.length }; };
+  const stat = airStat;
   const off = D.quota ? T("Quota du jour atteint") : T("Indisponible pour l'instant");
   // qualité de l'air : indice européen le plus élevé de la sortie, et le polluant qui pèse le plus à ce moment-là
   const sa = stat(airSeries(D.aq, 'european_aqi'));
@@ -4480,17 +4521,60 @@ function airRender() {
       sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : '');
   } else put(els[2], L[2], none, off);
 }
+/* Commute (16/12/2026, agencement fait par Antoine dans l'Agenceur) : quatre valeurs pour la journée, entre « Le jour » et
+   « Aller et retour » : soleil, qualité de l'air, indice UV, humidité. Le chiffre est celui des deux trajets réunis (le plus
+   élevé pour l'air et l'UV) ; la ligne du dessous donne l'aller et le retour. Trois points demandés : maison, travail, arrivée. */
+function tafAirPts() {
+  const P = S.P, i1 = Math.max(0, Math.min(P.n - 1, S.laps.start[1] - 1));
+  return [0, i1, P.n - 1].map(i => ({ km: P.d[i], lat: P.pts[i].lat, lon: P.pts[i].lon }));
+}
+function tafAirRender() {
+  const box = $('#tafAir'); if (!box) return;
+  const days = LAPS.days || [], D = AIR.data;
+  if (S.mode !== 'taf' || !(S.laps && S.laps.taf) || days.length < 2 || !days.some(d => d.wx)) { box.hidden = true; box.innerHTML = ''; return; }
+  airPopClose();
+  const none = '–', pill = (lv, txt) => ` <span class="air-pill l${lv}">${txt}</span>`, two = (a, b) => T("Aller {0} · retour {1}", [a, b]), tiles = [];
+  // soleil : part du temps de trajet au soleil, les deux trajets réunis
+  const H = days.reduce((s, d) => s + (d.wx ? d.h : 0), 0), sun = H > 0 ? days.reduce((s, d) => s + (d.wx ? d.wx.sun * d.h : 0), 0) / H : 0;
+  const sunTxt = d => !d.wx ? none : d.wx.dark > 0.5 ? T("de nuit") : n0(d.wx.sun * 100) + ' %';
+  tiles.push(`<div class="stat"><span class="label">${T("Soleil")}</span><span class="v">${n0(sun * 100)} <small>%</small></span><span class="s">${two(sunTxt(days[0]), sunTxt(days[1]))}</span></div>`);
+  if (!LIM) {
+    const K = ['aq', 'uv', 'hum'], L = [T("Qualité de l'air"), T("Indice UV"), T("Humidité")], ASK = [T("Comprendre l'indice de qualité de l'air"), T("Comprendre l'indice UV"), T("Comprendre l'humidité et le point de rosée")];
+    const tile = (i, v, s, cur) => `<div class="stat air"><span class="label"><span>${L[i]}</span><button type="button" class="air-q" data-air="${K[i]}" data-taf="1"${cur != null ? ` data-cur="${cur}"` : ''} aria-expanded="false" aria-label="${ASK[i]}">?</button></span><span class="v">${v}</span><span class="s">${s || ''}</span></div>`;
+    if (!D) [0, 1, 2].forEach(i => tiles.push(tile(i, none, T("Chargement…"))));
+    else {
+      const off = D.quota ? T("Quota du jour atteint") : T("Indisponible pour l'instant"), rgs = [duoRange(0), duoRange(1)];
+      const per = (set, k) => rgs.map(rg => airStat(airSeries(set, k, rg)));
+      const sa = airStat(airSeries(D.aq, 'european_aqi')), pa = per(D.aq, 'european_aqi');
+      if (sa) { const lv = airLv(AIR_AQ_LV, sa.mx.v);
+        tiles.push(tile(0, n0(sa.mx.v) + pill(lv[1], airLbl(lv[2])), two(pa[0] ? n0(pa[0].mx.v) : none, pa[1] ? n0(pa[1].mx.v) : none), AIR_AQ_LV.indexOf(lv)));
+      } else tiles.push(tile(0, none, D.aqFar ? T("Prévue seulement pour les {0} prochains jours", [AIR_AQ_DAYS]) : off));
+      const su = airStat(airSeries(D.hum, 'uv_index')), pu = per(D.hum, 'uv_index'), uv = p => !p ? none : p.mx.v < 0.05 ? '0' : n1(p.mx.v);
+      if (su) { const lv = airLv(AIR_UV_LV, su.mx.v), night = su.mx.v < 0.05;
+        tiles.push(tile(1, uv(su) + pill(night ? 0 : lv[1], night ? T("Nul") : airLbl(lv[2])), two(uv(pu[0]), uv(pu[1])), AIR_UV_LV.indexOf(lv)));
+      } else tiles.push(tile(1, none, off));
+      const sr = airStat(airSeries(D.hum, 'relative_humidity_2m')), sd = airStat(airSeries(D.hum, 'dew_point_2m'));
+      if (sr) { const a = Math.round(sr.mn.v), b = Math.round(sr.mx.v);
+        tiles.push(tile(2, (a === b ? n0(a) : n0(a) + '–' + n0(b)) + ' <small>%</small>',
+          sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : ''));
+      } else tiles.push(tile(2, none, off));
+    }
+  }
+  box.setAttribute('aria-label', T("Soleil, air, UV et humidité du jour")); box.innerHTML = tiles.join(''); box.hidden = false;
+}
 /* Bulle d'explication des trois valeurs (16/12/2026, demande d'Antoine : un « ? » encerclé ; au clic ou au survol, une bulle
    s'ouvre avec toute l'explication). Clic = la bulle reste jusqu'au clic suivant, à un clic ailleurs ou à Échap ; survol à la
    souris = elle se referme en quittant la valeur. La ligne du niveau de la sortie est mise en avant. */
 const AIR_AQ_RG = ['0–20', '20–40', '40–60', '60–80', '80–100', '100 +'], AIR_UV_RG = ['0–2', '3–5', '6–7', '8–10', '11 +'];
-function airInfo(kind) {
+function airInfo(kind, btn) {
+  // Commute : le niveau à mettre en avant est porté par le bouton (data-cur), et les phrases parlent des deux trajets
+  const taf = !!(btn && btn.dataset.taf), cur = k => taf ? (btn.dataset.cur != null ? +btn.dataset.cur : -1) : AIR.lv && AIR.lv[k];
   const rows = (tab, rg, cur) => '<ul>' + tab.map((r, i) => `<li${i === cur ? ' class="cur"' : ''}><i class="l${r[1]}"></i><span>${rg[i]}</span>${airLbl(r[2])}</li>`).join('') + '</ul>';
-  if (kind === 'aq') return `<h4>${T("Qualité de l'air : indice européen")}</h4><p>${T("Plus le chiffre est bas, mieux c'est. Celui de la fiche est le plus élevé que tu rencontreras pendant la sortie.")}</p>`
-    + rows(AIR_AQ_LV, AIR_AQ_RG, AIR.lv && AIR.lv.aq)
+  if (kind === 'aq') return `<h4>${T("Qualité de l'air : indice européen")}</h4><p>${taf ? T("Plus le chiffre est bas, mieux c'est. Celui de la fiche est le plus élevé de tes deux trajets.") : T("Plus le chiffre est bas, mieux c'est. Celui de la fiche est le plus élevé que tu rencontreras pendant la sortie.")}</p>`
+    + rows(AIR_AQ_LV, AIR_AQ_RG, cur('aq'))
     + `<p>${T("L'indice regarde les particules fines, les particules, le dioxyde d'azote et l'ozone : c'est le plus mauvais des quatre qui fixe le chiffre.")}</p><p>${T("Prévision sur {0} jours. Source : Copernicus CAMS, via Open-Meteo.", [AIR_AQ_DAYS])}</p>`;
-  if (kind === 'uv') return `<h4>${T("Indice UV")}</h4><p>${T("Force du soleil sur la peau, nuages compris. Celui de la fiche est le plus fort de la sortie.")}</p>`
-    + rows(AIR_UV_LV, AIR_UV_RG, AIR.lv && AIR.lv.uv)
+  if (kind === 'uv') return `<h4>${T("Indice UV")}</h4><p>${taf ? T("Force du soleil sur la peau, nuages compris. Celui de la fiche est le plus fort de tes deux trajets.") : T("Force du soleil sur la peau, nuages compris. Celui de la fiche est le plus fort de la sortie.")}</p>`
+    + rows(AIR_UV_LV, AIR_UV_RG, cur('uv'))
     + `<p>${T("À partir de 3, protège-toi : crème solaire, lunettes, manches.")}</p><p>${T("Source : Open-Meteo.")}</p>`;
   return `<h4>${T("Humidité et point de rosée")}</h4><p>${T("L'humidité est la part de vapeur d'eau que l'air contient, par rapport au maximum qu'il peut porter à cette température.")}</p>`
     + `<p>${T("Le point de rosée dit mieux ce que tu ressentiras : sous {0} {2}, l'air est sec ; au-dessus de {1} {2}, il est lourd et la sueur s'évapore mal.", [fT(10), fT(18), UL.C])}</p><p>${T("Source : Open-Meteo.")}</p>`;
@@ -4506,7 +4590,7 @@ function airPopOpen(btn, pin) {
   if (AIR.pop && AIR.pop.btn === btn) { AIR.pop.pin = AIR.pop.pin || pin; return; }
   airPopClose();
   const el = document.createElement('div'); el.className = 'air-pop'; el.id = 'airPop'; el.setAttribute('role', 'note');
-  el.innerHTML = airInfo(btn.dataset.air);
+  el.innerHTML = airInfo(btn.dataset.air, btn);
   const r = tile.getBoundingClientRect(); if (r.left + r.width / 2 > innerWidth / 2) el.classList.add('end'); // valeur de droite : la bulle s'ouvre vers la gauche
   tile.classList.add('pop-on'); tile.appendChild(el);
   btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', 'airPop');
@@ -4514,15 +4598,16 @@ function airPopOpen(btn, pin) {
   if (pin) { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
 }
 (() => {
-  const box = $('#stats'); if (!box) return;
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  for (const box of [$('#stats'), $('#tafAir')]) { if (!box) continue; // les valeurs encadrées de Sortie et Ultra, et celles de Commute
   box.addEventListener('click', e => { const b = e.target.closest('.air-q'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     if (AIR.pop && AIR.pop.btn === b && AIR.pop.pin) airPopClose(); else airPopOpen(b, true); });
-  const fine = matchMedia('(hover: hover) and (pointer: fine)');
   box.addEventListener('mouseover', e => { const b = e.target.closest('.air-q'); if (b && fine.matches) airPopOpen(b, false); });
   box.addEventListener('mouseout', e => { const p = AIR.pop; if (!p || p.pin || !fine.matches) return;
     const t = p.btn.closest('.stat.air'); if (t && e.relatedTarget && t.contains(e.relatedTarget)) return; // la bulle fait partie de la valeur : on peut y lire
     if (e.target.closest('.stat.air') === t) airPopClose(); });
+  }
   document.addEventListener('click', e => { if (AIR.pop && !e.target.closest('.air-pop, .air-q')) airPopClose(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && AIR.pop) { const b = AIR.pop.btn; airPopClose(); try { b.focus(); } catch (er) {} } });
 })();
@@ -8123,7 +8208,9 @@ function planLeaflet(slot, d) {
   L.polyline(seg, { color: panel, weight: 8, opacity: .9, interactive: false }).addTo(PLAN.lay); L.polyline(seg, { color: cssVar('--ink'), weight: 4, interactive: false }).addTo(PLAN.lay);
   const pin = (p, col) => L.circleMarker(p, { radius: 6, color: panel, weight: 2, fillColor: col, fillOpacity: 1, interactive: false }).addTo(PLAN.lay);
   pin(seg[0], cssVar('--tail')); pin(seg[seg.length - 1], d.night ? cssVar('--rain') : cssVar('--head'));
-  const fit = () => { PLAN.m.invalidateSize(); PLAN.m.fitBounds(L.latLngBounds(seg), { padding: [22, 22] }); };
+  // carte masquée (on vient de quitter Ultra, étape repliée) : sans taille, le cadrage donnait un zoom invalide et la carte de l'étape
+  // levait ensuite une erreur à chaque retour sur Ultra (vu le 16/12/2026) → on attend qu'elle soit visible
+  const fit = () => { if (!PLAN.el.isConnected || !PLAN.el.offsetWidth || !PLAN.el.offsetHeight) return; PLAN.m.invalidateSize(); PLAN.m.fitBounds(L.latLngBounds(seg), { padding: [22, 22] }); };
   requestAnimationFrame(fit);
 }
 function planLatLngs(i0, i1, n) { const P = S.P, st = Math.max(1, Math.floor((i1 - i0) / n)), o = []; for (let i = i0; i < i1; i += st) o.push([P.pts[i].lat, P.pts[i].lon]); o.push([P.pts[i1].lat, P.pts[i1].lon]); return o; }
