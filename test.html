@@ -11230,55 +11230,71 @@ async function pkBlob(p) {
     const at = Date.now();
     await idbRun('pois', 'readwrite', st => st.put({ key, at, built: ver, blob })).then(() => { (PK.stored || (PK.stored = new Set())).add(p.file); }, () => {});
     try { await idbRun('pois', 'readwrite', st => st.put({ key: 'pkm1|' + p.file, at, built: ver, bytes: blob.size })); } catch (e) {} // fiche légère pour Moi (voir pkStoredInfo)
+    setTimeout(() => { if (PK.split) PK.split.delete(p.file); pkSplit(p).catch(() => {}); }, 0); // pays téléchargé : rangé par cases tout de suite, la Carte n'aura pas à attendre
     return blob;
   })();
   PK.blobs.set(p.file, job); job.catch(() => PK.blobs.delete(p.file));
   return job;
 }
 // Parcourt un pack et range dans PK.tiles les points du rectangle (lecture rapide de lat / lon avant le JSON complet).
-async function pkScan(p, s, w, n, e) {
-  const blob = await pkBlob(p);
-  const rd = blob.stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
-  let buf = '';
-  const line = l => {
-    const i = l.indexOf('"lat":'); if (i < 0) return;
-    const lat = parseFloat(l.slice(i + 6, i + 20)); if (!(lat >= s && lat < n)) return;
-    const j = l.indexOf('"lon":', i); const lon = parseFloat(l.slice(j + 6, j + 20)); if (!(lon >= w && lon < e)) return;
-    let r; try { r = JSON.parse(l); } catch (x) { return; }
-    const k = Math.floor(lat / PM_TILE) + ':' + Math.floor(lon / PM_TILE);
-    let t = PK.tiles.get(k); if (!t) PK.tiles.set(k, (t = [])); else if (t.some(x => x.id === r.id)) return; // un point en double aux frontières
-    t.push(r);
-  };
-  for (;;) {
-    const { value, done } = await rd.read(); if (done) break;
-    buf += value; let nl;
-    while ((nl = buf.indexOf('\n')) >= 0) { line(buf.slice(0, nl)); buf = buf.slice(nl + 1); }
-  }
-  if (buf) line(buf);
+/* Lecture des packs par cases (16/12/2026, carte qui ramait avec le pack France sur iPhone). Avant : pour chaque nouvelle
+   zone, le pack du pays entier était décompressé et relu ligne par ligne (≈ 22 Mo compressés pour la France).
+   Désormais, un seul passage par version de pack (pkSplit) range les lignes par case de 0,1° dans IndexedDB
+   (pkt1|fichier|a:o, lignes NDJSON jointes) avec une fiche pkx1|fichier { built } ; ensuite, une zone ne lit que ses
+   cases (pkTiles). Le passage écrit par lots (≈ 4 Mo) pour ne jamais garder le pays entier en mémoire. */
+const pkVerOf = p => p.ver || (PK.idx.built + '|' + p.bytes);
+function pkTx(mode, fn) { // transaction sur « pois » avec accès direct au magasin (lectures / écritures enchaînées)
+  return idb().then(db => new Promise((ok, ko) => { const tx = db.transaction('pois', mode); const out = fn(tx.objectStore('pois')); tx.oncomplete = () => ok(out); tx.onerror = () => ko(tx.error); tx.onabort = () => ko(tx.error); }));
 }
-// Points des carrés demandés (clés « a:o » de 0,1°). Les packs lus sont ceux des carrés demandés (pas ceux de la marge) ;
-// les carrés de la marge ne sont marqués faits que si tous leurs packs ont été lus.
+async function pkSplit(p) {
+  PK.split = PK.split || new Map();
+  if (PK.split.has(p.file)) return PK.split.get(p.file);
+  const job = (async () => {
+    const ver = pkVerOf(p), mk = 'pkx1|' + p.file;
+    try { const m = await idbRun('pois', 'readonly', o => o.get(mk)); if (m && m.built === ver) return; } catch (e) {}
+    const pre = 'pkt1|' + p.file + '|';
+    try { await idbRun('pois', 'readwrite', o => o.delete(IDBKeyRange.bound(pre, pre + '\uffff'))); } catch (e) {}
+    const blob = await pkBlob(p);
+    const rd = blob.stream().pipeThrough(new DecompressionStream('gzip')).pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '', pend = new Map(), size = 0;
+    const flush = async () => {
+      if (!pend.size) return; const batch = pend; pend = new Map(); size = 0;
+      await pkTx('readwrite', st => { for (const [k, ls] of batch) { const key = pre + k, rq = st.get(key); rq.onsuccess = () => { const old = rq.result; st.put({ key, lines: (old ? old.lines + '\n' : '') + ls.join('\n') }); }; } });
+    };
+    const line = l => {
+      const i = l.indexOf('"lat":'); if (i < 0) return;
+      const lat = parseFloat(l.slice(i + 6, i + 20)), j = l.indexOf('"lon":', i), lon = parseFloat(l.slice(j + 6, j + 20)); if (!isFinite(lat) || !isFinite(lon)) return;
+      const k = Math.floor(lat / PM_TILE) + ':' + Math.floor(lon / PM_TILE);
+      let a = pend.get(k); if (!a) pend.set(k, (a = [])); a.push(l); size += l.length;
+    };
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += value; const parts = buf.split('\n'); buf = parts.pop();
+      for (const l of parts) if (l) line(l);
+      if (size > 4e6) await flush();
+    }
+    if (buf) line(buf);
+    await flush();
+    await idbRun('pois', 'readwrite', o => o.put({ key: mk, built: ver, at: Date.now() }));
+  })();
+  PK.split.set(p.file, job); job.catch(() => PK.split.delete(p.file));
+  return job;
+}
+// Points des carrés demandés (clés « a:o » de 0,1°) : seules leurs cases sont lues, une fois chaque pack rangé par pkSplit.
 async function pkTiles(keys) {
   await pkIndex();
   const need = keys.filter(k => !PK.done.has(k));
   if (need.length) {
-    let a0 = 1e9, a1 = -1e9, o0 = 1e9, o1 = -1e9; const packs = new Map();
-    for (const k of need) {
-      const [a, o] = k.split(':').map(Number); a0 = Math.min(a0, a); a1 = Math.max(a1, a); o0 = Math.min(o0, o); o1 = Math.max(o1, o);
-      for (const p of pkPacksFor(...pkTileRect(k))) packs.set(p.file, p);
+    const byKey = new Map(need.map(k => [k, pkPacksFor(...pkTileRect(k))])), packs = new Map();
+    for (const ps of byKey.values()) for (const p of ps) packs.set(p.file, p);
+    for (const p of packs.values()) await pkSplit(p);
+    const rows = await pkTx('readonly', st => { const out = []; for (const [k, ps] of byKey) for (const p of ps) { const rq = st.get('pkt1|' + p.file + '|' + k); rq.onsuccess = () => { if (rq.result) out.push([k, rq.result.lines]); }; } return out; });
+    for (const k of need) if (!PK.tiles.has(k)) PK.tiles.set(k, []);
+    for (const [k, txt] of rows) {
+      const t = PK.tiles.get(k), seen = new Set(t.map(x => x.id));
+      for (const l of txt.split('\n')) { if (!l) continue; let r; try { r = JSON.parse(l); } catch (x) { continue; } if (seen.has(r.id)) continue; seen.add(r.id); t.push(r); } // un point en double aux frontières
     }
-    a0 -= 3; a1 += 3; o0 -= 3; o1 += 3; // 0,3° de marge : les carrés voisins sont prêts quand on déplace la carte
-    const s = a0 * PM_TILE, n = (a1 + 1) * PM_TILE, w = o0 * PM_TILE, e = (o1 + 1) * PM_TILE, zk = [a0, a1, o0, o1, ...packs.keys()].join(',');
-    if (!PK.scans.has(zk)) {
-      const job = (async () => {
-        for (const p of packs.values()) await pkScan(p, s, w, n, e);
-        for (let a = a0; a <= a1; a++) for (let o = o0; o <= o1; o++) {
-          const k = a + ':' + o; if (pkPacksFor(...pkTileRect(k)).every(p => packs.has(p.file))) PK.done.add(k);
-        }
-      })();
-      PK.scans.set(zk, job); job.finally(() => PK.scans.delete(zk));
-    }
-    await PK.scans.get(zk);
+    for (const k of need) PK.done.add(k);
   }
   return new Map(keys.map(k => [k, PK.tiles.get(k) || []]));
 }
@@ -11418,7 +11434,7 @@ async function offGet(files, btn) {
   if (btn) btn.disabled = true; offMsg(''); let fail = [];
   for (const f of files) {
     const p = (PK.idx.packs || []).find(x => x.file === f); if (!p) continue;
-    offMsg(T("Téléchargement · {0}…", [pkCcName(p)])); PK.blobs.delete(f);
+    offMsg(T("Téléchargement · {0}…", [pkCcName(p)])); PK.blobs.delete(f); if (PK.split) PK.split.delete(f);
     try { await pkBlob(p); } catch (e) { fail.push(pkCcName(p)); }
   }
   if (btn) btn.disabled = false;
@@ -11426,7 +11442,7 @@ async function offGet(files, btn) {
   offChanged(); await offRender();
 }
 async function offDel(files) {
-  for (const f of files) { try { await idbRun('pois', 'readwrite', o => o.delete('pk1|' + f)); await idbRun('pois', 'readwrite', o => o.delete('pkm1|' + f)); } catch (e) {} if (PK.stored) PK.stored.delete(f); PK.blobs.delete(f); }
+  for (const f of files) { try { await idbRun('pois', 'readwrite', o => o.delete('pk1|' + f)); await idbRun('pois', 'readwrite', o => o.delete('pkm1|' + f)); await idbRun('pois', 'readwrite', o => o.delete('pkx1|' + f)); await idbRun('pois', 'readwrite', o => o.delete(IDBKeyRange.bound('pkt1|' + f + '|', 'pkt1|' + f + '|\uffff'))); } catch (e) {} if (PK.split) PK.split.delete(f); if (PK.stored) PK.stored.delete(f); PK.blobs.delete(f); }
   offMsg(T("Supprimé.")); offChanged(); await offRender();
 }
 const offArm = (b, fn) => { if (b.dataset.arm) { clearTimeout(+b.dataset.arm); fn(); return; } const old = b.textContent; b.classList.add('arm'); b.textContent = T("Confirmer ?"); b.dataset.arm = setTimeout(() => { b.classList.remove('arm'); b.textContent = old; delete b.dataset.arm; }, 4000); };
