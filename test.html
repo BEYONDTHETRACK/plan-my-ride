@@ -4860,14 +4860,34 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
       const ko = () => { this._el.innerHTML = `<p class="hint" style="padding:16px">${escH(T("La carte n'a pas pu se charger (connexion requise)."))}</p>`; };
       if (!ok || !this._map) { ko(); return; }
       if (!this._gl) {
-        this._dark = sglDark();
         // MapLibre 6 lève une erreur si la carte graphique refuse WebGL2 : message, au lieu d'une carte vide
-        try { this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1 }); }
-        catch (e) { this._gl = null; ko(); return; }
+        if (!this._mk()) { ko(); return; }
         SGL.layers.add(this);
       }
-      this._sz = ''; this._view();
+      this._sz = ''; this._chk = 0; this._view();
     });
+  },
+  _mk() { // crée la carte MapLibre du fond ; false si la carte graphique refuse
+    this._dark = sglDark();
+    try { this._gl = new maplibregl.Map({ container: this._el, style: sglStyle(SGL_PAL[this._dark ? 'dark' : 'light']), interactive: false, attributionControl: false, fadeDuration: 0, center: [0, 0], zoom: 1 }); }
+    catch (e) { this._gl = null; return false; }
+    return true;
+  },
+  /* Fond figé (16/12/2026, vidéo d'Antoine sur iPhone : une trace d'Ardèche dessinée sur le fond resté à Marrakech, qui ne suivait
+     plus ni les changements de parcours ni le zoom). Le téléphone peut retirer à la page son contexte graphique (WebGL) : MapLibre
+     ne dessine alors plus rien et l'ancienne image reste à l'écran. On le vérifie au plus une fois par seconde quand la vue bouge,
+     et au retour de l'app au premier plan : contexte perdu → la carte MapLibre est jetée et refaite (`_heal`). */
+  _dead() { const g = this._gl; if (!g) return false; try { const c = g.getCanvas().getContext('webgl2'); return !c || c.isContextLost(); } catch (e) { return false; } },
+  _check() {
+    const now = Date.now(); if (now - (this._chk || 0) < 1000) return; this._chk = now;
+    if (this._gl ? this._dead() : this._broken) this._heal();
+  },
+  _heal() {
+    if (!this._map || !this._el || typeof maplibregl === 'undefined') return;
+    if (this._gl) { try { this._gl.remove(); } catch (e) {} }
+    this._gl = null; clearTimeout(this._animT); this._animOn = false; this._el.innerHTML = ''; this._el.className = 'sgl';
+    this._broken = !this._mk(); // refusé cette fois : nouvel essai au prochain mouvement de la carte
+    if (!this._broken) { this._sz = ''; SGL.healed++; this._view(); try { toast(T("Fond de carte relancé."), 2500); } catch (e) {} }
   },
   onRemove(map) { this._unanim(); map.off('move zoom rotate viewreset resize zoomend', this._sync); map.off('zoomanim', this._anim); if (this._el) { this._el.style.display = 'none'; this._el.remove(); } this._map = null; },
   /* Zoom animé de Leaflet (molette, + / −, double-clic, fin de pincement) : pendant ~250 ms les volets Leaflet sont
@@ -4897,7 +4917,9 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
     if (k !== this._sz && w && h) { this._sz = k; g.resize(); }
   },
   _view() {
-    const m = this._map, g = this._gl; if (!m || !g) return;
+    const m = this._map; if (!m) return;
+    this._check();
+    const g = this._gl; if (!g) return;
     if (m._animatingZoom) return; // transition en cours : le canvas suit par la transformation CSS
     const c = m.getCenter(), z = m.getZoom();
     try { this._fit(); g.jumpTo({ center: [c.lng, c.lat], zoom: Math.max(0, z - 1), bearing: m.getBearing ? -m.getBearing() : 0 }); } catch (er) {}
@@ -4905,7 +4927,9 @@ const SillageGL = (typeof L !== 'undefined') && L.Layer.extend({
   },
   retheme() { const d = sglDark(); if (this._gl && d !== this._dark) { this._dark = d; this._gl.setStyle(sglStyle(SGL_PAL[d ? 'dark' : 'light'])); } }
 });
-const SGL = { layers: new Set(), retheme() { SGL.layers.forEach(l => l.retheme()); } };
+const SGL = { layers: new Set(), healed: 0, retheme() { SGL.layers.forEach(l => l.retheme()); } };
+// retour au premier plan (app rouverte, onglet réaffiché) : chaque fond vérifie son contexte graphique et se recale
+document.addEventListener('visibilitychange', () => { if (!document.hidden) SGL.layers.forEach(l => { l._chk = 0; try { l._view(); } catch (e) {} }); });
 function sglOn(m) { let f = false; if (m && typeof SillageGL === 'function') m.eachLayer(l => { if (l instanceof SillageGL) f = true; }); return f; }
 /* Image du fond Sillage (vignettes de Mes parcours, export image) : une carte MapLibre hors écran, toujours en thème clair,
    réutilisée et appelée une demande à la fois ; null si les tuiles ne sont pas venues en 20 s. */
@@ -4913,6 +4937,8 @@ let SGL_SHOT = null, SGL_Q = Promise.resolve();
 function sglShot(o) { // { lon, lat, zoom (MapLibre), w, h, pr }
   const job = SGL_Q.then(async () => {
     if (!(await sglLoad())) return null;
+    if (SGL_SHOT) { let lost = false; try { const c = SGL_SHOT.getCanvas().getContext('webgl2'); lost = !c || c.isContextLost(); } catch (e) {}
+      if (lost) { const el0 = SGL_SHOT.getContainer(); try { SGL_SHOT.remove(); } catch (e) {} if (el0) el0.remove(); SGL_SHOT = null; } } // contexte graphique perdu : carte refaite
     if (!SGL_SHOT) {
       const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:-30000px;top:0;width:64px;height:64px;pointer-events:none'; document.body.appendChild(el);
       SGL_SHOT = new maplibregl.Map({ container: el, style: sglStyle(SGL_PAL.light), interactive: false, attributionControl: false, fadeDuration: 0, preserveDrawingBuffer: true, center: [0, 0], zoom: 1 });
@@ -9562,7 +9588,12 @@ async function libDelete(id) {
   stopsLocal(id, null); // les étapes du tracé partent avec le parcours
   const m = LIB.list.find(x => x.id === id); if (!m) return;
   try { await idbRun('pts', 'readwrite', st => st.delete(id)); await idbRun('meta', 'readwrite', st => st.delete(id)); } catch (e) {}
-  const sb = await sbIfLogged(); if (sb) await sb.from('routes').delete().eq('user_id', SB_UID).eq('id', id);
+  // 16/12/2026 (Antoine : des parcours supprimés revenaient) : la ligne du compte n'est plus effacée mais vidée et marquée
+  // supprimée (deleted_at). Sans cette marque, un autre appareil qui avait encore sa copie la renvoyait au compte à son démarrage
+  // (libInit), et le parcours réapparaissait partout. La trace, elle, est bien retirée du compte (pts vidé).
+  const sb = await sbIfLogged();
+  if (sb) { const { error } = await sb.from('routes').update({ deleted_at: new Date().toISOString(), pts: [], stops: null, wx: null, wx_at: null }).eq('user_id', SB_UID).eq('id', id);
+    if (error) await sb.from('routes').delete().eq('user_id', SB_UID).eq('id', id); }
   LIB.list = LIB.list.filter(x => x.id !== id);
   if (LIB.current === id) { LIB.current = ''; try { localStorage.removeItem('pmr-last-route'); } catch (e) {} }
   libRender();
@@ -9579,15 +9610,17 @@ async function libInit() {
   window.SILLAGE_BOOTED = true; // parcours de départ rouvert : native.js peut maintenant importer un GPX reçu d'une autre appli sans se le faire remplacer
   // Compte : récupère la liste, et envoie les parcours qui ne sont que sur ce navigateur.
   const sb = await sbIfLogged(); if (!sb) return;
-  const { data, error } = await sb.from('routes').select('id,name,km,dplus,used_at,deleted_at,kind').eq('user_id', SB_UID).order('used_at', { ascending: false }).limit(200);
+  const [{ data, error }, { data: gone }] = await Promise.all([
+    sb.from('routes').select('id,name,km,dplus,used_at,kind').eq('user_id', SB_UID).is('deleted_at', null).order('used_at', { ascending: false }).limit(200),
+    sb.from('routes').select('id').eq('user_id', SB_UID).not('deleted_at', 'is', null).limit(2000)]);
   if (error) return;
-  // parcours supprimés par un admin (page Admin) : retirés de ce navigateur au lieu d'être renvoyés au compte
-  for (const r of (data || []).filter(r => r.deleted_at)) {
+  // parcours supprimés (sur un autre appareil, ou par un admin) : retirés de celui-ci au lieu d'être renvoyés au compte
+  for (const r of gone || []) {
     try { await idbRun('pts', 'readwrite', st => st.delete(r.id)); await idbRun('meta', 'readwrite', st => st.delete(r.id)); } catch (e) {}
     LIB.list = LIB.list.filter(x => x.id !== r.id);
     if (LIB.current === r.id) { LIB.current = ''; try { localStorage.removeItem('pmr-last-route'); } catch (e) {} }
   }
-  for (const r of (data || []).filter(r => !r.deleted_at)) { const { deleted_at, ...m } = r; if (!m.kind) delete m.kind; libUpsert({ ...m, remote: true }); }
+  for (const r of data || []) { const m = { ...r }; if (!m.kind) delete m.kind; libUpsert({ ...m, remote: true }); }
   await kindFix();
   libRender(); tafFixedRet();
   if (!S.P) { last = startId(); if (last) { LIB.keepMode = true; try { await libOpen(last); } finally { LIB.keepMode = false; } } }

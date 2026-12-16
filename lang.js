@@ -1219,6 +1219,7 @@ window.PMR_I18N = {
     "Véloroute du Rhin": "Rhine Cycle Route",
     "Véloroute du Rhône": "Rhone Cycle Route",
     "Véloroute de la Meuse": "Meuse Cycle Route",
+    "Fond de carte relancé.": "Basemap restarted.",
     "Plutôt ensoleillé": "Mostly sunny",
     "Éclaircies": "Sunny spells",
     "Épicerie": "Grocery",
