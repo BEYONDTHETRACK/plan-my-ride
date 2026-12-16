@@ -144,7 +144,7 @@ header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block
 aside.settings{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:18px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
 @media (max-width:920px){aside.settings{position:static}}
 .field{display:flex;flex-direction:column;gap:6px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .field input[type=date],.field input[type=time],.field input[type=number]{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;width:100%;font-family:var(--f-mono);font-size:14px}
 .range{display:flex;align-items:center;gap:10px}
 .range input{flex:1;accent-color:var(--accent)}
@@ -240,7 +240,9 @@ body.fs-lock{overflow:hidden}
 /* heure en deux listes (heure | minutes) à la place de <input type=time> (16/12/2026) : voir timeSel() */
 .ts-src{display:none!important}
 .tsel{display:inline-flex;gap:6px;align-items:center;min-width:0}
-.tsel select{font-family:var(--f-mono);font-size:14px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 6px;min-width:0;flex:1 1 0;color:var(--ink)}
+.tsel select{-webkit-appearance:none;appearance:none;font-family:var(--f-mono);font-size:14px;line-height:1.4;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238f9a94' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center/12px;border-radius:6px;padding:8px 22px 8px 10px;min-width:64px;width:0;flex:1 1 0;color:var(--ink);text-align:left}
+/* même hauteur que le champ date d'à côté (iOS dessine le date plus haut), et cible tactile de 44 px */
+.field input[type=date],.field .tsel select{min-height:44px}
 .tsel .ts-sep{font-family:var(--f-mono);color:var(--muted)}
 .field .tsel,.rp-wxf .tsel{display:flex;width:100%}
 .rp-wxf .tsel{flex:1 1 0;width:auto}
