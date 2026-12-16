@@ -229,3 +229,12 @@ La carte hors ligne d'une trace (boutons « Zone hors ligne » `#ocZoneBtn` et �
 - `#sumSec` : identifiant donné au résumé le même jour. Les règles le visaient par `section[aria-label="Résumé"]`, étiquette que la traduction anglaise change en « Summary » : en anglais, le verdict perdait sa place et son cadre. index.html a encore l'ancien sélecteur (11 fois) : corrigé à la prochaine mise en ligne.
 - Carte de l'étape (Ultra) : `fit` ne cadre plus une carte sans taille (en quittant Ultra, le cadrage donnait un zoom invalide et une erreur « Invalid LatLng » au retour). Reste vu en essai, non traité : en quittant Commute, `map.invalidateSize()` (changement de mode) peut lever la même erreur une fois sur la carte principale, qui se redessine ensuite.
 - Essais (faux compte, fausses sources, écran de téléphone) : ordre des blocs dans les trois modes en français et en anglais, grand écran inchangé, cases de Commute et leurs bulles, aucune demande d'air en Ultra. Pas essayé : compte gratuit, vrai téléphone.
+
+## Conseil de tenue (16/12/2026, test.html seulement, demande d'Antoine)
+Retour d'un testeur : « manchettes et coupe-vent » affiché pour un ressenti de 4 à 10 °C, beaucoup trop léger. Une seule fonction `tenueTxt(amin, amax, wet)` sert désormais au résumé Sortie / Ultra (phrase ajoutée après la ligne des températures) et au conseil Commute (`tdAdvice`, qui ne parle plus lui-même de gants ni de manchettes). Règle validée par Antoine, inspirée d'un guide de tenues par température, appliquée au **ressenti le plus froid** (choix d'Antoine), indiqué dans la phrase (« Pour un ressenti de 4 °C au plus froid, … ») :
+- sous 0 °C : tenue d'hiver complète (3 couches, collant thermique, gants d'hiver, bonnet, cache-cou, couvre-chaussures) ;
+- 0 à 8 °C : tenue d'hiver (sous-maillot chaud, veste coupe-vent, collant, gants longs, cache-cou, couvre-chaussures) ;
+- 8 à 15 °C : mi-saison (manches longues et coupe-vent léger, jambières, gants mi-saison) ;
+- 15 à 20 °C : manches courtes, manchettes et gilet léger en option ;
+- 20 °C et plus : rien (« pense à boire souvent » au-delà de 30 °C en Sortie, « bidon plein » au-delà de 28 °C en Commute, inchangés).
+En plus : « veste de pluie » si pluie prévue (Sortie : dès 0,3 mm ; Commute : dès 0,2 mm) ; « une couche à retirer en route (jusqu'à X °C ressentis) » si le ressenti varie de 10 °C ou plus, seulement sous 20 °C au plus froid. Le titre du résumé (« froid », « fraîcheur ») et les pastilles de niveau ne changent pas. Pas encore dans `index.html`.

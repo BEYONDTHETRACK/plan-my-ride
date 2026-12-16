@@ -4709,7 +4709,8 @@ function renderSummary(opt) {
     S1.push(T("Vent de face sur <b>{0} %</b> du parcours{1}, de dos sur {2} %{3}{4}", [headP, where, tailP, st.hasGust ? T(", rafales jusqu'à {0} km/h", [fV(st.gust)]) : '', Math.abs(avgHead) < 4 ? T(" : peu d'effet sur ta vitesse.") : avgHead > 0 ? T(" : il te ralentira.") : T(" : il t'aidera.")]));
     S1.push((Math.round(st.tmin) === Math.round(st.tmax) ? T("Température autour de {0} °C", [deg(st.tmin)]) : T("Températures de {0} à {1} °C", [deg(st.tmin), deg(st.tmax)]))
       + (Math.round(st.amin) === Math.round(st.tmin) && Math.round(st.amax) === Math.round(st.tmax) ? '' : T(", ressenti de {0} à {1} °C", [deg(st.amin), deg(st.amax)]))
-      + (st.amin < 3 ? T(" : gants, couvre-chaussures et coupe-vent conseillés.") : st.amin < 8 ? T(" : prévoir manchettes et coupe-vent.") : st.amax > 30 ? T(" : pense à boire souvent.") : '.'));
+      + (st.amax > 30 ? T(" : pense à boire souvent.") : '.'));
+    { const tn = tenueTxt(st.amin, st.amax, !dry); if (tn) S1[S1.length - 1] += ' ' + tn; }
     const sky = sunPct < 5 ? T("Ciel couvert") : sunPct >= 95 ? T("Grand soleil") : T("Soleil {0} % du temps en selle", [n0(sunPct)]);
     S1.push(st.nightH > 0.1 ? T("{0}, et {1} de nuit : éclairage indispensable.", [sky, nb(durTxt(st.nightH))]) : `${sky}${sunPct < 5 || sunPct >= 95 ? T(" tout du long") : ''}.`);
     const VI = { clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', rain: '<path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.5A3.5 3.5 0 0117 15zM9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
@@ -8652,13 +8653,30 @@ function tdLine(w) {
 function tdAdvice(w) {
   if (!w) return '';
   const out = [];
-  if (w.rain >= 0.2) out.push(T("veste de pluie"));
-  if (w.tmin < 0) out.push(T("gants d'hiver et couvre-chef")); else if (w.tmin < 4) out.push(T("gants longs")); else if (w.tmin < 8) out.push(T("manchettes ou coupe-vent"));
   if (w.dark > 0.3) out.push(T("lumières"));
   if (w.gust >= GUST_WARN) out.push(T("prudence, rafales à {0} km/h", [fV(w.gust)]));
   if (w.tmax > 28) out.push(T("bidon plein"));
-  if (!out.length) return T("Rien de spécial à prévoir.");
-  const t = out.join(', '); return t.charAt(0).toUpperCase() + t.slice(1) + '.';
+  const tn = tenueTxt(w.tmin, w.tmax, w.rain >= 0.2);
+  if (!out.length) return tn || T("Rien de spécial à prévoir.");
+  const t = out.join(', '); return (tn ? tn + ' ' : '') + t.charAt(0).toUpperCase() + t.slice(1) + '.';
+}
+/* Conseil de tenue (16/12/2026, demande d'Antoine après le retour d'un testeur : « manchettes et coupe-vent » trop léger
+   pour un ressenti de 4 à 10 °C). Même règle en Sortie, Ultra et Commute, calculée sur le ressenti le plus froid
+   (air + vent de la vitesse), qui est indiqué dans la phrase. Tranches : < 0, 0–8, 8–15, 15–20 °C ; rien au-dessus de 20.
+   En plus : veste de pluie si pluie prévue ; « une couche à retirer en route » si le ressenti varie de 10 °C ou plus
+   (seulement quand il fait moins de 20 °C au plus froid). */
+function tenueTxt(amin, amax, wet) {
+  if (!isFinite(amin)) return '';
+  const base = amin < 0 ? T("tenue d'hiver complète : 3 couches, collant thermique, gants d'hiver, bonnet, cache-cou et couvre-chaussures")
+    : amin < 8 ? T("tenue d'hiver : sous-maillot chaud, veste coupe-vent, collant, gants longs, cache-cou et couvre-chaussures")
+    : amin < 15 ? T("mi-saison : manches longues et coupe-vent léger, jambières, gants mi-saison")
+    : amin < 20 ? T("manches courtes, manchettes et gilet léger en option") : '';
+  const extra = [];
+  if (wet) extra.push(T("veste de pluie"));
+  if (base && isFinite(amax) && amax - amin >= 10) extra.push(T("une couche à retirer en route (jusqu'à {0} °C ressentis)", [fT(amax)]));
+  if (!base && !extra.length) return '';
+  const s = base ? [T("Pour un ressenti de {0} °C au plus froid, {1}", [fT(amin), base]), ...extra].join(' ; ') : extra.join(' ; ');
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
 }
 function tafDayRender(laps, vs, fmtL) {
   const el = $('#tafDay'); el.hidden = false;
