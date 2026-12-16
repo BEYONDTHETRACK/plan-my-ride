@@ -247,7 +247,9 @@ body.fs-lock{overflow:hidden}
 .dchips::-webkit-scrollbar{display:none}
 .dchip{flex:none;height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px/1 var(--f-body);white-space:nowrap;cursor:pointer}
 .dchip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
-.ds-src{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none}
+.dmore{position:relative;overflow:hidden;flex:none}
+.dmore[hidden]{display:none}
+.dmore>input.ds-src{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:.011;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
 .tstep{display:flex;gap:8px;align-items:center}
 .tstep>button{flex:none;width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 22px/1 var(--f-body);cursor:pointer;touch-action:manipulation}
 .tstep .tsv{position:relative;flex:1;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font:500 20px var(--f-mono);color:var(--ink)}
@@ -8755,25 +8757,26 @@ function timeSel(inp) {
    par-dessus). Même principe que timeSel : l'input reste la source, input + change déclenchés à chaque choix. */
 function dayChips(inp) {
   if (!inp || inp._ds) return; inp._ds = 1;
+  // « Autre… » (17/12/2026) : sur iPhone, showPicker() sur un champ caché n'ouvre rien ; le vrai champ date est posé,
+  // transparent, sur la pastille, et c'est le doigt qui le touche : iOS ouvre alors son calendrier.
   const box = document.createElement('div'); box.className = 'dchips'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', T("Jour du départ"));
-  inp.after(box); inp.classList.add('ds-src');
+  const list = document.createElement('span'); list.style.display = 'contents';
+  const more = document.createElement('label'); more.className = 'dchip dmore'; more.textContent = T("Autre…");
+  inp.after(box); box.append(list, more); more.append(inp); inp.classList.add('ds-src');
   const fire = v => { TS_DESC.set.call(inp, v); render(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
   const lbl = (d, k) => k === 0 ? T("Auj.") : k === 1 ? T("Demain") : (s => s.charAt(0).toUpperCase() + s.slice(1))(d.toLocaleDateString(LOC, { weekday: 'short' }).replace('.', '') + '. ' + d.getDate());
   function render() {
     const v = TS_DESC.get.call(inp), t0 = new Date(); t0.setHours(12, 0, 0, 0);
     const days = []; for (let k = 0; k < 7; k++) { const d = new Date(t0); d.setDate(d.getDate() + k); const y = ymd(d); if ((!inp.min || y >= inp.min) && (!inp.max || y <= inp.max)) days.push([y, lbl(d, k)]); }
-    if (v && !days.some(x => x[0] === v)) { const d = new Date(v + 'T12:00'); days.push([v, (s => s.charAt(0).toUpperCase() + s.slice(1))(d.toLocaleDateString(LOC, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, ''))]); }
-    const more = !inp.max || days.length < 7;
-    box.innerHTML = days.map(([y, l]) => `<button type="button" class="dchip" data-d="${y}" aria-pressed="${y === v}">${escH(l)}</button>`).join('')
-      + (more ? `<button type="button" class="dchip" data-more="1">${escH(T("Autre…"))}</button>` : '');
-    const on = box.querySelector('[aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (v && !days.some(x => x[0] === v)) { const d = new Date(v + 'T12:00'); days.push([v, lbl(d, 9) + ' ' + d.toLocaleDateString(LOC, { month: 'short' })]); }
+    list.innerHTML = days.map(([y, l]) => `<button type="button" class="dchip" data-d="${y}" aria-pressed="${y === v}">${escH(l)}</button>`).join('');
+    more.hidden = !(!inp.max || days.length < 7);
+    const on = list.querySelector('[aria-pressed="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   box.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.d) { fire(b.dataset.d); return; }
-    try { if (inp.showPicker) { inp.showPicker(); return; } } catch (er) {}
-    inp.focus(); inp.click();
+    const b = e.target.closest('button[data-d]'); if (b) fire(b.dataset.d);
   });
+  more.addEventListener('click', e => { if (e.target !== inp) { try { inp.showPicker && inp.showPicker(); } catch (er) {} } }); // ordinateur : clic à côté du champ
   inp.addEventListener('change', () => render());
   Object.defineProperty(inp, 'value', { configurable: true, get() { return TS_DESC.get.call(this); }, set(v) { TS_DESC.set.call(this, v); render(); } });
   for (const a of ['min', 'max']) { const ds = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, a); Object.defineProperty(inp, a, { configurable: true, get() { return ds.get.call(this); }, set(v) { ds.set.call(this, v); render(); } }); }
