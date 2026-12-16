@@ -7,6 +7,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 //   → réponse JSON d'Open-Meteo telle quelle (même statut), en-tête x-om: hit | miss.
 // POST { q, api: 'ensemble' } (depuis le 31/10/2026, tendance sur 5 semaines des admins) : même chose avec /v1/ensemble
 //   (customer-ensemble-api), cache 3 h ; appels estimés × nombre de scénarios (31 pour gfs05) ; admins actifs seulement.
+// POST { q, api: 'air' } (depuis le 16/12/2026, carte « Air, UV et humidité ») : même chose avec /v1/air-quality
+//   (customer-air-quality-api, données Copernicus CAMS), cache 3 h, mêmes comptes et même quota que les prévisions.
 // POST { ping: true } → { ok, status } : vérifie que la clé est acceptée (petite requête, jamais la clé renvoyée).
 // Cache partagé entre tous les comptes : table om_cache (clé = SHA-256 de q), 30 min.
 // Compteur : om_usage (demandes, réponses du cache, appels décomptés par Open-Meteo, estimés comme eux :
@@ -27,7 +29,8 @@ const err = (e: string, status: number) => out(JSON.stringify({ error: true, rea
 
 const API = 'https://customer-api.open-meteo.com/v1/forecast';
 const API_ENS = 'https://customer-ensemble-api.open-meteo.com/v1/ensemble';
-const TTL = 30 * 60e3, TTL_ENS = 3 * 3600e3;
+const API_AIR = 'https://customer-air-quality-api.open-meteo.com/v1/air-quality';
+const TTL = 30 * 60e3, TTL_ENS = 3 * 3600e3, TTL_AIR = 3 * 3600e3;
 // Scénarios par modèle d'ensemble (Open-Meteo compte chaque scénario comme un lieu de plus, à peu près)
 const ENS_MEMBERS: Record<string, number> = { gfs05: 31, gfs025: 31, gfs_seamless: 31, gem_global: 21, ecmwf_ifs025: 51, ecmwf_aifs025: 51, icon_seamless: 40 };
 const MAX_BODY = 4_000_000;
@@ -69,11 +72,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const q = typeof body.q === 'string' ? body.q : '';
-  const ens = body.api === 'ensemble';
+  const ens = body.api === 'ensemble', air = body.api === 'air';
   if (!q || q.length > 12000 || !/^latitude=[-0-9.,]+&longitude=[-0-9.,]+&[A-Za-z0-9_=&,.:%-]+$/.test(q) || /(^|&)apikey=/i.test(q)) return err('query', 400);
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const k = await sha((ens ? 'ens|' : '') + q);
+  const k = await sha((ens ? 'ens|' : air ? 'air|' : '') + q);
   const { data: hit } = await db.from('om_cache').select('body,exp').eq('key', k).maybeSingle();
   if (hit && Date.parse(hit.exp) > Date.now()) {
     await db.rpc('om_count', { n: 0, hit: true }).then(() => {}, () => {});
@@ -93,7 +96,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let r: Response;
-  try { r = await fetch(`${ens ? API_ENS : API}?${q}&apikey=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(35000) }); }
+  try { r = await fetch(`${ens ? API_ENS : air ? API_AIR : API}?${q}&apikey=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(35000) }); }
   catch (_) { return err('upstream', 504); }
   const t = await r.text();
   // attendus avant de répondre (le moteur peut s'arrêter dès la réponse envoyée)
@@ -101,7 +104,7 @@ Deno.serve(async (req: Request) => {
     db.rpc('om_count', { n, hit: false }).then(() => {}, () => {}),
     r.ok ? db.rpc('om_user_add', { uid: who.sub, n }).then(() => {}, () => {}) : null,
     r.ok && t.length < MAX_BODY
-      ? db.from('om_cache').upsert({ key: k, body: t, exp: new Date(Date.now() + (ens ? TTL_ENS : TTL)).toISOString(), updated_at: new Date().toISOString() }).then(() => {}, () => {})
+      ? db.from('om_cache').upsert({ key: k, body: t, exp: new Date(Date.now() + (ens ? TTL_ENS : air ? TTL_AIR : TTL)).toISOString(), updated_at: new Date().toISOString() }).then(() => {}, () => {})
       : null,
   ]);
   return out(t, r.status, { 'x-om': 'miss' });
