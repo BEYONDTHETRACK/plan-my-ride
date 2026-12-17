@@ -1279,6 +1279,9 @@ body.pm-placing .pm-loc{bottom:16px}
 .rp-ele path.a{fill:var(--rain);opacity:.22}
 .rp-ele path.l{fill:none;stroke:var(--rain);stroke-width:1.6;vector-effect:non-scaling-stroke}
 .rp-ele text{font:600 10px var(--f-body);fill:var(--muted)}
+.rp-ele{cursor:crosshair;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.rp-ele line.cur{stroke:var(--ink,#14201b);stroke-width:1.4;vector-effect:non-scaling-stroke}
+.leaflet-tooltip.rp-hovt{font:600 12px var(--f-body);padding:3px 7px;white-space:nowrap}
 .rp-bar .seg2 button{min-height:40px;font-weight:600}
 .rp-row{display:flex;gap:8px;flex-wrap:wrap}
 .rp-row .btn{flex:1 1 0;min-height:44px;white-space:nowrap;text-align:center;justify-content:center}
@@ -12886,7 +12889,7 @@ function rpFull() { // tous les tronçons bout à bout ; null tant qu'il en manq
 function rpEle(P) {
   const el = $('#rpEle'), can = !!(P && P.hasEle && P.total >= 0.2), st = $('#rpStats');
   st.classList.toggle('noele', !can); st.setAttribute('aria-expanded', String(can && RP.ele));
-  if (!can || !RP.ele) { el.setAttribute('hidden', ''); el.innerHTML = ''; return; } // SVG : pas de propriété .hidden
+  if (!can || !RP.ele) { rpHovOff(); el.setAttribute('hidden', ''); el.innerHTML = ''; return; } // SVG : pas de propriété .hidden
   const W = 300, H = 54, top = 12, n = P.n, step = Math.max(1, Math.floor(n / 300)), lo = P.emin, hi = Math.max(P.emax, lo + 20);
   let d = '';
   for (let i = 0; i < n; i += step) d += `${d ? 'L' : 'M'}${(P.d[i] / P.total * W).toFixed(1)},${(H - (P.es[i] - lo) / (hi - lo) * (H - top)).toFixed(1)}`;
@@ -12895,6 +12898,22 @@ function rpEle(P) {
   el.setAttribute('aria-label', T("Profil d'altitude : de {0} à {1} m", [fE(P.emin), fE(P.emax)]));
   el.removeAttribute('hidden');
 }
+/* Survol du profil d'altitude (17/12/2026, demande d'Antoine) : la souris (ou le doigt qui glisse) sur le profil montre le point
+   correspondant sur la carte, avec le km, l'altitude et, si la météo est ouverte, l'heure de passage. Un trait vertical suit sur le profil. */
+function rpHovAt(clientX) {
+  const P = RP.P, el = $('#rpEle'); if (!P || !PM.map || el.hasAttribute('hidden')) return rpHovOff();
+  const r = el.getBoundingClientRect(), f = Math.min(1, Math.max(0, (clientX - r.left) / r.width)), km = f * P.total;
+  let lo = 0, hi = P.n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P.d[m] < km) lo = m + 1; else hi = m; }
+  const q = P.pts[lo], ll = [q.lat, q.lon];
+  let ln = el.querySelector('line.cur'); if (!ln) { ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); ln.setAttribute('class', 'cur'); ln.setAttribute('y1', '0'); ln.setAttribute('y2', '54'); el.appendChild(ln); }
+  const x = (P.d[lo] / P.total * 300).toFixed(1); ln.setAttribute('x1', x); ln.setAttribute('x2', x);
+  let txt = `km ${fD(P.d[lo])}`; if (P.hasEle && isFinite(P.es[lo])) txt += ` · ${fE(P.es[lo])} ${UL.m}`;
+  if (RPW.on && RPW.v > 0) { try { txt += ` · ${hm.format(new Date(rpwT0() + P.d[lo] / RPW.v * 3600e3))}`; } catch (e) {} }
+  if (!RP.hov) RP.hov = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#14201b', fillOpacity: 1, interactive: false })
+    .bindTooltip('', { permanent: true, direction: 'top', offset: [0, -8], className: 'rp-hovt' });
+  RP.hov.setLatLng(ll); if (!PM.map.hasLayer(RP.hov)) RP.hov.addTo(PM.map); RP.hov.setTooltipContent(txt);
+}
+function rpHovOff() { if (RP.hov && PM.map) RP.hov.remove(); const ln = document.querySelector('#rpEle line.cur'); if (ln) ln.remove(); }
 function rpDraw() {
   if (!PM.map) return;
   if (!RP.layer) RP.layer = L.layerGroup();
@@ -13147,7 +13166,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
 function rpExit() {
   if (!PM.plan) return;
   PM.plan = false; document.body.classList.remove('pm-planning', 'rp-chips'); $('#rpChipsBtn').hidden = true; setTimeout(() => { if (PM.map) PM.map.invalidateSize(); }, 80); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
-  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); if (RPW.flow) RPW.flow.off(); rpwPlayStop(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); rpHovOff(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); if (RPW.flow) RPW.flow.off(); rpwPlayStop(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
 function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }
@@ -13208,6 +13227,11 @@ if (IS_TEST) {
     if (a === 'rm') RP.wps.splice(i, 1); else { const t = RP.wps[i]; RP.wps[i] = RP.wps[j]; RP.wps[j] = t; }
     if (PM.map) PM.map.closePopup(); rpSync(); });
   try { RP.ele = localStorage.getItem('pmr-rp-ele') === '1'; } catch (e) {}
+  { const pe = $('#rpEle'); // survol du profil → point sur la carte
+    pe.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { try { pe.setPointerCapture(e.pointerId); } catch (x) {} } rpHovAt(e.clientX); });
+    pe.addEventListener('pointermove', e => rpHovAt(e.clientX));
+    pe.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') rpHovOff(); });
+    ['pointerup', 'pointercancel'].forEach(t => pe.addEventListener(t, e => { if (e.pointerType !== 'mouse') setTimeout(rpHovOff, 1200); })); }
   $('#rpStats').addEventListener('click', () => { if ($('#rpStats').classList.contains('noele')) return; RP.ele = !RP.ele; try { localStorage.setItem('pmr-rp-ele', RP.ele ? '1' : '0'); } catch (e) {} rpUI(); }); // profil d'altitude replié ou déplié
   $('#rpProf').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === RP.prof) return; rpPush(); RP.prof = b.dataset.v; rpSync(); });
   $('#rpUndo').addEventListener('click', () => { const u = RP.undo.pop(); if (!u) return; const o = JSON.parse(u); RP.wps = o.w; RP.prof = o.p; rpSync(); });
