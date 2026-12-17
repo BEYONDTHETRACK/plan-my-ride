@@ -1279,6 +1279,8 @@ body.pm-placing .pm-loc{bottom:16px}
 .rp-ele path.a{fill:var(--rain);opacity:.22}
 .rp-ele path.l{fill:none;stroke:var(--rain);stroke-width:1.6;vector-effect:non-scaling-stroke}
 .rp-ele text{font:600 10px var(--f-body);fill:var(--muted)}
+.rp-wp.rp-ghost i{width:18px;height:18px;margin:4px;background:#e0a21b;border:3px solid #14201b;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+body.rp-dragging .pm-map,body.rp-dragging .leaflet-container{cursor:grabbing!important}
 .rp-ele{cursor:crosshair;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .rp-ele line.cur{stroke:var(--ink,#14201b);stroke-width:1.4;vector-effect:non-scaling-stroke}
 .leaflet-tooltip.rp-hovt{font:600 12px var(--f-body);padding:3px 7px;white-space:nowrap}
@@ -13110,7 +13112,7 @@ function rpUI() {
   h.hidden = RP.naming || n > 1; // le mode d'emploi ne reste que pour les deux premiers points
   $('#rpStats').classList.toggle('busy', RP.busy);
   h.textContent = !n ? T("Touche la carte pour poser le départ.") : n === 1 ? T("Touche la carte pour poser le point suivant.")
-    : T("Touche la carte pour continuer, déplace un point pour ajuster, appui long sur le tracé pour ajouter un passage.");
+    : T(MAP_TOUCH ? "Touche la carte pour continuer, déplace un point pour ajuster, appui long sur le tracé puis glisse pour le tirer." : "Clique sur la carte pour continuer, déplace un point pour ajuster, tire le tracé pour le faire passer ailleurs.");
   $('#rpUndo').disabled = !RP.undo.length; $('#rpClear').disabled = !n;
   const a = RP.wps[0], z = RP.wps[n - 1];
   $('#rpLoop').disabled = n < 2 || (a.lat === z.lat && a.lon === z.lon);
@@ -13246,7 +13248,7 @@ if (IS_TEST) {
   const rpHook = () => { if (!PM.map || PM.map._rpHooked) return; PM.map._rpHooked = true;
     PM.map.on('click', e => { if (!PM.plan || RP.naming) return; if (Date.now() - (RP.holdAt || 0) < 1200) return; // le doigt qui se relève après un appui long ne pose pas de point
       if (!$('#pmSheet').hidden) { pmSheetClose(); return; }
-      if (!RP.tipDone && RP.wps.length > 1 && rpNearSeg(e.containerPoint, 14) >= 0) { RP.tipDone = true; pmFlash(MAP_TOUCH ? T("Appui long sur le tracé pour y ajouter un passage") : T("Clic droit sur le tracé pour y ajouter un passage"), 4500); }
+      if (!RP.tipDone && RP.wps.length > 1 && rpNearSeg(e.containerPoint, 14) >= 0) { RP.tipDone = true; pmFlash(MAP_TOUCH ? T("Appui long sur le tracé puis glisse pour le tirer ailleurs") : T("Tire le tracé pour le faire passer ailleurs"), 4500); }
       rpAdd(e.latlng); });
     PM.map.on('zoomend', () => { if (PM.plan && RPW.on) rpwDraw(); });
     PM.map.on('contextmenu', e => { if (!PM.plan || RP.naming || Date.now() - (RP.holdAt || 0) < 1200) return; const i = rpNearSeg(e.containerPoint, 24); if (i < 0) return;
@@ -13254,18 +13256,45 @@ if (IS_TEST) {
     // Appui long au doigt (15/12/2026) : sur le téléphone d'Antoine (Chrome sur iPhone) l'appui long sélectionnait la carte au lieu
     // d'ajouter un passage. La sélection et le menu du navigateur sont coupés sur la carte (CSS .pm-map et ci-dessous), et l'appui
     // long est détecté ici sans dépendre de l'évènement contextmenu : un doigt posé 550 ms sans bouger de plus de 10 px, près du tracé.
-    const box = PM.map.getContainer(); let ht = 0, h0 = null;
+    // Tirer le tracé (17/12/2026, demande d'Antoine, comme Komoot) : à la souris, on appuie sur le tracé et on tire tout de suite ;
+    // au doigt, après l'appui long on garde le doigt posé et on tire. Un point fantôme suit, relié en pointillé aux deux points voisins ;
+    // au lâcher, le passage est inséré là et le tronçon recalculé (annulable). Au doigt sans bouger : passage inséré au point d'appui, comme avant.
+    const box = PM.map.getContainer(); let ht = 0, h0 = null, dg = null;
     const hStop = () => { clearTimeout(ht); ht = 0; h0 = null; };
+    const dgLL = (x, y) => { const r = box.getBoundingClientRect(); return PM.map.containerPointToLatLng(L.point(x - r.left, y - r.top)); };
+    const dgShow = ll => { if (!dg) return; dg.ll = ll; const a = RP.wps[dg.i], b = RP.wps[dg.i + 1];
+      if (!dg.lay) { dg.lay = L.layerGroup().addTo(PM.map);
+        dg.la = L.polyline([], { color: '#14201b', weight: 3, opacity: .75, dashArray: '5 7', interactive: false }).addTo(dg.lay);
+        dg.mk = L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'rp-wp rp-ghost', iconSize: [26, 26], iconAnchor: [13, 13], html: '<i></i>' }) }).addTo(dg.lay); }
+      dg.la.setLatLngs(b ? [[a.lat, a.lon], ll, [b.lat, b.lon]] : [[a.lat, a.lon], ll]); dg.mk.setLatLng(ll); };
+    const dgStart = (i, ll, x, y) => { dg = { i, x, y, moved: false }; PM.map.dragging.disable(); document.body.classList.add('rp-dragging'); dgShow(ll); };
+    const dgEnd = (drop, touch) => { if (!dg) return; const d = dg; dg = null; if (d.lay) d.lay.remove(); PM.map.dragging.enable(); document.body.classList.remove('rp-dragging');
+      RP.holdAt = Date.now(); // le clic qui suit le lâcher ne pose pas de point
+      if (drop && (d.moved || touch) && d.ll && PM.plan && RP.wps[d.i + 1]) rpAdd(d.ll, d.i + 1); };
     box.addEventListener('contextmenu', e => { if (PM.plan) e.preventDefault(); });
+    // Souris : appui sur le tracé (à moins de 10 px, pas sur un point) → on tire directement, la carte ne glisse pas
+    box.addEventListener('mousedown', e => {
+      if (e.button !== 0 || !PM.plan || RP.naming || RP.busy || RP.wps.length < 2 || e.target.closest('.leaflet-marker-icon,.leaflet-popup,.leaflet-control')) return;
+      const r = box.getBoundingClientRect(), cp = L.point(e.clientX - r.left, e.clientY - r.top), i = rpNearSeg(cp, 10); if (i < 0) return;
+      e.stopPropagation(); e.preventDefault(); dgStart(i, PM.map.containerPointToLatLng(cp), e.clientX, e.clientY);
+      const mv = ev => { if (!dg) return; if (Math.hypot(ev.clientX - dg.x, ev.clientY - dg.y) > 5) dg.moved = true; dgShow(dgLL(ev.clientX, ev.clientY)); };
+      const up = ev => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up);
+        const moved = dg && dg.moved; dgEnd(true, false);
+        if (!moved) RP.holdAt = 0; }; // simple clic sur le tracé : le clic de la carte prolonge l'itinéraire, comme ailleurs
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); }, true);
     box.addEventListener('touchstart', e => { hStop();
+      if (dg && e.touches.length > 1) { dgEnd(false); return; } // un deuxième doigt (zoom) annule
       if (!PM.plan || RP.naming || e.touches.length !== 1 || e.target.closest('.leaflet-marker-icon,.leaflet-popup,.leaflet-control')) return;
       const t = e.touches[0]; h0 = { x: t.clientX, y: t.clientY };
-      ht = setTimeout(() => { const p0 = h0; hStop(); if (!p0 || !PM.plan) return;
+      ht = setTimeout(() => { const p0 = h0; hStop(); if (!p0 || !PM.plan || RP.busy) return;
         const r = box.getBoundingClientRect(), cp = L.point(p0.x - r.left, p0.y - r.top), i = rpNearSeg(cp, 28); if (i < 0) return;
         RP.holdAt = Date.now(); try { if (navigator.vibrate) navigator.vibrate(15); } catch (er) {}
-        rpAdd(PM.map.containerPointToLatLng(cp), i + 1); }, 550); }, { passive: true });
-    box.addEventListener('touchmove', e => { if (!h0) return; const t = e.touches[0]; if (e.touches.length !== 1 || Math.hypot(t.clientX - h0.x, t.clientY - h0.y) > 10) hStop(); }, { passive: true });
-    box.addEventListener('touchend', hStop, { passive: true }); box.addEventListener('touchcancel', hStop, { passive: true }); };
+        dgStart(i, PM.map.containerPointToLatLng(cp), p0.x, p0.y); }, 550); }, { passive: true });
+    box.addEventListener('touchmove', e => {
+      if (dg) { e.preventDefault(); const t = e.touches[0]; if (Math.hypot(t.clientX - dg.x, t.clientY - dg.y) > 8) dg.moved = true; dgShow(dgLL(t.clientX, t.clientY)); return; }
+      if (!h0) return; const t = e.touches[0]; if (e.touches.length !== 1 || Math.hypot(t.clientX - h0.x, t.clientY - h0.y) > 10) hStop(); }, { passive: false });
+    box.addEventListener('touchend', () => { hStop(); if (dg) dgEnd(true, true); }, { passive: true });
+    box.addEventListener('touchcancel', () => { hStop(); if (dg) dgEnd(false); }, { passive: true }); };
   // « Tracer » (15/12/2026, demande d'Antoine) : un seul tracé en cours est gardé (pmr-rp-draft). S'il y en a un, une fenêtre
   // demande de le reprendre ou d'en commencer un nouveau, qui le remplace ; sinon on part d'une carte vide sans rien demander.
   const rpDraftN = () => { if (RP.wps.length) return RP.wps.length; try { const d = JSON.parse(localStorage.getItem('pmr-rp-draft') || 'null'); return d && Array.isArray(d.w) ? d.w.length : 0; } catch (e) { return 0; } };
