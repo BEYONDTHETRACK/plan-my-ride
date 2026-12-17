@@ -1281,6 +1281,11 @@ body.pm-placing .pm-loc{bottom:16px}
 .rp-ele text{font:600 10px var(--f-body);fill:var(--muted)}
 .rp-wp.rp-ghost i{width:18px;height:18px;margin:4px;background:#e0a21b;border:3px solid #14201b;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 body.rp-dragging .pm-map,body.rp-dragging .leaflet-container{cursor:grabbing!important}
+.rp-ele rect.sel{fill:#c2185b;opacity:.16}
+.rp-sel{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:600 13px var(--f-body);color:#c2185b;font-variant-numeric:tabular-nums}
+.rp-sel[hidden]{display:none}
+.rp-sel span{flex:1;min-width:0}
+.rp-selx{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line,#d9ddd8);background:#fff;color:var(--ink,#14201b);font-size:12px;cursor:pointer}
 .rp-ele{cursor:crosshair;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .rp-ele line.cur{stroke:var(--ink,#14201b);stroke-width:1.4;vector-effect:non-scaling-stroke}
 .leaflet-tooltip.rp-hovt{font:600 12px var(--f-body);padding:3px 7px;white-space:nowrap}
@@ -2448,6 +2453,7 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
         <button type="button" class="rp-x" id="rpX" aria-label="Quitter le tracé" title="Quitter le tracé">✕</button>
       </div>
       <svg class="rp-ele" id="rpEle" viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="Profil d'altitude" hidden></svg>
+      <p class="rp-sel" id="rpSel" aria-live="polite" hidden><span id="rpSelT"></span><button type="button" class="rp-selx" id="rpSelX" aria-label="Effacer la portion" title="Effacer la portion">✕</button></p>
       <p class="rp-hint" id="rpHint" aria-live="polite"></p>
       <ul class="rp-list" id="rpList" aria-label="Points du tracé" hidden></ul>
       <div class="rp-wx" id="rpWx" hidden>
@@ -12891,7 +12897,7 @@ function rpFull() { // tous les tronçons bout à bout ; null tant qu'il en manq
 function rpEle(P) {
   const el = $('#rpEle'), can = !!(P && P.hasEle && P.total >= 0.2), st = $('#rpStats');
   st.classList.toggle('noele', !can); st.setAttribute('aria-expanded', String(can && RP.ele));
-  if (!can || !RP.ele) { rpHovOff(); el.setAttribute('hidden', ''); el.innerHTML = ''; return; } // SVG : pas de propriété .hidden
+  if (!can || !RP.ele) { rpHovOff(); rpSelOff(); el.setAttribute('hidden', ''); el.innerHTML = ''; return; } // SVG : pas de propriété .hidden
   const W = 300, H = 54, top = 12, n = P.n, step = Math.max(1, Math.floor(n / 300)), lo = P.emin, hi = Math.max(P.emax, lo + 20);
   let d = '';
   for (let i = 0; i < n; i += step) d += `${d ? 'L' : 'M'}${(P.d[i] / P.total * W).toFixed(1)},${(H - (P.es[i] - lo) / (hi - lo) * (H - top)).toFixed(1)}`;
@@ -12899,6 +12905,7 @@ function rpEle(P) {
   el.innerHTML = `<path class="a" d="${d}L${W},${H}L0,${H}Z"/><path class="l" d="${d}"/>`;
   el.setAttribute('aria-label', T("Profil d'altitude : de {0} à {1} m", [fE(P.emin), fE(P.emax)]));
   el.removeAttribute('hidden');
+  if (RP.sel) { if (RP.sel.n === P.n && RP.sel.t === P.total) rpSelDraw(); else rpSelOff(); } // le tracé a changé : la portion s'efface
 }
 /* Survol du profil d'altitude (17/12/2026, demande d'Antoine) : la souris (ou le doigt qui glisse) sur le profil montre le point
    correspondant sur la carte, avec le km, l'altitude et, si la météo est ouverte, l'heure de passage. Un trait vertical suit sur le profil. */
@@ -12915,6 +12922,25 @@ function rpHovAt(clientX) {
     .bindTooltip('', { permanent: true, direction: 'top', offset: [0, -8], className: 'rp-hovt' });
   RP.hov.setLatLng(ll); if (!PM.map.hasLayer(RP.hov)) RP.hov.addTo(PM.map); RP.hov.setTooltipContent(txt);
 }
+/* Portion choisie sur le profil (17/12/2026, demande d'Antoine) : on appuie sur le profil et on glisse (souris ou doigt) ; la portion
+   se colore sur le profil et sur la carte, avec sa distance, son D+ et son D− (même calcul que le total : seuil de 3 m, `prepare`).
+   Un clic / une touche sans glisser sur le profil, ou la croix, l'efface ; elle s'efface aussi quand le tracé change. */
+function rpIdx(P, clientX) { const r = $('#rpEle').getBoundingClientRect(), km = Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * P.total;
+  let lo = 0, hi = P.n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (P.d[m] < km) lo = m + 1; else hi = m; } return lo; }
+function rpSelDraw() {
+  const P = RP.P, S = RP.sel, el = $('#rpEle'); if (!P || !S || !PM.map) return;
+  const a = Math.min(S.a, S.b), b = Math.max(S.a, S.b);
+  let rc = el.querySelector('rect.sel'); if (!rc) { rc = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); rc.setAttribute('class', 'sel'); rc.setAttribute('y', '0'); rc.setAttribute('height', '54'); el.insertBefore(rc, el.firstChild); }
+  const x0 = P.d[a] / P.total * 300, x1 = P.d[b] / P.total * 300; rc.setAttribute('x', x0.toFixed(1)); rc.setAttribute('width', Math.max(.8, x1 - x0).toFixed(1));
+  let up = 0, dn = 0, an = P.es[a]; if (P.hasEle) for (let i = a + 1; i <= b; i++) { const v = P.es[i]; if (v - an >= 3) { up += v - an; an = v; } else if (an - v >= 3) { dn += an - v; an = v; } }
+  const ll = P.pts.slice(a, b + 1).map(q => [q.lat, q.lon]);
+  if (!RP.selL) { RP.selL = L.layerGroup(); RP.selL.o = L.polyline([], { color: '#fff', weight: 10, opacity: .9, interactive: false }).addTo(RP.selL); RP.selL.l = L.polyline([], { color: '#c2185b', weight: 5.5, opacity: 1, interactive: false }).addTo(RP.selL); }
+  RP.selL.o.setLatLngs(ll); RP.selL.l.setLatLngs(ll); if (!PM.map.hasLayer(RP.selL)) RP.selL.addTo(PM.map); RP.selL.l.bringToFront();
+  let t = T("km {0} → {1} · {2} {3}", [fD(P.d[a]), fD(P.d[b]), fD(P.d[b] - P.d[a]), UL.km]);
+  if (P.hasEle) t += ` · D+ ${fE(up)} ${UL.m} · D− ${fE(dn)} ${UL.m}`;
+  $('#rpSelT').textContent = t; $('#rpSel').hidden = false;
+}
+function rpSelOff() { RP.sel = null; if (RP.selL) RP.selL.remove(); const rc = document.querySelector('#rpEle rect.sel'); if (rc) rc.remove(); const b = $('#rpSel'); if (b) b.hidden = true; }
 function rpHovOff() { if (RP.hov && PM.map) RP.hov.remove(); const ln = document.querySelector('#rpEle line.cur'); if (ln) ln.remove(); }
 function rpDraw() {
   if (!PM.map) return;
@@ -13168,7 +13194,7 @@ function rpFit() { const b = L.latLngBounds(RP.wps.map(w => [w.lat, w.lon])); RP
 function rpExit() {
   if (!PM.plan) return;
   PM.plan = false; document.body.classList.remove('pm-planning', 'rp-chips'); $('#rpChipsBtn').hidden = true; setTimeout(() => { if (PM.map) PM.map.invalidateSize(); }, 80); $('#rpBar').hidden = true; $('#pmTitle').textContent = T("Points utiles"); document.body.style.setProperty('--rp-h', '0px');
-  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); rpHovOff(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); if (RPW.flow) RPW.flow.off(); rpwPlayStop(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
+  if (PM.map) { PM.map.closePopup(); PM.map.doubleClickZoom.enable(); rpHovOff(); rpSelOff(); if (RP.layer) RP.layer.remove(); if (RPW.layer) RPW.layer.remove(); clearTimeout(RPW.tm); if (RPW.flow) RPW.flow.off(); rpwPlayStop(); pmRouteDraw(); rpBare(false); pmRender(); } // le parcours ouvert revient sur la Carte
   pmStatus();
 }
 function rpDefName() { return T("Itinéraire du {0}", [new Date().toLocaleDateString(LOC, { day: 'numeric', month: 'long' })]); }
@@ -13229,11 +13255,17 @@ if (IS_TEST) {
     if (a === 'rm') RP.wps.splice(i, 1); else { const t = RP.wps[i]; RP.wps[i] = RP.wps[j]; RP.wps[j] = t; }
     if (PM.map) PM.map.closePopup(); rpSync(); });
   try { RP.ele = localStorage.getItem('pmr-rp-ele') === '1'; } catch (e) {}
-  { const pe = $('#rpEle'); // survol du profil → point sur la carte
-    pe.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { try { pe.setPointerCapture(e.pointerId); } catch (x) {} } rpHovAt(e.clientX); });
-    pe.addEventListener('pointermove', e => rpHovAt(e.clientX));
-    pe.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') rpHovOff(); });
-    ['pointerup', 'pointercancel'].forEach(t => pe.addEventListener(t, e => { if (e.pointerType !== 'mouse') setTimeout(rpHovOff, 1200); })); }
+  { const pe = $('#rpEle'); let pd = null; // survol du profil → point sur la carte ; appuyer et glisser → portion
+    pe.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; try { pe.setPointerCapture(e.pointerId); } catch (x) {}
+      pd = RP.P ? { x: e.clientX, i: rpIdx(RP.P, e.clientX), sel: false } : null; rpHovAt(e.clientX); });
+    pe.addEventListener('pointermove', e => { rpHovAt(e.clientX);
+      if (!pd || !RP.P) return; if (!pd.sel && Math.abs(e.clientX - pd.x) < 6) return;
+      pd.sel = true; RP.sel = { a: pd.i, b: rpIdx(RP.P, e.clientX), n: RP.P.n, t: RP.P.total }; rpSelDraw(); });
+    pe.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pd) rpHovOff(); });
+    ['pointerup', 'pointercancel'].forEach(t => pe.addEventListener(t, e => { const d = pd; pd = null;
+      if (d && !d.sel && t === 'pointerup' && RP.sel) rpSelOff(); // simple clic / touche sur le profil : la portion s'efface
+      if (e.pointerType !== 'mouse') setTimeout(rpHovOff, 1200); })); }
+  $('#rpSelX').addEventListener('click', rpSelOff);
   $('#rpStats').addEventListener('click', () => { if ($('#rpStats').classList.contains('noele')) return; RP.ele = !RP.ele; try { localStorage.setItem('pmr-rp-ele', RP.ele ? '1' : '0'); } catch (e) {} rpUI(); }); // profil d'altitude replié ou déplié
   $('#rpProf').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === RP.prof) return; rpPush(); RP.prof = b.dataset.v; rpSync(); });
   $('#rpUndo').addEventListener('click', () => { const u = RP.undo.pop(); if (!u) return; const o = JSON.parse(u); RP.wps = o.w; RP.prof = o.p; rpSync(); });

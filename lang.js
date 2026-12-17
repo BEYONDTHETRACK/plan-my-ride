@@ -47,6 +47,8 @@ window.PMR_I18N = {
     "Clique sur la carte pour continuer, déplace un point pour ajuster, tire le tracé pour le faire passer ailleurs.": "Click the map to continue, drag a point to adjust, pull the line to reroute it.",
     "Appui long sur le tracé puis glisse pour le tirer ailleurs": "Long press on the line, then slide to pull it elsewhere",
     "Tire le tracé pour le faire passer ailleurs": "Pull the line to reroute it",
+    "km {0} → {1} · {2} {3}": "km {0} → {1} · {2} {3}",
+    "Effacer la portion": "Clear the section",
     "Annuler la dernière action": "Undo the last action",
     "Effacer le tracé": "Clear the route",
     "Afficher le profil d'altitude": "Show the elevation profile",
