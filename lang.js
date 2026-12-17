@@ -2350,7 +2350,7 @@ Object.assign(window.PMR_I18N.en, {
   "Abri de la Combe": "Combe shelter",
   "toit et banc, 4 places": "roof and bench, room for 4",
   "La météo sur ta trace.": "The weather on your route.",
-  "Le vent, la pluie ou le soleil km après km ?<br>Sillage te dit quand c'est le moment pour partir.": "Wind, rain or sun, km after km?<br>Sillage tells you when it's time to leave.",
+  "Le vent, la pluie ou le soleil ?<br>Sillage te dit quand c'est le moment pour partir.": "Wind, rain or sun?<br>Sillage tells you when it's time to leave.",
   "J'ai déjà un compte": "I already have an account",
   "Samedi": "Saturday",
   "Mode Sortie": "Ride mode",
