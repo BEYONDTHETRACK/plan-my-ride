@@ -12841,6 +12841,42 @@ async function rpSeg(a, b, prof) {
   RP.cache.set(k, seg);
   return seg;
 }
+/* Déplacer sans tout recalculer (17/12/2026, demande d'Antoine, vidéo) : quand on tire le tracé ou qu'on déplace un point, on garde
+   l'ancien itinéraire de part et d'autre et on ne recalcule qu'un court morceau autour du point déplacé (de l'ancre d'avant au point,
+   du point à l'ancre d'après), puis on recoud. Les ancres sont prises sur l'ancien tracé, à 1,5 fois le déplacement + 0,5 km du point
+   touché (entre 1 et 15 km). Si le tronçon est trop court pour garder quelque chose, on le recalcule entier, comme avant.
+   Les tronçons recousus entrent dans le cache sous la clé normale (point d'avant → point déplacé…) : rpSync les reprend sans requête. */
+function rpKeep(pts, X, V, side, prof) { // side 'L' : on garde le début de pts (qui finit en X) ; 'R' : la fin de pts (qui part de X)
+  if (!pts || pts.length < 2) return null;
+  const cut = Math.min(15, Math.max(1, 1.5 * hav(X, V) + .5)), ll = k => ({ lat: pts[k][0], lon: pts[k][1] });
+  let acc = 0, p = -1;
+  if (side === 'L') { for (let k = pts.length - 1; k > 0; k--) { acc += hav(ll(k), ll(k - 1)); if (acc >= cut) { p = k - 1; break; } } }
+  else { for (let k = 0; k < pts.length - 1; k++) { acc += hav(ll(k), ll(k + 1)); if (acc >= cut) { p = k + 1; break; } } }
+  if (p < 0) return null;
+  let tot = 0; for (let k = 1; k < pts.length; k++) tot += hav(ll(k - 1), ll(k)); if (tot - acc < .3) return null; // presque rien à garder
+  const P = { lat: rpR5(pts[p][0]), lon: rpR5(pts[p][1]) };
+  return (side === 'L' ? rpSeg(P, V, prof) : rpSeg(V, P, prof)).then(pc => {
+    const out = side === 'L' ? pts.slice(0, p + 1).concat(pc.pts.slice(1)) : pc.pts.slice(0, -1).concat(pts.slice(p));
+    const seg = { pts: out, straight: !!pc.straight, why: pc.why, t: Date.now(), km: 0, kept: true };
+    for (let q = 1; q < out.length; q++) seg.km += hav({ lat: out[q - 1][0], lon: out[q - 1][1] }, { lat: out[q][0], lon: out[q][1] });
+    return seg; });
+}
+// o = { at } pour insérer un passage à l'indice at (tracé tiré), ou { j } pour un point déplacé ; L / R : ancien tracé de part et d'autre de X
+async function rpReshape(o, X, V, Lp, Rp, done) {
+  V = { lat: rpR5(V.lat), lon: rpR5(V.lng != null ? V.lng : V.lon) };
+  const prof = RP.prof, my = RP.seq, pl = rpKeep(Lp, X, V, 'L', prof), pr = rpKeep(Rp, X, V, 'R', prof);
+  if (pl || pr) { RP.busy = true; rpUI(); }
+  const [l, r] = await Promise.all([pl, pr]);
+  if (done) done();
+  if (pl || pr) RP.busy = false;
+  if (my !== RP.seq || prof !== RP.prof) { rpUI(); return; } // le tracé a changé entre-temps : on abandonne
+  const ins = o.at != null, A = ins ? RP.wps[o.at - 1] : RP.wps[o.j - 1], B = ins ? RP.wps[o.at] : RP.wps[o.j + 1];
+  if (l && A) RP.cache.set(rpKey(A, V, prof), l);
+  if (r && B) RP.cache.set(rpKey(V, B, prof), r);
+  if (ins) rpAdd(V, o.at);
+  else { rpPush(); RP.wps[o.j] = V; rpSync(); }
+}
+function rpNearIdx(pts, X) { let bi = 0, bd = Infinity; for (let k = 0; k < pts.length; k++) { const d = (pts[k][0] - X.lat) ** 2 + (pts[k][1] - X.lon) ** 2; if (d < bd) { bd = d; bi = k; } } return bi; }
 function rpRebuild() { // tronçons déjà connus repris du cache, les autres à calculer
   RP.segs = RP.wps.slice(1).map((b, i) => { const c = RP.cache.get(rpKey(RP.wps[i], b, RP.prof)); return c && !(c.straight && Date.now() - c.t > 30000) ? c : null; });
 }
@@ -12958,7 +12994,9 @@ function rpDraw() {
     const cls = i === 0 ? ' a' : i === last ? ' z' : '', lab = i === 0 ? RP_IC_A : i === last ? RP_IC_Z : String(i);
     const mk = L.marker([w.lat, w.lon], { draggable: true, autoPan: true, keyboard: false, zIndexOffset: i === 0 || i === last ? 900 : 800,
       icon: L.divIcon({ className: 'rp-wp' + cls, iconSize: [36, 36], iconAnchor: [18, 18], html: `<i>${lab}</i>` }) }).addTo(RP.layer);
-    mk.on('dragend', () => { const p = mk.getLatLng(); rpPush(); RP.wps[i] = { lat: rpR5(p.lat), lon: rpR5(p.lng) }; rpSync(); });
+    mk.on('dragend', () => { const p = mk.getLatLng(), sl = RP.segs[i - 1], sr = RP.segs[i]; // on garde l'ancien tracé loin du point (rpReshape)
+      if (RP.busy) { rpPush(); RP.wps[i] = { lat: rpR5(p.lat), lon: rpR5(p.lng) }; rpSync(); return; }
+      rpReshape({ j: i }, { lat: w.lat, lon: w.lon }, p, sl && sl.pts, sr && sr.pts); });
     // Départ touché alors que l'arrivée est à moins de RP_LOOP_KM à vol d'oiseau (15/12/2026, demande d'Antoine) : proposer de fermer la boucle
     const z = RP.wps[last], loop = i === 0 && last > 0 && !(w.lat === z.lat && w.lon === z.lon) && hav(w, z) <= RP_LOOP_KM;
     mk.bindPopup(`<div class="rp-pop"><b>${escH(w.n || (i === 0 ? T("Départ") : i === last ? T("Arrivée") : T("Point de passage {0}", [i])))}</b>${loop ? `<button type="button" class="btn small primary" data-rp-loop>${escH(T("Fermer la boucle"))}</button>` : ''}<button type="button" class="btn small" data-rp-del>${escH(T("Retirer ce point"))}</button></div>`, { offset: [0, -8] });
@@ -13299,10 +13337,14 @@ if (IS_TEST) {
         dg.la = L.polyline([], { color: '#14201b', weight: 3, opacity: .75, dashArray: '5 7', interactive: false }).addTo(dg.lay);
         dg.mk = L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'rp-wp rp-ghost', iconSize: [26, 26], iconAnchor: [13, 13], html: '<i></i>' }) }).addTo(dg.lay); }
       dg.la.setLatLngs(b ? [[a.lat, a.lon], ll, [b.lat, b.lon]] : [[a.lat, a.lon], ll]); dg.mk.setLatLng(ll); };
-    const dgStart = (i, ll, x, y) => { dg = { i, x, y, moved: false }; PM.map.dragging.disable(); document.body.classList.add('rp-dragging'); dgShow(ll); };
-    const dgEnd = (drop, touch) => { if (!dg) return; const d = dg; dg = null; if (d.lay) d.lay.remove(); PM.map.dragging.enable(); document.body.classList.remove('rp-dragging');
+    const dgStart = (i, ll, x, y) => { dg = { i, x, y, moved: false, g: { lat: ll.lat, lon: ll.lng } }; PM.map.dragging.disable(); document.body.classList.add('rp-dragging'); dgShow(ll); };
+    const dgEnd = (drop, touch) => { if (!dg) return; const d = dg; dg = null; PM.map.dragging.enable(); document.body.classList.remove('rp-dragging');
       RP.holdAt = Date.now(); // le clic qui suit le lâcher ne pose pas de point
-      if (drop && (d.moved || touch) && d.ll && PM.plan && RP.wps[d.i + 1]) rpAdd(d.ll, d.i + 1); };
+      const ok = drop && (d.moved || touch) && d.ll && PM.plan && RP.wps[d.i + 1], sg = ok && RP.segs[d.i];
+      if (!ok || !sg) { if (d.lay) d.lay.remove(); if (ok) rpAdd(d.ll, d.i + 1); return; }
+      // le point fantôme reste en place pendant le court calcul ; l'ancien tracé reste affiché de part et d'autre
+      const g = rpNearIdx(sg.pts, d.g), X = { lat: sg.pts[g][0], lon: sg.pts[g][1] };
+      rpReshape({ at: d.i + 1 }, X, d.ll, sg.pts.slice(0, g + 1), sg.pts.slice(g), () => { if (d.lay) d.lay.remove(); }); };
     box.addEventListener('contextmenu', e => { if (PM.plan) e.preventDefault(); });
     // Souris : appui sur le tracé (à moins de 10 px, pas sur un point) → on tire directement, la carte ne glisse pas
     box.addEventListener('mousedown', e => {
