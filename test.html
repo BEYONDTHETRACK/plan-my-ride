@@ -12994,7 +12994,9 @@ function rpDraw() {
     const cls = i === 0 ? ' a' : i === last ? ' z' : '', lab = i === 0 ? RP_IC_A : i === last ? RP_IC_Z : String(i);
     const mk = L.marker([w.lat, w.lon], { draggable: true, autoPan: true, keyboard: false, zIndexOffset: i === 0 || i === last ? 900 : 800,
       icon: L.divIcon({ className: 'rp-wp' + cls, iconSize: [36, 36], iconAnchor: [18, 18], html: `<i>${lab}</i>` }) }).addTo(RP.layer);
-    mk.on('dragend', () => { const p = mk.getLatLng(), sl = RP.segs[i - 1], sr = RP.segs[i]; // on garde l'ancien tracé loin du point (rpReshape)
+    mk.on('dragstart', () => { mk._rpv = L.polyline([[w.lat, w.lon], [w.lat, w.lon]], { color: '#14201b', weight: 3, opacity: .75, dashArray: '5 7', interactive: false }).addTo(PM.map); });
+    mk.on('drag', () => { if (mk._rpv) mk._rpv.setLatLngs([[w.lat, w.lon], mk.getLatLng()]); });
+    mk.on('dragend', () => { if (mk._rpv) { mk._rpv.remove(); mk._rpv = null; } const p = mk.getLatLng(), sl = RP.segs[i - 1], sr = RP.segs[i]; // on garde l'ancien tracé loin du point (rpReshape)
       if (RP.busy) { rpPush(); RP.wps[i] = { lat: rpR5(p.lat), lon: rpR5(p.lng) }; rpSync(); return; }
       rpReshape({ j: i }, { lat: w.lat, lon: w.lon }, p, sl && sl.pts, sr && sr.pts); });
     // Départ touché alors que l'arrivée est à moins de RP_LOOP_KM à vol d'oiseau (15/12/2026, demande d'Antoine) : proposer de fermer la boucle
@@ -13336,7 +13338,7 @@ if (IS_TEST) {
       if (!dg.lay) { dg.lay = L.layerGroup().addTo(PM.map);
         dg.la = L.polyline([], { color: '#14201b', weight: 3, opacity: .75, dashArray: '5 7', interactive: false }).addTo(dg.lay);
         dg.mk = L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'rp-wp rp-ghost', iconSize: [26, 26], iconAnchor: [13, 13], html: '<i></i>' }) }).addTo(dg.lay); }
-      dg.la.setLatLngs(b ? [[a.lat, a.lon], ll, [b.lat, b.lon]] : [[a.lat, a.lon], ll]); dg.mk.setLatLng(ll); };
+      dg.la.setLatLngs([[dg.g.lat, dg.g.lon], ll]); dg.mk.setLatLng(ll); }; // 17/12/2026 : seulement le trait du point pris sur le tracé vers le doigt (les pointillés vers les points voisins faisaient croire que tout le tracé bougeait)
     const dgStart = (i, ll, x, y) => { dg = { i, x, y, moved: false, g: { lat: ll.lat, lon: ll.lng } }; PM.map.dragging.disable(); document.body.classList.add('rp-dragging'); dgShow(ll); };
     const dgEnd = (drop, touch) => { if (!dg) return; const d = dg; dg = null; PM.map.dragging.enable(); document.body.classList.remove('rp-dragging');
       RP.holdAt = Date.now(); // le clic qui suit le lâcher ne pose pas de point
