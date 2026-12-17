@@ -265,3 +265,10 @@ Avant : `pkScan` décompressait et relisait tout le pack du pays (≈ 22 Mo comp
 
 ## Mise en ligne du 17/12/2026 (« on pousse en built et release »)
 Reporté dans `index.html` par `git diff 21d36f0 HEAD -- test.html` (patch) : conseil de tenue, profil sans sélection, départ en pastilles et − / + (autres heures en deux listes), rechargement après 1 h en arrière-plan, lecture du vent et vent animé allégés, définition ×2 (pixelRatio MapLibre reporté à la main, seul morceau refusé par le patch), fiches légères des packs (Moi), packs rangés par cases. Builds : iOS 24, Android versionCode 18.
+
+## Onboarding du premier lancement (17/12/2026, page de test seulement)
+- Maquette validée : canvas « Sillage · onboarding » (claude.ai). Bloc autonome à la fin de `test.html` : `<dialog id="onb">` + style + script, textes traduits dans `lang.js` (bloc « onboarding »).
+- 8 écrans : Bienvenue ; découverte Sortie, Ultra et Commute, Carte (« Passer » va au réglage, glisser change d'écran) ; Ta pratique (modes, vitesse Sortie, pays des POI) ; Autorisations (vraies demandes : position `navigator.geolocation`, notifications FirebaseMessaging dans l'app ou `Notification` sur le web) ; Compte (Apple / Google si l'écran de connexion les montre, e-mail, « Découvrir sans compte », champ code) ; C'est prêt (seulement si déjà connecté : Importer un GPX → `#file`, Tracer → `#lpPlan`).
+- Affichage : une fois, sans session (`body.gated`), hors démo du site ; choix gardés dans `localStorage` `pmr-onb`. Un compte déjà connecté reçoit `pmr-onb` sans voir l'onboarding. `test.html?onboarding=1` le rejoue toujours (le paramètre est retiré de l'adresse).
+- Branché par le DOM seulement (le script principal est dans une fonction fermée) : boutons de `#gate`, `#file`, `#lpPlan`, onglets `.tabbar [data-mode]` ; la vitesse va dans `#speed` (mode Sortie en cours) ou `pmr-opt`.
+- Pas encore branché : vérification des codes (seulement notés dans `pmr-onb`), pays d'origine des packs de POI (seulement noté), inscription de l'appareil aux alertes (l'autorisation est demandée, l'activation reste dans Notifications).

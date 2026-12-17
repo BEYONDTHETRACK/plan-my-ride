@@ -13405,5 +13405,191 @@ addEventListener('keydown', e => {
 
 })();
 </script>
+<!-- Onboarding du premier lancement (17/12/2026, page de test). Maquette validée : canvas « Sillage · onboarding ».
+     S'affiche une fois, sans session, avant l'écran de connexion (localStorage pmr-onb) ; ?onboarding=1 le rejoue toujours.
+     Branché sur l'existant par le DOM seulement (le script principal est dans une fonction fermée) : boutons de #gate,
+     #file, #lpPlan, onglets .tabbar [data-mode], réglages pmr-opt*. Textes traduits dans lang.js (bloc « onboarding »). -->
+<style>
+#onb{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b100d;z-index:2147483000;color:#EEF1EC;font-family:var(--f-body)}
+#onb[open]{display:flex;align-items:center;justify-content:center}
+#onb .ob-ph{position:relative;width:100%;height:100%;overflow:hidden;background:#121B17}
+@media (min-width:600px) and (min-height:700px){#onb .ob-ph{width:430px;height:min(900px,calc(100% - 40px));border-radius:32px;box-shadow:0 0 0 1px #33433B}}
+#onb .ob-pg{position:absolute;inset:0;display:flex;flex-direction:column;gap:22px;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 16px) 24px calc(env(safe-area-inset-bottom) + 28px);animation:obIn .28s ease-out}
+#onb .ob-pg>*{flex-shrink:0}
+#onb [tabindex="-1"]:focus{outline:none}
+#onb .ob-pg.lt{background:#F1F3F0;color:#14201B;gap:18px}
+#onb .ob-pg.dk{background:#121B17}
+#onb h1{margin:0;font:800 30px/36px var(--f-display);letter-spacing:-.5px;color:inherit}
+#onb p{margin:0}
+#onb .ob-sub{font-size:16px;line-height:23px;color:#4C5852}
+#onb .dk .ob-sub{color:#A3AEA8}
+#onb .ob-mono{font-family:var(--f-mono)}
+#onb .ob-lab{font:500 12px/16px var(--f-mono);letter-spacing:.8px;text-transform:uppercase}
+#onb button{font-family:var(--f-body);cursor:pointer;-webkit-appearance:none;appearance:none;margin:0;touch-action:manipulation}
+#onb .ob-cta{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border-radius:999px;border:0;background:#E0A21B;color:#14201B;font-size:17px;font-weight:700}
+#onb .ob-lk{background:none;border:0;min-height:44px;font-size:15px;font-weight:600;color:#23629A}
+#onb .dk .ob-lk{color:#8CC3EC}
+#onb .ob-skip{color:#A3AEA8!important;align-self:flex-end;padding:0 4px}
+#onb .ob-card{background:#1B2621;border:1px solid #33433B;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px}
+#onb .ob-box{background:#fff;border:1px solid #CDD4CE;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#onb .ob-dots{display:flex;justify-content:center;gap:8px}
+#onb .ob-dots i{width:8px;height:8px;border-radius:9px;background:#33433B}#onb .ob-dots i.on{width:24px;background:#E0A21B}
+#onb .ob-prog{display:flex;align-items:center;gap:12px;min-height:44px}
+#onb .ob-prog .bars{flex-grow:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#onb .ob-prog .bars i{height:4px;border-radius:9px;background:#CDD4CE}#onb .ob-prog .bars i.on{background:#E0A21B}
+#onb .ob-back{width:44px;height:44px;margin-left:-10px;border:0;background:none;color:#14201B;display:flex;align-items:center;justify-content:center}
+#onb svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#onb .ob-mode{display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:16px;background:#fff;border:2px solid #CDD4CE;text-align:left;color:#14201B}
+#onb .ob-mode[aria-pressed="true"]{border-color:#14201B}
+#onb .ob-mode .ck{width:26px;height:26px;flex-shrink:0;border-radius:99px;border:2px solid #CDD4CE;display:flex;align-items:center;justify-content:center}
+#onb .ob-mode[aria-pressed="true"] .ck{background:#E0A21B;border-color:#E0A21B}
+#onb .ob-round{width:44px;height:44px;border-radius:99px;border:1px solid #CDD4CE;background:#F1F3F0;font-size:20px;color:#14201B}
+#onb select,#onb input{height:44px;border-radius:8px;border:1px solid #CDD4CE;background:#F1F3F0;color:#14201B;font-size:16px;min-width:0}
+#onb .ob-err{font-size:14px;color:#B5491F}#onb .ob-ok{font-size:14px;font-weight:600;color:#2E7D4F}
+#onb .ob-perm .ob-btn{height:44px;border-radius:999px;border:2px solid #14201B;background:#fff;font-size:16px;font-weight:700;color:#14201B}
+#onb .ob-done{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:999px;background:#E4E8E3;font-size:15px;font-weight:700;color:#2E7D4F;padding:0 12px}
+#onb .ob-done.no{color:#4C5852}
+#onb .ob-acct{height:50px;border-radius:999px;font-size:16px;font-weight:700;border:1px solid #CDD4CE;background:#fff;color:#14201B}
+#onb .ob-acct.blk{background:#14201B;color:#fff;border-color:#14201B}
+#onb .ob-opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;text-align:left;background:#fff;color:#14201B;border:1px solid #CDD4CE}
+#onb .ob-opt.blk{background:#14201B;color:#EEF1EC;border-color:#14201B}
+#onb .ob-opt b{display:block;font-size:17px}#onb .ob-opt span span{font-size:14px;color:#4C5852}#onb .ob-opt.blk span span{color:#A3AEA8}
+#onb .ob-chip{padding:6px 12px;border-radius:99px;background:#E4E8E3;font:500 13px var(--f-mono)}
+#onb .ob-map{position:relative;height:230px;border-radius:24px;overflow:hidden;background:#1B2621;border:1px solid #33433B}
+#onb .ob-pin{position:absolute;width:36px;height:36px;border-radius:99px;border:2px solid #121B17;display:flex;align-items:center;justify-content:center;padding:0;color:#14201B}
+#onb .ob-pin.on{transform:scale(1.2)}
+#onb .ob-wh{transform-origin:64px 44px;animation:obSpin 2.4s linear infinite}#onb .ob-dr{animation:obDrop 1.6s ease-in infinite alternate}
+@keyframes obIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes obSpin{to{transform:rotate(360deg)}}@keyframes obDrop{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){#onb .ob-pg,#onb .ob-wh,#onb .ob-dr{animation:none}}
+html[data-motion="reduce"] #onb .ob-pg,html[data-motion="reduce"] #onb .ob-wh,html[data-motion="reduce"] #onb .ob-dr{animation:none}
+</style>
+<dialog id="onb" aria-label="Bienvenue dans Sillage"><div class="ob-ph" id="onbPh"></div></dialog>
+<script>
+(() => {
+const dlg = document.getElementById('onb'), ph = document.getElementById('onbPh');
+const html = document.documentElement, body = document.body;
+const force = /[?&]onboarding=1\b/.test(location.search);
+let done = null; try { done = localStorage.getItem('pmr-onb'); } catch (e) {}
+const gated = () => body.classList.contains('gated');
+if (force) { try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])onboarding=1\b&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {} }
+if (html.classList.contains('demo-web')) return;
+if (!force && (done || !gated() || body.classList.contains('guest'))) { if (!done && !gated()) try { localStorage.setItem('pmr-onb', JSON.stringify({ v: 1, at: new Date().toISOString(), skip: 'compte existant' })); } catch (e) {} return; }
+
+const LG = (() => { try { const l = localStorage.getItem('pmr-lang'); if (l) return l; } catch (e) {} return /^fr\b/i.test(navigator.language || 'fr') ? 'fr' : 'en'; })();
+const DIC = LG === 'fr' ? null : ((window.PMR_I18N || {})[LG] || null);
+const T = s => (DIC && DIC[s]) || s;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SPEED0 = (() => { try { const o = JSON.parse(localStorage.getItem('pmr-opt') || '{}'); if (+o.speed > 0) return Math.round(+o.speed); } catch (e) {} return 24; })();
+const S = { i: 1, hist: [], m: { ride: 1, ultra: 0, taf: 0 }, sp: SPEED0, c: '', loc: 0, nt: 0, code: '', ok: 0, err: '', dep: '7:00', poi: 0 };
+const COUNTRIES = ['France', 'Belgique', 'Suisse', 'Allemagne', 'Luxembourg', 'Espagne', 'Italie', 'Autriche', 'Pays-Bas', 'Portugal', 'Royaume-Uni', 'Maroc'];
+S.c = T('France');
+const svg = (d, ex) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${ex || ''}>${d}</svg>`;
+const IC = {
+  back: '<path d="M15 5l-7 7 7 7"/>', check: '<path d="M5 12l5 5 9-10"/>',
+  pin: '<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',
+  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+  shop: '<path d="M5 10h14l-1.5 9h-11zM8 10l1-5M16 10l-1-5"/>', home: '<path d="M3 12l9-7 9 7M6 10v9h12v-9"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+  cloud: '<path d="M6 17h11a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 6 17z"/>',
+  wind: '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6"/>', rain: '<path d="M6 13h11a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 6 13zM9 17l-1 3M14 17l-1 3"/>'
+};
+const logo = w => `<svg width="${w}" height="${Math.round(w * .9)}" viewBox="0 0 110 100" role="img" aria-label="Sillage"><circle cx="30" cy="56" r="16" fill="#EEF1EC"/><rect x="14" y="54" width="82" height="22" rx="11" fill="#EEF1EC"/><g class="ob-wh"><circle cx="64" cy="44" r="27" fill="#121B17" stroke="#EEF1EC" stroke-width="6"/><g stroke="#EEF1EC" stroke-width="1.6"><path d="M64 20v48M40 44h48M47 27l34 34M81 27 47 61"/></g></g><circle cx="64" cy="44" r="10" fill="#121B17"/><circle cx="64" cy="44" r="6.5" fill="#E0A21B"/><g fill="#5BA3DA"><rect class="ob-dr" x="32" y="82" width="5" height="13" rx="2.5" transform="rotate(18 34 88)"/><rect class="ob-dr" style="animation-delay:.5s" x="50" y="82" width="5" height="13" rx="2.5" transform="rotate(18 52 88)"/><rect class="ob-dr" style="animation-delay:1s" x="68" y="82" width="5" height="13" rx="2.5" transform="rotate(18 70 88)"/></g></svg>`;
+const dots = n => `<div class="ob-dots" aria-label="${esc(T('Écran {0} sur 3').replace('{0}', n + 1))}">${[0, 1, 2].map(k => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>`;
+const disc = (n, card, lab, title, txt, btn) => `<div class="ob-pg dk"><button type="button" class="ob-lk ob-skip" data-a="go" data-v="5">${T('Passer')}</button>${card}<div style="display:flex;flex-direction:column;gap:12px;flex-grow:1"><span class="ob-lab" style="color:#F2C25A">${lab}</span><h1>${title}</h1><p class="ob-sub">${txt}</p></div>${dots(n)}<button type="button" class="ob-cta" data-a="next">${btn}</button></div>`;
+const prog = n => `<div class="ob-prog"><button type="button" class="ob-back" data-a="back" aria-label="${T('Retour')}">${svg(IC.back)}</button><div class="bars">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</div><span class="ob-mono" style="font-size:12px;color:#4C5852">${n}/3</span></div>`;
+const head = (t, s) => `<div style="display:flex;flex-direction:column;gap:6px"><h1>${t}</h1><p class="ob-sub">${s}</p></div>`;
+const MODES = [['ride', T('Sortie'), T('À la journée, de 20 à 200 km')], ['ultra', 'Ultra', T('Plusieurs jours, ravitos, abris')], ['taf', T('Commute'), T('Aller-retour au boulot')]];
+const POIS = [[90, 104, '#5BA3DA', IC.drop, T('Fontaine du lavoir'), 'KM 23', T('eau potable, vérifiée en novembre')], [172, 58, '#E0A21B', IC.shop, T('Épicerie du col'), 'KM 31', T('ouverte le dimanche matin')], [258, 18, '#EEF1EC', IC.home, T('Abri de la Combe'), 'KM 44', T('toit et banc, 4 places')]];
+const WIND = { '6:00': 41, '7:00': 62, '8:00': 55, '9:00': 38 };
+const notifSupported = () => !!((window.SILLAGE_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging) || 'Notification' in window);
+const socShown = k => { const b = document.querySelector(`#gate [data-soc="${k}"]`); return !!b && !b.hidden; };
+
+const P = {
+  1: () => `<div class="ob-pg dk" style="padding-top:calc(env(safe-area-inset-top) + 56px)"><div style="flex-grow:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center">${logo(150)}<p style="font:800 54px/58px var(--f-display);letter-spacing:-1.5px">Sillage<span style="color:#E0A21B">.cc</span></p><p style="font-size:18px;font-weight:600;color:#A3AEA8">${T('La météo sur ta trace.')}</p></div><p style="font-size:16px;line-height:24px;text-align:center">${T('Le vent, la pluie et le bon moment pour partir, kilomètre par kilomètre.')}</p><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="ob-cta" data-a="go" data-v="2">${T("C'est parti")}</button><button type="button" class="ob-lk" data-a="have">${T("J'ai déjà un compte")}</button></div></div>`,
+  2: () => disc(0, `<div class="ob-card"><div style="display:flex;justify-content:space-between;gap:8px"><span class="ob-lab" style="color:#A3AEA8">${T('Samedi')} · Col du Marais</span><span class="ob-mono" style="font-size:13px;color:#A3AEA8">65 km</span></div><svg width="100%" height="96" viewBox="0 0 300 110" fill="none" aria-hidden="true"><path d="M10 92C40 88 60 60 95 58S140 22 175 30 230 80 290 70" stroke="#5BA3DA" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="92" r="6" fill="#6FCF97"/><path d="M40 40h22m-7-6 7 6-7 6M120 10h22m-7-6 7 6-7 6" stroke="#6FCF97" stroke-width="2.2" stroke-linecap="round"/><path d="M230 30v18m-6-6 6 6 6-6" stroke="#F2C25A" stroke-width="2.2" stroke-linecap="round"/></svg><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" class="ob-mono">${[[T('Départ'), S.dep, '#F2C25A'], [T('Vent de dos'), '→ ' + WIND[S.dep] + ' %', '#6FCF97'], [T('Pluie'), '0 mm', '#8CC3EC']].map(x => `<div style="display:flex;flex-direction:column;gap:4px"><span class="ob-lab" style="font-size:11px;color:#A3AEA8">${x[0]}</span><span style="font-size:22px;color:${x[2]}">${x[1]}</span></div>`).join('')}</div><div style="display:flex;gap:8px">${Object.keys(WIND).map(h => `<button type="button" class="ob-mono" data-a="dep" data-v="${h}" aria-pressed="${S.dep === h}" style="flex:1;height:36px;border:0;border-radius:999px;font-size:13px;${S.dep === h ? 'background:#E0A21B;color:#14201B' : 'background:#24312B;color:#A3AEA8'}">${h}</button>`).join('')}</div></div>`, T('Mode Sortie'), T('Pars au bon moment.'), T("Importe ton GPX. Sillage te donne le vent, la pluie et la température sur ta trace, et l'heure de départ qui garde le vent dans le dos."), T('Suivant')),
+  3: () => disc(1, `<div style="display:flex;flex-direction:column;gap:12px"><div class="ob-card"><div style="display:flex;justify-content:space-between"><span class="ob-lab" style="color:#F2C25A">Ultra</span><span class="ob-mono" style="font-size:13px;color:#A3AEA8">1 128 km · 6 ${T('jours')}</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" class="ob-mono">${[['J1', IC.sun, '24°', '#E0A21B'], ['J2', IC.cloud, '19°', '#EEF1EC'], ['J3', IC.wind, '45 km/h', '#F08A5D'], ['J4', IC.rain, '4 mm', '#8CC3EC']].map(x => `<div style="background:#24312B;border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;color:${x[3]};${x[0] === 'J3' ? 'outline:2px solid #D9673A' : ''}"><span style="font-size:12px;color:#A3AEA8">${T(x[0])}</span>${svg(x[1])}<span style="font-size:${x[2].length > 4 ? 11 : 14}px">${x[2]}</span></div>`).join('')}</div><span style="font-size:14px;color:#F08A5D">${T('Rafales à 45 km/h au km 512, sur le plateau.')}</span></div><div style="background:#24312B;border-radius:20px;padding:14px 16px;display:flex;gap:12px"><div style="width:36px;height:36px;flex-shrink:0;border-radius:9px;background:#14201B;display:flex;align-items:center;justify-content:center;color:#E0A21B">${svg(IC.sun)}</div><div style="display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">Sillage.cc · Commute</b><span style="font-size:13px;color:#A3AEA8">20:30</span></div><span style="font-size:14px;line-height:20px">${T("Demain à l'aller : vent de dos, 12 km/h, sec. Pense à la veste pour le retour.")}</span></div></div></div>`, 'Ultra · Commute', T('De 10 à 1 200 km.'), T("Sur un ultra, la météo jour par jour. Pour aller bosser, l'aller la veille au soir et le retour deux heures avant."), T('Suivant')),
+  4: () => { const p = POIS[S.poi]; return disc(2, `<div class="ob-map"><svg width="100%" height="100%" viewBox="0 0 342 230" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" style="position:absolute;inset:0"><path d="M-10 60C80 40 140 90 360 70M60-10C70 80 40 160 90 260M-10 190C100 170 220 230 360 160" stroke="#24312B" stroke-width="8"/><path d="M30 220C70 165 110 145 150 115S230 55 320 35" stroke="#5BA3DA" stroke-width="4" stroke-linecap="round"/></svg>${POIS.map((q, k) => `<button type="button" class="ob-pin${S.poi === k ? ' on' : ''}" data-a="poi" data-v="${k}" aria-label="${esc(q[4])}" aria-pressed="${S.poi === k}" style="left:${q[0]}px;top:${q[1]}px;background:${q[2]}">${svg(q[3], ' style="width:18px;height:18px"')}</button>`).join('')}<div style="position:absolute;left:12px;right:12px;bottom:12px;background:#24312B;border-radius:16px;padding:12px 14px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:15px">${p[4]}</b><span class="ob-mono" style="font-size:12px;color:#A3AEA8">${p[5]}</span></div><span style="font-size:13px;color:#6FCF97">✓ POI Sillage · ${p[6]}</span></div></div>`, T('Mode Carte'), T("De l'eau, un ravito, un abri. Là où tu roules."), T("Points d'eau, WC, douches, défibrillateurs : la carte OpenStreetMap, complétée et vérifiée par les cyclistes de Sillage."), T('Régler mon Sillage')); },
+  5: () => `<div class="ob-pg lt">${prog(1)}${head(T('Comment tu roules ?'), T('Tu pourras tout changer plus tard dans Moi.'))}<div style="display:flex;flex-direction:column;gap:8px"><span class="ob-lab" style="color:#4C5852">${T('Tes sorties · plusieurs choix')}</span>${MODES.map(([k, t, h]) => `<button type="button" class="ob-mode" data-a="mode" data-v="${k}" aria-pressed="${!!S.m[k]}"><span style="display:flex;flex-direction:column;gap:2px;flex-grow:1"><span style="font-size:16px;font-weight:700">${t}</span><span style="font-size:14px;color:#4C5852">${h}</span></span><span class="ck">${S.m[k] ? svg(IC.check, ' style="width:16px;height:16px;stroke-width:3"') : ''}</span></button>`).join('')}${S.err ? `<span class="ob-err" role="alert">${S.err}</span>` : ''}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="ob-box" style="padding:12px"><span class="ob-lab" style="color:#4C5852">${T('Vitesse Sortie')}</span><div style="display:flex;align-items:center;justify-content:space-between"><button type="button" class="ob-round" data-a="sp" data-v="-1" aria-label="${T('Moins vite')}">−</button><span class="ob-mono" style="font-size:20px;color:#14201B" aria-live="polite">${S.sp}</span><button type="button" class="ob-round" data-a="sp" data-v="1" aria-label="${T('Plus vite')}">+</button></div><span style="font-size:12px;color:#4C5852;text-align:center">km/h</span></div><label class="ob-box" style="padding:12px;color:#14201B"><span class="ob-lab" style="color:#4C5852">${T('Pays des POI')}</span><select id="onbCty" style="padding:0 8px;font-weight:600">${COUNTRIES.map(c => `<option${T(c) === S.c ? ' selected' : ''}>${esc(T(c))}</option>`).join('')}</select><span style="font-size:12px;color:#4C5852;text-align:center">${T('inclus dans le compte gratuit')}</span></label></div><div style="flex-grow:1"></div><button type="button" class="ob-cta" data-a="modes">${T('Continuer')}</button></div>`,
+  6: () => { const perm = (k, ic, t, s, lb, st) => `<div class="ob-box ob-perm" style="gap:12px"><div style="display:flex;gap:14px;color:#14201B"><div style="width:44px;height:44px;flex-shrink:0;border-radius:12px;background:#E4E8E3;display:flex;align-items:center;justify-content:center">${svg(ic)}</div><div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:17px">${t}</b><span style="font-size:14px;line-height:20px;color:#4C5852">${s}</span></div></div>${st === 1 ? `<div class="ob-done">✓ ${k === 'loc' ? T('Position autorisée') : T('Alertes autorisées')}</div>` : st === 2 ? `<div class="ob-done no">${T('Refusé : tu peux changer ça dans les réglages du téléphone.')}</div>` : st === 3 ? `<div class="ob-done no">${T('Pas disponible sur ce navigateur.')}</div>` : `<button type="button" class="ob-btn" data-a="ask" data-v="${k}">${lb}</button>`}</div>`;
+    return `<div class="ob-pg lt">${prog(2)}${head(T('Deux autorisations, pas plus.'), T("Sillage s'en sert seulement pour ce qui est écrit ici."))}<div style="display:flex;flex-direction:column;gap:12px">${perm('loc', IC.pin, T('Ta position'), T("Pour te situer sur la carte et voir les points d'eau autour. Jamais en arrière-plan."), T('Autoriser la position'), S.loc)}${perm('nt', IC.bell, T('Les alertes météo'), T('Pluie ou rafales sur une sortie prévue, météo de ton Commute. Jamais de pub.'), T('Autoriser les alertes'), S.nt)}</div><div style="flex-grow:1"></div><button type="button" class="ob-cta" data-a="go" data-v="7">${T('Continuer')}</button>${S.loc && S.nt ? '' : `<button type="button" class="ob-lk" data-a="go" data-v="7" style="margin-top:-10px">${T('Plus tard, dans Réglages')}</button>`}</div>`; },
+  7: () => { const logged = !gated(); const code = `<div class="ob-box" style="color:#14201B"><label for="onbCode" style="display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">${T('Tu as un code ?')}</b><span style="font-size:14px;line-height:20px;color:#4C5852">${T("Ton club, ton magasin de vélo ou ton événement t'offre peut-être un mois de Sillage.cc +.")}</span></label><div style="display:flex;gap:8px"><input id="onbCode" value="${esc(S.code)}" placeholder="CLUB2027" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex-grow:1;padding:0 12px;font-family:var(--f-mono);letter-spacing:.8px${S.err ? ';border-color:#B5491F' : ''}"><button type="button" data-a="code" style="height:44px;padding:0 16px;border-radius:999px;border:0;background:#E0A21B;color:#14201B;font-size:15px;font-weight:700">${T('Valider')}</button></div>${S.err ? `<span class="ob-err" role="alert">${S.err}</span>` : ''}${S.ok ? `<span class="ob-ok">✓ ${T('Code noté. Il sera vérifié dès que les codes seront branchés (page de test).')}</span>` : ''}</div>`;
+    if (logged) return `<div class="ob-pg lt">${prog(3)}${head(T('Ton compte est prêt.'), T('Tu es déjà connecté·e : tes parcours te suivent sur tous tes appareils.'))}${code}<div style="flex-grow:1"></div><button type="button" class="ob-cta" data-a="go" data-v="8">${T('Continuer')}</button></div>`;
+    const soc = [socShown('apple') ? `<button type="button" class="ob-acct blk" data-a="acct" data-v="apple">${T('Continuer avec Apple')}</button>` : '', socShown('google') ? `<button type="button" class="ob-acct" data-a="acct" data-v="google">${T('Continuer avec Google')}</button>` : ''].join('');
+    return `<div class="ob-pg lt">${prog(3)}${head(T('Garde tes traces.'), T('Un compte gratuit pour importer tes GPX et retrouver tes parcours.'))}<div style="display:flex;flex-direction:column;gap:10px">${soc}<button type="button" class="ob-acct" data-a="acct" data-v="email" style="background:transparent">${T('Continuer avec un e-mail')}</button></div>${code}<div style="flex-grow:1"></div>${document.getElementById('gateGuest') ? `<button type="button" class="ob-lk" data-a="acct" data-v="guest">${T("Essayer d'abord la démo, sans compte")}</button>` : ''}</div>`; },
+  8: () => { const ch = [...MODES.filter(m => S.m[m[0]]).map(m => m[1]), S.sp + ' km/h', 'POI ' + S.c]; if (S.ok) ch.push(T('Code') + ' ' + S.code);
+    return `<div class="ob-pg lt" style="padding-top:calc(env(safe-area-inset-top) + 40px)"><div style="display:flex;flex-direction:column;gap:14px"><div style="width:64px;height:64px;border-radius:99px;background:#E0A21B;color:#14201B;display:flex;align-items:center;justify-content:center">${svg(IC.check, ' style="width:30px;height:30px"')}</div><h1>${T("C'est prêt.")}</h1><div style="display:flex;flex-wrap:wrap;gap:6px;color:#14201B">${ch.map(c => `<span class="ob-chip">${esc(c)}</span>`).join('')}</div></div><div style="display:flex;flex-direction:column;gap:10px"><span class="ob-lab" style="color:#4C5852">${T('Par quoi tu commences ?')}</span><button type="button" class="ob-opt blk" data-a="end" data-v="import"><span style="color:#E0A21B">${svg(IC.down)}</span><span><b>${T('Importer un GPX')}</b><span>${T('Depuis Fichiers, WhatsApp, un e-mail…')}</span></span></button>${document.getElementById('lpPlan') ? `<button type="button" class="ob-opt" data-a="end" data-v="plan">${svg(IC.route)}<span><b>${T('Tracer un parcours')}</b><span>${T('Point par point, avec la météo')}</span></span></button>` : ''}<button type="button" class="ob-opt" data-a="end" data-v="app">${svg(IC.map)}<span><b>${T("Découvrir l'app")}</b><span>${T('Tes modes, ta carte, tes réglages')}</span></span></button></div><div style="flex-grow:1"></div><div class="ob-box" style="color:#14201B;gap:4px"><b style="font-size:15px">${T('Ton compte gratuit')}</b><span style="font-size:14px;line-height:20px;color:#4C5852">${T('5 nouvelles traces Sortie ou Commute et 3 Ultra par mois. La météo dans tes alertes et la carte hors ligne viennent avec Sillage.cc +.')}</span></div></div>`; }
+};
+
+function save(extra) {
+  const o = { v: 1, at: new Date().toISOString(), modes: Object.keys(S.m).filter(k => S.m[k]), speed: S.sp, country: S.c, code: S.ok ? S.code : '', loc: S.loc, notif: S.nt, ...extra };
+  try { localStorage.setItem('pmr-onb', JSON.stringify(o)); } catch (e) {}
+}
+function applyPrefs() { // vitesse Sortie et premier mode choisi
+  if (S.sp !== SPEED0) {
+    const sp = document.getElementById('speed');
+    if (body.dataset.mode === 'ride' && sp && !gated()) { sp.value = S.sp; sp.dispatchEvent(new Event('input', { bubbles: true })); sp.dispatchEvent(new Event('change', { bubbles: true })); }
+    else { try { const o = JSON.parse(localStorage.getItem('pmr-opt') || '{}') || {}; o.speed = S.sp; localStorage.setItem('pmr-opt', JSON.stringify(o)); } catch (e) {} }
+  }
+  if (!gated()) { const m = ['ride', 'ultra', 'taf'].find(k => S.m[k]); if (m && body.dataset.mode !== m) { const t = document.querySelector(`.tabbar [data-mode="${m}"]`); if (t) t.click(); } }
+}
+function close() { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } dlg.hidden = true; }
+function render(keepFocus) {
+  ph.innerHTML = P[S.i]();
+  const c = document.getElementById('onbCty'); if (c) c.onchange = e => { S.c = e.target.value; };
+  const inp = document.getElementById('onbCode'); if (inp) inp.oninput = e => { const v = e.target.value.toUpperCase().replace(/\s+/g, ''); S.code = v; if (S.err || S.ok) { S.err = ''; S.ok = 0; render(true); } else e.target.value = v; };
+  if (keepFocus && inp) { const n = document.getElementById('onbCode'); n.focus(); n.setSelectionRange(S.code.length, S.code.length); }
+  else { const h = ph.querySelector('h1,p'); if (h && !keepFocus) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} } }
+}
+function go(n) { if (n === S.i) return; S.hist.push(S.i); S.i = n; S.err = ''; render(); }
+async function ask(k) {
+  if (k === 'loc') {
+    if (!navigator.geolocation) { S.loc = 3; render(); return; }
+    navigator.geolocation.getCurrentPosition(() => { S.loc = 1; render(); }, e => { S.loc = e && e.code === 1 ? 2 : 1; render(); }, { timeout: 15000, maximumAge: 600000 });
+    return;
+  }
+  try {
+    const FM = window.SILLAGE_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging;
+    if (FM) { const r = await FM.requestPermissions(); S.nt = r && r.receive === 'granted' ? 1 : 2; }
+    else if ('Notification' in window) { const r = await Notification.requestPermission(); S.nt = r === 'granted' ? 1 : 2; }
+    else S.nt = 3;
+  } catch (e) { S.nt = 3; }
+  render();
+}
+ph.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || !ph.contains(b)) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a === 'go') go(+v);
+  else if (a === 'next') go(S.i === 4 ? 5 : S.i + 1);
+  else if (a === 'back') { S.i = S.hist.length ? S.hist.pop() : 4; S.err = ''; render(); }
+  else if (a === 'dep') { S.dep = v; render(true); }
+  else if (a === 'poi') { S.poi = +v; render(true); }
+  else if (a === 'mode') { S.m[v] = S.m[v] ? 0 : 1; S.err = ''; render(true); }
+  else if (a === 'modes') { if (!S.m.ride && !S.m.ultra && !S.m.taf) { S.err = T('Choisis au moins un mode.'); render(true); } else go(6); }
+  else if (a === 'sp') { S.sp = Math.max(10, Math.min(45, S.sp + +v)); render(true); }
+  else if (a === 'ask') ask(v);
+  else if (a === 'code') { const c = S.code.trim(); if (!c) { S.err = T("Entre un code d'abord."); S.ok = 0; } else if (c.length < 4) { S.err = T('Ce code est trop court. Vérifie-le.'); S.ok = 0; } else { S.err = ''; S.ok = 1; } render(true); }
+  else if (a === 'have') { save({ skip: 'déjà un compte' }); close(); }
+  else if (a === 'acct') {
+    save(); applyPrefs(); close();
+    if (v === 'email') { const g = document.getElementById('gateEmailGo'); if (g) g.click(); }
+    else if (v === 'guest') { const g = document.getElementById('gateGuest'); if (g) g.click(); }
+    else { const g = document.querySelector(`#gate [data-soc="${v}"]`); if (g) g.click(); }
+  }
+  else if (a === 'end') {
+    save(); applyPrefs(); close();
+    if (v === 'import') { const f = document.getElementById('file'); if (f) f.click(); }
+    else if (v === 'plan') { const p = document.getElementById('lpPlan'); if (p) p.click(); }
+  }
+});
+let x0 = null, y0 = null;
+ph.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+ph.addEventListener('touchend', e => { if (x0 == null || S.i < 2 || S.i > 4) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return; if (dx < 0) go(S.i === 4 ? 5 : S.i + 1); else if (S.i > 2) go(S.i - 1); });
+dlg.addEventListener('cancel', e => e.preventDefault()); // Échap ne ferme pas l'onboarding en plein milieu
+dlg.hidden = false; dlg.setAttribute('open', ''); render();
+})();
+</script>
 </body>
 </html>
