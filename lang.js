@@ -2424,3 +2424,4 @@ Object.assign(window.PMR_I18N.en, {
   "Entre un code d'abord.": "Enter a code first.",
   "Ce code est trop court. Vérifie-le.": "This code is too short. Check it."
 });
+Object.assign(window.PMR_I18N.en, {"Boucle du col du Marais depuis Annecy, vue satellite, avec les flèches de vent": "Loop over the Col du Marais from Annecy, satellite view, with wind arrows", "Vent dans le dos le long du lac": "Tailwind along the lake"});

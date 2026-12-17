@@ -55,6 +55,8 @@ fs.writeFileSync(path.join(WWW, 'vendor', 'fonts.css'), fontCss);
 // 3. Fichiers de la page
 cp(path.join(ROOT, 'lang.js'), path.join(WWW, 'lang.js'));
 for (const f of fs.readdirSync(path.join(ROOT, 'icons'))) cp(path.join(ROOT, 'icons', f), path.join(WWW, 'icons', f));
+// images de l'onboarding (dossier img/, 17/12/2026)
+if (fs.existsSync(path.join(ROOT, 'img'))) for (const f of fs.readdirSync(path.join(ROOT, 'img'))) cp(path.join(ROOT, 'img', f), path.join(WWW, 'img', f));
 // traces d'exemple du mode démo (dossier demo/, s'il existe)
 if (fs.existsSync(path.join(ROOT, 'demo'))) for (const f of fs.readdirSync(path.join(ROOT, 'demo'))) if (f.endsWith('.gpx')) cp(path.join(ROOT, 'demo', f), path.join(WWW, 'demo', f));
 // itinéraires EuroVelo de la Carte (dossier data/eurovelo/, s'il existe) : lus à la même adresse relative que sur le web
