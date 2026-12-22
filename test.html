@@ -5658,11 +5658,11 @@ function flowEngine(o) {
   const E = { cv: null, rv: null, field: null, parts: [], raf: 0, frames: 0, vis: true, grid: null, seq: 0, cell: 10 }, m = o.map();
   if (!m.getPane('flowPane')) { m.createPane('flowPane').style.zIndex = 350; m.getPane('flowPane').classList.add('leaflet-flow-pane'); }
   const wantW = () => !o.wind || o.wind(), wantR = () => !!(o.rain && o.rain());
-  E.hide = () => { if (E.cv) E.cv.style.opacity = 0; if (E.rv) E.rv.style.opacity = 0; E.parts = []; };
+  E.hide = () => { if (E.cv) E.cv.style.opacity = 0; if (E.rv) E.rv.style.opacity = 0; E.parts = []; E.dropOff(); };
   // Pluie : une image d'un point par case, agrandie par le navigateur (bords fondus). Transparente sous 0,05 mm/h, puis du bleu
   // clair au bleu foncé comme la couleur « Pluie » de la trace (échelle logarithmique, 0,1 → 8 mm/h), gris en vision monochrome.
   E.rainDraw = (R, cols, rows) => {
-    if (!R) { if (E.rv) E.rv.style.opacity = 0; return; }
+    if (!R) { if (E.rv) E.rv.style.opacity = 0; E.dropOff(); return; }
     const pane = m.getPane('flowPane');
     if (!E.rv) { E.rv = L.DomUtil.create('canvas', 'rain-cv'); pane.insertBefore(E.rv, pane.firstChild); }
     const rv = E.rv, cs = E.cell; if (rv.width !== cols || rv.height !== rows) { rv.width = cols; rv.height = rows; }
@@ -5672,10 +5672,57 @@ function flowEngine(o) {
     for (let k = 0; k < R.length; k++) {
       const mm = R[k]; if (!(mm > 0.05)) continue;
       const f = clamp(Math.log10(mm * 10) / LG, 0, 1), on = clamp((mm - 0.05) / 0.15, 0, 1), q = k * 4;
-      d[q] = A[0] + (B[0] - A[0]) * f; d[q + 1] = A[1] + (B[1] - A[1]) * f; d[q + 2] = A[2] + (B[2] - A[2]) * f; d[q + 3] = 255 * on * (0.34 + 0.36 * f);
+      d[q] = A[0] + (B[0] - A[0]) * f; d[q + 1] = A[1] + (B[1] - A[1]) * f; d[q + 2] = A[2] + (B[2] - A[2]) * f; d[q + 3] = 255 * on * (0.2 + 0.22 * f); // fond discret : ce sont les ronds qui disent « pluie »
     }
     c.putImageData(im, 0, 0);
     L.DomUtil.setPosition(rv, m.containerPointToLayerPoint([-cs / 2, -cs / 2])); rv.style.opacity = 1;
+    E.dropSet(R, cols, rows);
+  };
+  /* Ronds dans l'eau (22/12/2026, choix d'Antoine) : chaque goutte ouvre un cercle qui s'efface sur place. Pas de direction,
+     donc pas de confusion avec les traînées du vent. Plus il pleut, plus les ronds sont nombreux et grands (même échelle
+     0,1 → 8 mm/h) ; double rond sous forte pluie. Boucle à part de celle du vent, arrêtée quand rien n'est à dessiner. */
+  E.dropOff = () => { cancelAnimationFrame(E.dropRaf); E.dropRaf = 0; E.wet = null; if (E.dv) E.dv.style.opacity = 0; };
+  E.dropSet = (R, cols, rows) => {
+    if (!R.some(mm => mm >= 0.1)) { E.dropOff(); return; }
+    const size = m.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1), n = clamp(Math.round(size.x * size.y / 390), 80, 1600);
+    if (!E.dv) { E.dv = L.DomUtil.create('canvas', 'drop-cv'); m.getPane('flowPane').insertBefore(E.dv, E.rv.nextSibling); }
+    const dv = E.dv;
+    if (!E.drops || E.dropW !== size.x || E.dropH !== size.y) {
+      E.dropW = size.x; E.dropH = size.y; dv.width = size.x * dpr; dv.height = size.y * dpr; dv.style.width = size.x + 'px'; dv.style.height = size.y + 'px';
+      dv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      E.drops = Array.from({ length: n }, () => ({ x: Math.random() * size.x, y: Math.random() * size.y, r: Math.random(), age: Math.floor(Math.random() * 30) }));
+    }
+    L.DomUtil.setPosition(dv, m.containerPointToLayerPoint([0, 0])); dv.style.opacity = 1;
+    E.wet = { R, cols, rows }; E.dropDraw(false);
+    if (!E.dropRaf) E.dropRaf = requestAnimationFrame(E.dropFrame);
+  };
+  E.dropDraw = move => {
+    const { R, cols, rows } = E.wet, c = E.dv.getContext('2d'), LIFE = 30, LG = Math.log10(80), ink = CVD === 'mono' ? '#222222' : '#0f4fa8';
+    // un tracé par âge (même opacité), au lieu d'un par goutte
+    const rings = Array.from({ length: LIFE }, () => new Path2D()), dots = new Path2D();
+    c.clearRect(0, 0, E.dropW, E.dropH);
+    for (const p of E.drops) {
+      const mm = R[Math.min(rows - 1, Math.round(p.y / E.cell)) * cols + Math.min(cols - 1, Math.round(p.x / E.cell))];
+      const f = mm >= 0.1 ? clamp(Math.log10(mm * 10) / LG, 0.04, 1) : 0;
+      if (f && p.r < 0.08 + 0.62 * f) {
+        const u = p.age / LIFE, r = 1 + (5 + 8 * f) * (1 - (1 - u) * (1 - u)), pa = rings[p.age];
+        pa.moveTo(p.x + r, p.y); pa.arc(p.x, p.y, r, 0, 2 * Math.PI);
+        if (f > 0.6 && u > 0.35) { pa.moveTo(p.x + r / 2, p.y); pa.arc(p.x, p.y, r / 2, 0, 2 * Math.PI); }
+        if (u < 0.3) { dots.moveTo(p.x + 1.8, p.y); dots.arc(p.x, p.y, 1.8, 0, 2 * Math.PI); }
+      }
+      if (move && ++p.age >= LIFE) { p.age = 0; p.x = Math.random() * E.dropW; p.y = Math.random() * E.dropH; p.r = Math.random(); }
+    }
+    rings.forEach((pa, i) => { const al = 1 - i / LIFE;
+      c.globalAlpha = al * 0.8; c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(pa);
+      c.globalAlpha = al; c.strokeStyle = ink; c.lineWidth = 1.5; c.stroke(pa); });
+    c.globalAlpha = 0.9; c.fillStyle = ink; c.fill(dots); c.globalAlpha = 1;
+  };
+  E.dropFrame = now => {
+    E.dropRaf = 0;
+    if (!E.wet || !o.allowed() || document.hidden || !E.vis || document.body.classList.contains('lib-open')) return;
+    if (!$('#animOn').checked || reducedMotion()) { E.dropDraw(false); return; } // image figée : les ronds restent, sans bouger
+    if (now - (E.dropLast || 0) >= 30) { E.dropLast = now; E.dropDraw(true); }
+    E.dropRaf = requestAnimationFrame(E.dropFrame);
   };
   E.stop = () => { cancelAnimationFrame(E.raf); E.raf = 0; };
   E.off = () => { E.stop(); E.hide(); };
@@ -5756,7 +5803,8 @@ function flowEngine(o) {
     if (still && ++E.frames > 35) { E.raf = 0; return; }
     E.raf = requestAnimationFrame(E.frame);
   };
-  E.wake = () => { if (o.allowed() && E.field && !E.raf) { E.frames = 0; E.raf = requestAnimationFrame(E.frame); } };
+  E.wake = () => { if (o.allowed() && E.wet && !E.dropRaf) E.dropRaf = requestAnimationFrame(E.dropFrame);
+    if (o.allowed() && E.field && !E.raf) { E.frames = 0; E.raf = requestAnimationFrame(E.frame); } };
   E.box = () => m.getContainer();
   m.on('movestart zoomstart', E.hide);
   m.on('moveend resize', () => { if (o.allowed()) E.load(); });
@@ -5941,7 +5989,7 @@ function renderLegend() {
   else if ($('#arrowsOn').checked) el.innerHTML += T("<div class=\"wrow\"><span>Flèches : sens où va le vent · pastille : {0}température et vent à l'heure de passage</span><span>Force<span class=\"wscale\">{1}</span></span></div>", [$('#skyOn').checked ? T('ciel, ') : '', WIND_SCALE.map((w, i) => `<span style="background:${w[1]};color:${w[3]}" title="${w[2]}">${i === WIND_SCALE.length - 1 ? fV(w[0]) + '+' : fV(w[0]) + '–' + fV(WIND_SCALE[i + 1][0])}</span>`).join('')]);
   else if ($('#skyOn').checked) el.innerHTML += T("<div class=\"wrow\"><span>Pastilles : ciel (soleil, lune la nuit, nuages, pluie) et température à l'heure de passage</span></div>");
   // vent animé et flèches ne montrent pas la même heure (26/11/2026) : on le dit
-  if (FLOW.rain && flowAllowed()) el.innerHTML += `<div class="wrow"><span>${T("Pluie animée : pluie prévue à l'heure du curseur, partout sur la carte (prévision, pas un radar)")}</span><span>${fR(0.1)} ${UL.mmh} <i class="ramp" style="background:linear-gradient(90deg,${CVD === 'mono' ? '#cfcfcf,#000000' : '#9cc7ef,#123f8c'})"></i> ${fR(8)} ${UL.mmh}</span></div>`;
+  if (FLOW.rain && flowAllowed()) el.innerHTML += `<div class="wrow"><span>${T("Pluie animée (ronds) : pluie prévue à l'heure du curseur, partout sur la carte (prévision, pas un radar)")}</span><span>${fR(0.1)} ${UL.mmh} <i class="ramp" style="background:linear-gradient(90deg,${CVD === 'mono' ? '#cfcfcf,#000000' : '#9cc7ef,#123f8c'})"></i> ${fR(8)} ${UL.mmh}</span></div>`;
   if (S.metric === 'wind' && FLOW.on && flowAllowed() && !(S.laps && !S.laps.taf)) el.innerHTML += T("<div class=\"wrow\"><span>Vent animé : vent à l'heure du curseur, partout sur la carte · flèches : vent à ton heure de passage à cet endroit</span></div>");
 }
 /* ---------- export image (page Sortie) : carte avec la trace et le vent + profil météo ---------- */

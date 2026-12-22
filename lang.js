@@ -1229,7 +1229,7 @@ window.PMR_I18N = {
     "Pluie à": "Rain at",
     "chargement de la pluie…": "loading the rain…",
     "pluie animée indisponible": "animated rain unavailable",
-    "Pluie animée : pluie prévue à l'heure du curseur, partout sur la carte (prévision, pas un radar)": "Animated rain: forecast rain at the slider time, everywhere on the map (a forecast, not a radar)",
+    "Pluie animée (ronds) : pluie prévue à l'heure du curseur, partout sur la carte (prévision, pas un radar)": "Animated rain (ripples): forecast rain at the slider time, everywhere on the map (a forecast, not a radar)",
     "Radar · pluie observée à": "Radar · rain observed at",
     "Données météo RainViewer": "Weather data by RainViewer",
     "· à l'instant": "· just now",
