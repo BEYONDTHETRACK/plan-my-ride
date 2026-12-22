@@ -1046,6 +1046,7 @@ body.free .ntf-p,body.free .ntf-p+.ntf-tg{display:none}body.free .ntf-row:has(.n
 body.guest .no-guest{display:none!important}
 /* hors ligne (cartes des traces, packs de points par pays) : app iPhone / Android seulement, pas sur le web (26/11/2026) */
 html:not(.native) .app-only{display:none!important}
+html.native .web-only{display:none!important}
 body:not(.guest) .guest-only{display:none!important}
 /* Compte gratuit (30/10/2026) : body.free ; démo ou gratuit : body.lim */
 body.lim .no-lim{display:none!important}
@@ -2353,6 +2354,10 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <div class="off-add" id="meOffAdd"><select id="meOffSel" class="me-sel" aria-label="Pays à ajouter"></select><button type="button" class="btn small primary" id="meOffGo">Télécharger</button></div>
     <p class="me-btns"><button type="button" class="linkbtn" id="meOffAll" hidden>Tout supprimer</button></p>
     <p class="hint al-msg" id="meOffMsg" aria-live="polite"></p></div>
+  <div class="me-card no-guest web-only" id="meGarminCard"><h3>Garmin Connect</h3>
+    <p class="hint" id="meGarminSub">Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.</p>
+    <p class="me-btns"><button type="button" class="btn small primary" id="meGarminGo">Relier mon compte Garmin</button> <button type="button" class="linkbtn" id="meGarminOff" hidden>Couper le lien</button></p>
+    <p class="hint al-msg" id="meGarminMsg" aria-live="polite"></p></div>
   <p class="me-gl">Affichage</p>
   <div class="me-list">
     <details class="me-li" id="meLiTheme"><summary><span class="me-lt"><b>Thème</b></span><span class="me-lv" id="meVTheme"></span><svg class="me-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="me-lb"><div class="seg2 me-theme" id="meTheme" role="group" aria-label="Thème"><button type="button" data-t="light">Clair</button><button type="button" data-t="auto">Automatique</button><button type="button" data-t="dark">Sombre</button></div></div></details>
@@ -10666,7 +10671,49 @@ function meRender() {
   $('#meVMotion').textContent = seg('meMotion'); $('#meVFont').textContent = seg('meFont').replace(/\s*\(.*\)/, '');
   meTafSel();
 }
-function meOpen() { pageOpen('mePage', '#tabMe'); ME.mode = S.mode; meRender(); alRender(); alLoad(); offRender(); ocMeRender(); ntfLoad(); tafSync(); }
+function meOpen() { pageOpen('mePage', '#tabMe'); ME.mode = S.mode; meRender(); alRender(); alLoad(); offRender(); ocMeRender(); ntfLoad(); tafSync(); garminLoad(); }
+// ===== Garmin Connect (22/12/2026, page de test, web seulement) : liaison OAuth par la fonction garmin, retour par garmin-callback.html =====
+const GARMIN = { linked: false, busy: false };
+async function garminCall(action, extra) {
+  const sb = await sbIfLogged(), tok = sb && (await sb.auth.getSession()).data.session?.access_token;
+  if (!tok) return { ok: false, error: 'auth' };
+  try {
+    const r = await fetch(SB_URL + '/functions/v1/garmin', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...(extra || {}) }) });
+    return (await r.json()) || { ok: false, error: 'garmin' };
+  } catch (e) { return { ok: false, error: 'garmin' }; }
+}
+function garminRender(msg) {
+  if (!$('#meGarminCard')) return;
+  $('#meGarminSub').textContent = GARMIN.linked ? T("Ton compte Garmin est relié à Sillage. Ses données ne sont visibles que par toi.")
+    : T("Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.");
+  $('#meGarminGo').hidden = GARMIN.linked; $('#meGarminOff').hidden = !GARMIN.linked;
+  $('#meGarminGo').disabled = $('#meGarminOff').disabled = GARMIN.busy;
+  if (msg !== undefined) $('#meGarminMsg').textContent = msg;
+}
+async function garminLoad() {
+  if (window.SILLAGE_NATIVE || !$('#meGarminCard')) return;
+  const r = await garminCall('status');
+  if (r.ok) { GARMIN.linked = !!r.linked; garminRender(r.configured ? undefined : T("La liaison Garmin n'est pas encore disponible.")); }
+}
+$('#meGarminGo')?.addEventListener('click', async () => {
+  GARMIN.busy = true; garminRender(T("Ouverture de Garmin Connect…"));
+  const r = await garminCall('start', { return_to: location.origin + location.pathname });
+  if (r.ok && r.url) { location.href = r.url; return; }
+  GARMIN.busy = false; garminRender(r.error === 'not_configured' ? T("La liaison Garmin n'est pas encore disponible.") : T("Garmin ne répond pas. Réessaie dans un moment."));
+});
+$('#meGarminOff')?.addEventListener('click', async () => {
+  GARMIN.busy = true; garminRender('');
+  const r = await garminCall('unlink');
+  GARMIN.busy = false; if (r.ok) GARMIN.linked = false;
+  garminRender(r.ok ? T("Le lien avec Garmin est coupé et ses clés sont effacées.") : T("Garmin ne répond pas. Réessaie dans un moment."));
+});
+// Retour de garmin-callback.html (?garmin=ok|error|cancel) : message, puis page Moi
+(() => { try {
+  const q = new URLSearchParams(location.search), g = q.get('garmin'); if (!g) return;
+  q.delete('garmin'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  setTimeout(() => toast(g === 'ok' ? T("Compte Garmin relié.") : g === 'cancel' ? T("Liaison Garmin annulée.") : T("La liaison Garmin a échoué. Réessaie depuis Moi → Garmin.")), 800);
+} catch (e) {} })();
 const ME_STEP = { speed: [12, 40, 0.5], vam: [0, 1400, 50], pmin: [0, 30, 1] };
 function meModesRender() {
   const m = ME.mode, g = meGet(m), fmt = { speed: v => fV(+v, 1) + ' ' + UL.kmh, vam: v => +v > 0 ? fE(+v) + ' ' + UL.mh : T("désactivée"), pmin: v => v + ' min' };

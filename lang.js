@@ -2,6 +2,18 @@
    {0}, {1}… = valeurs insérées par le code. Ajouter une langue : un objet de plus, puis LANGS dans test.html. */
 window.PMR_I18N = {
   en: {
+    /* Garmin Connect (22/12/2026, page de test) */
+    "Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.": "Link your Garmin account to import rides recorded with your bike computer or watch.",
+    "Relier mon compte Garmin": "Link my Garmin account",
+    "Couper le lien": "Unlink",
+    "Ton compte Garmin est relié à Sillage. Ses données ne sont visibles que par toi.": "Your Garmin account is linked to Sillage. Only you can see its data.",
+    "La liaison Garmin n'est pas encore disponible.": "Garmin linking is not available yet.",
+    "Ouverture de Garmin Connect…": "Opening Garmin Connect…",
+    "Garmin ne répond pas. Réessaie dans un moment.": "Garmin is not responding. Try again in a moment.",
+    "Le lien avec Garmin est coupé et ses clés sont effacées.": "Garmin is unlinked and its keys are erased.",
+    "Compte Garmin relié.": "Garmin account linked.",
+    "Liaison Garmin annulée.": "Garmin linking cancelled.",
+    "La liaison Garmin a échoué. Réessaie depuis Moi → Garmin.": "Garmin linking failed. Try again from Me → Garmin.",
     /* planificateur d'itinéraire, V1 (14/12/2026, page de test) */
     "Tracer un itinéraire": "Draw a route",
     "Tracer": "Draw",

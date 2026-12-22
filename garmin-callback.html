@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sillage · Garmin</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F4F6F4;color:#14201B;font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:420px;padding:32px 24px;text-align:center}
+h1{font-size:22px;margin:0 0 8px}
+p{margin:0 0 18px;color:#4C5852}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:#E0A21B;color:#14201B;font-weight:700;text-decoration:none}
+@media (prefers-color-scheme:dark){body{background:#101814;color:#EEF2EF}p{color:#B5C0B9}}
+</style>
+</head>
+<body>
+<main><h1 id="t">…</h1><p id="m"></p><a class="btn" id="b" href="/" hidden></a></main>
+<script>
+/* Retour de Garmin Connect (22/12/2026) : on passe code + state à la fonction garmin, qui garde le secret, puis on revient dans Sillage. */
+(async () => {
+  const EN = !/^fr/i.test((localStorage.getItem('pmr-lang') || navigator.language || 'fr'));
+  const L = EN ? { wait: 'Linking your Garmin account…', ok: 'Garmin account linked', okm: 'You can now import your Garmin rides into Sillage.', ko: 'Garmin link failed', kom: 'Garmin did not confirm the link. Try again from Me → Garmin.', no: 'Link cancelled', nom: 'Your Garmin account was not linked.', back: 'Back to Sillage' }
+    : { wait: 'Liaison de ton compte Garmin…', ok: 'Compte Garmin relié', okm: 'Tu peux maintenant importer tes sorties Garmin dans Sillage.', ko: 'La liaison Garmin a échoué', kom: "Garmin n'a pas confirmé la liaison. Réessaie depuis Moi → Garmin.", no: 'Liaison annulée', nom: "Ton compte Garmin n'a pas été relié.", back: 'Revenir à Sillage' };
+  const $ = id => document.getElementById(id);
+  const show = (t, m, url) => { $('t').textContent = t; $('m').textContent = m; const b = $('b'); b.textContent = L.back; b.href = url; b.hidden = false; };
+  document.documentElement.lang = EN ? 'en' : 'fr'; $('t').textContent = L.wait;
+  const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state');
+  const back = (u, r) => { const x = new URL(u && u.startsWith('https://app.sillage-ride.eu/') ? u : '/', location.origin); x.searchParams.set('garmin', r); return x.toString(); };
+  if (q.get('error') || !code || !state) return show(L.no, L.nom, back(null, 'cancel'));
+  const SB_URL = 'https://bsypkdsnhiepvcnhmfsm.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzeXBrZHNuaGllcHZjbmhtZnNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4MDMwOTMsImV4cCI6MjEwODM3OTA5M30.tzanguKC0_oEOqfnrhJEzzNRbdDCxVUzhkLfqO5zthQ';
+  let r = null;
+  try {
+    const res = await fetch(SB_URL + '/functions/v1/garmin', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'exchange', code, state }) });
+    r = await res.json();
+  } catch (e) { r = null; }
+  history.replaceState(null, '', location.pathname);
+  if (r && r.ok) { const u = back(r.return_to, 'ok'); show(L.ok, L.okm, u); setTimeout(() => location.replace(u), 1500); }
+  else show(L.ko, L.kom, back(r && r.return_to, 'error'));
+})();
+</script>
+</body>
+</html>
