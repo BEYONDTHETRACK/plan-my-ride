@@ -351,6 +351,7 @@ tr.night td:first-child{box-shadow:inset 3px 0 0 var(--elev-line)}
 /* animation : la flèche avance dans le sens du vent, plus vite et plus loin quand il souffle fort */
 .anim .wa .wmove,.anim .wa2 .wmove{animation:wdrift var(--d,2s) ease-in-out infinite;animation-delay:var(--dl,0s)}
 .anim .wa .wmove.calm,.anim .wa2 .wmove.calm{animation-name:wbreath}
+.anim.frozen .wa .wmove,.anim.frozen .wa2 .wmove{animation-play-state:paused}
 @keyframes wdrift{0%{transform:translateY(var(--a,3px));opacity:.6}55%{transform:translateY(calc(var(--a,3px) * -1));opacity:1}100%{transform:translateY(var(--a,3px));opacity:.6}}
 @keyframes wbreath{0%,100%{opacity:.55}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.anim .wa .wmove,.anim .wa2 .wmove{animation:none}}
@@ -5720,10 +5721,14 @@ function flowEngine(o) {
   E.dropFrame = now => {
     E.dropRaf = 0;
     if (!E.wet || !o.allowed() || document.hidden || !E.vis || document.body.classList.contains('lib-open')) return;
-    if (!$('#animOn').checked || reducedMotion()) { E.dropDraw(false); return; } // image figée : les ronds restent, sans bouger
+    if (!$('#animOn').checked || reducedMotion() || E.frozen()) { E.dropDraw(false); return; } // image figée : les ronds restent, sans bouger
     if (now - (E.dropLast || 0) >= 30) { E.dropLast = now; E.dropDraw(true); }
     E.dropRaf = requestAnimationFrame(E.dropFrame);
   };
+  // pause ❚❚ (22/12/2026, demande d'Antoine : « le défilement du point et de la météo s'arrête ») : l'image reste, plus rien ne bouge.
+  // Nouvelle heure ou nouvelle vue pendant la pause : les traînées se redessinent (35 images) puis se figent.
+  E.frozen = () => !!(o.frozen && o.frozen());
+  E.freeze = () => { E.stop(); cancelAnimationFrame(E.dropRaf); E.dropRaf = 0; E.set = true; };
   E.stop = () => { cancelAnimationFrame(E.raf); E.raf = 0; };
   E.off = () => { E.stop(); E.hide(); };
   E.load = async () => {
@@ -5761,7 +5766,7 @@ function flowEngine(o) {
     }
     E.rainDraw(R, cols, rows);
     if (!wantW()) { E.stop(); E.parts = []; E.field = null; if (E.cv) E.cv.style.opacity = 0; return; } // pluie seule : pas de particules
-    const old = E.field;
+    const old = E.field; E.set = false;
     E.field = { cols, rows, U, V, w: size.x, h: size.y };
     if (!E.cv) E.cv = L.DomUtil.create('canvas', 'flow-cv', m.getPane('flowPane'));
     const cv = E.cv, dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -5783,7 +5788,7 @@ function flowEngine(o) {
      complètement (avant, elle redemandait une image à chaque rafraîchissement) ; E.wake la relance au retour. */
   E.frame = now => {
     const f = E.field, cv = E.cv; if (!f || !cv || !o.allowed()) { E.raf = 0; return; }
-    const c = cv.getContext('2d'), still = !$('#animOn').checked || reducedMotion();
+    const c = cv.getContext('2d'), still = !$('#animOn').checked || reducedMotion() || E.frozen();
     if (document.hidden || !E.vis || document.body.classList.contains('lib-open')) { E.raf = 0; return; }
     if (now - (E.last || 0) < 30) { E.raf = requestAnimationFrame(E.frame); return; }
     E.last = now;
@@ -5800,11 +5805,11 @@ function flowEngine(o) {
     }
     c.globalAlpha = .9; paths.forEach((pa, j) => { c.strokeStyle = WIND_SCALE[j][1]; c.stroke(pa); }); c.globalAlpha = 1;
     // « Animation » décochée (ou mouvements réduits) : on laisse les traînées se former puis on fige
-    if (still && ++E.frames > 35) { E.raf = 0; return; }
+    if (still && ++E.frames > 35) { E.raf = 0; E.set = true; return; }
     E.raf = requestAnimationFrame(E.frame);
   };
   E.wake = () => { if (o.allowed() && E.wet && !E.dropRaf) E.dropRaf = requestAnimationFrame(E.dropFrame);
-    if (o.allowed() && E.field && !E.raf) { E.frames = 0; E.raf = requestAnimationFrame(E.frame); } };
+    if (o.allowed() && E.field && !E.raf && !(E.set && E.frozen())) { E.frames = 0; E.raf = requestAnimationFrame(E.frame); } };
   E.box = () => m.getContainer();
   m.on('movestart zoomstart', E.hide);
   m.on('moveend resize', () => { if (o.allowed()) E.load(); });
@@ -5833,9 +5838,9 @@ function flowLabel() {
 }
 function flowUpdate(newRun) {
   if (RADAR.on || !$('#radarBar').hidden) radarUpdate();
-  if (map && !FLOW.main) { FLOW.main = flowEngine({ map: () => map, time: () => FLOW.t, span: flowSpan, allowed: flowAllowed, wind: () => FLOW.on, rain: () => FLOW.rain, status: s => { FLOW.status = s; if (S.tl && flowAllowed()) flowLabel(); } }); map.on('dragstart', flowPause); map.on('zoomstart', () => { if (FLOW.play && FLOW.pl && performance.now() - FLOW.pl.t0 > 1500) flowPause(); }); }
+  if (map && !FLOW.main) { FLOW.main = flowEngine({ map: () => map, time: () => FLOW.t, span: flowSpan, allowed: flowAllowed, wind: () => FLOW.on, rain: () => FLOW.rain, frozen: () => FLOW.frozen, status: s => { FLOW.status = s; if (S.tl && flowAllowed()) flowLabel(); } }); map.on('dragstart', flowPause); map.on('zoomstart', () => { if (FLOW.play && FLOW.pl && performance.now() - FLOW.pl.t0 > 1500) flowPause(); }); }
   if (!flowAllowed() || (newRun && S.tl && FLOW.start !== S.tl.start)) flowPause(); else flowPlayUI(); // nouvel horaire : pause ; simple changement d'onglet (Vent, Pluie…) : la lecture continue
-  if (!flowAllowed()) { $('#flowBar').hidden = true; if (FLOW.main) FLOW.main.off(); if (FLOW.rider && map && map.hasLayer(FLOW.rider)) FLOW.rider.remove(); return; }
+  if (!flowAllowed()) { flowFreeze(false); $('#flowBar').hidden = true; if (FLOW.main) FLOW.main.off(); if (FLOW.rider && map && map.hasLayer(FLOW.rider)) FLOW.rider.remove(); return; }
   $('#flowBar').hidden = false;
   const [a, b] = flowSpan(), r = $('#flowT');
   if (newRun && FLOW.start !== S.tl.start) { FLOW.start = S.tl.start; FLOW.t = Math.round(S.tl.start / 900e3) * 900e3; FLOW.auto = 1; }
@@ -5897,6 +5902,7 @@ function radarLoop() { // défilement des 2 heures, puis pause sur la dernière 
   radarStop(); if (!radarAllowed() || !RADAR.frames.length) return;
   const n = RADAR.frames.length, anim = $('#animOn').checked && !reducedMotion();
   if (!anim || document.hidden) { radarShow(n - 1); RADAR.timer = setTimeout(radarUpdate, 60e3); return; }
+  if (FLOW.frozen) { radarShow(RADAR.i); return; } // pause : l'image affichée reste
   const next = RADAR.i >= n - 1 ? 0 : RADAR.i + 1; radarShow(next);
   if (next === 0) RADAR.frames.forEach(radarLayer); // les autres images se chargent pendant la boucle
   if (next === n - 1 && ++RADAR.tick % 6 === 0) { RADAR.timer = setTimeout(radarUpdate, 2500); return; } // toutes les 6 boucles : nouvelle image ?
@@ -5910,7 +5916,7 @@ async function radarUpdate() {
   if (!RADAR.frames.length) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· chargement…"); }
   const ok = await radarFetch(); if (!radarAllowed()) return;
   if (!ok) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· radar indisponible (connexion requise)"); RADAR.timer = setTimeout(radarUpdate, 60e3); return; }
-  if (RADAR.i < 0 || RADAR.i >= RADAR.frames.length) RADAR.i = RADAR.frames.length - 2;
+  if (RADAR.i < 0 || RADAR.i >= RADAR.frames.length) RADAR.i = RADAR.frames.length - (FLOW.frozen ? 1 : 2);
   radarLoop();
 }
 $('#radarOn').addEventListener('change', () => { RADAR.on = $('#radarOn').checked; RADAR.i = -1; try { localStorage.setItem('pmr-radar', RADAR.on ? '1' : '0'); } catch (e) {} radarUpdate(); });
@@ -5930,7 +5936,7 @@ function flowPlayUI() {
   const b = $('#flowPlay'); if (!b) return;
   b.hidden = !flowPlayable(); const on = !!(FLOW.play || FLOW.sus);
   b.textContent = on ? '❚❚' : '▶'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  const lbl = on ? T("Mettre en pause le défilement du vent") : T("Faire défiler le vent de ton départ à ton arrivée");
+  const lbl = on ? T("Mettre en pause : le point et la météo s'arrêtent") : T("Faire défiler le vent de ton départ à ton arrivée");
   b.title = lbl; b.setAttribute('aria-label', lbl);
 }
 function flowPause() { clearTimeout(FLOW.autoT); FLOW.sus = 0; if (FLOW.play) { cancelAnimationFrame(FLOW.play); FLOW.play = 0; } flowPlayUI(); }
@@ -5962,9 +5968,18 @@ function flowPlayFrame(now) {
   if (FLOW.main && now - (P.wind || 0) > 250) { P.wind = now; FLOW.main.load(); }
   FLOW.play = requestAnimationFrame(flowPlayFrame);
 }
+// ❚❚ fige aussi le vent, la pluie, le radar et les flèches ; ▶ (ou un nouveau calcul, ou la case « Animation ») relance tout.
+// Le curseur, « Mon départ » et un déplacement de la carte arrêtent l'heure sans figer (et ne lèvent pas la pause).
+function flowFreeze(on) {
+  if (!!FLOW.frozen === on) return;
+  FLOW.frozen = on; $('#map').classList.toggle('frozen', on);
+  if (FLOW.main) { if (on) FLOW.main.freeze(); else FLOW.main.wake(); }
+  if (radarAllowed()) { if (on) radarStop(); else radarUpdate(); }
+}
 function flowPlay(auto) {
-  if (FLOW.play || FLOW.sus) { flowPause(); return; }
+  if (FLOW.play || FLOW.sus) { flowPause(); flowFreeze(true); return; }
   if (!S.tl || !flowAllowed() || !flowPlayable()) return;
+  flowFreeze(false);
   const a = S.tl.start, z = S.tl.end;
   if (FLOW.t == null || FLOW.t < a || FLOW.t >= z) FLOW.t = a; // avant le départ ou à l'arrivée : on part du départ
   FLOW.pl = { dur: clamp((z - a) / 3600e3 * 1500, 12000, 90000), last: 0, wind: 0, hold: 0, t0: performance.now(), loop: auto !== true };
@@ -5977,7 +5992,7 @@ try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', 
 $('#flowOn').addEventListener('change', () => flowSetOn($('#flowOn').checked));
 $('#flowRain').addEventListener('change', () => { FLOW.rain = $('#flowRain').checked; try { localStorage.setItem('pmr-flow-rain', FLOW.rain ? '1' : '0'); } catch (e) {} flowUpdate(false); if (S.wx) renderLegend(); });
 $('#flowOn2').addEventListener('change', () => flowSetOn($('#flowOn2').checked));
-$('#animOn').addEventListener('change', () => { if (!flowPlayable()) flowPause(); flowPlayUI(); if (FLOW.main) FLOW.main.wake(); for (const f of DUO.flows) if (f) f.wake(); });
+$('#animOn').addEventListener('change', () => { flowFreeze(false); if (!flowPlayable()) flowPause(); flowPlayUI(); if (FLOW.main) FLOW.main.wake(); for (const f of DUO.flows) if (f) f.wake(); });
 function renderLegend() {
   const el = $('#legend');
   if (!S.wx) { el.innerHTML = T("<span>Trace sans données météo.</span>"); return; }
