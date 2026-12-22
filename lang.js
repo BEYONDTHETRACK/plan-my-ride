@@ -3,6 +3,19 @@
 window.PMR_I18N = {
   en: {
     /* Garmin Connect (22/12/2026, page de test) */
+    "Chargement de tes sorties Garmin…": "Loading your Garmin rides…",
+    "Aucune sortie Garmin pour l'instant. Seules les sorties enregistrées après la liaison de ton compte apparaissent ici, quelques minutes après la synchronisation de ton compteur ou de ta montre.": "No Garmin rides yet. Only rides recorded after you linked your account show up here, a few minutes after your bike computer or watch syncs.",
+    "Choisis la sortie à importer.": "Pick the ride to import.",
+    "Sortie Garmin": "Garmin ride",
+    "Import de la sortie…": "Importing the ride…",
+    "Cette sortie n'a pas pu être importée.": "This ride could not be imported.",
+    "Envoyer sur mon Garmin": "Send to my Garmin",
+    "Envoi…": "Sending…",
+    "Ce parcours n'est pas encore enregistré dans ton compte. Réessaie dans un instant.": "This route is not saved to your account yet. Try again in a moment.",
+    "Parcours envoyé sur Garmin Connect. Il arrivera sur ton compteur ou ta montre à la prochaine synchronisation.": "Route sent to Garmin Connect. It will reach your bike computer or watch at the next sync.",
+    "Relie d'abord ton compte Garmin dans Moi → Garmin Connect.": "Link your Garmin account first in Me → Garmin Connect.",
+    "Garmin refuse l'envoi : autorise les parcours (Courses) pour Sillage dans Garmin Connect, ou relie à nouveau ton compte.": "Garmin refused: allow courses for Sillage in Garmin Connect, or link your account again.",
+    "Trop d'envois vers Garmin aujourd'hui. Réessaie plus tard.": "Too many sends to Garmin today. Try again later.",
     "Importer un parcours": "Import a route",
     "Un fichier GPX": "A GPX file",
     "Depuis ton ordinateur ou les fichiers de ton téléphone": "From your computer or your phone's files",
