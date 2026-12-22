@@ -17,3 +17,6 @@ create table if not exists public.garmin_activities (
 );
 create index if not exists garmin_activities_user on public.garmin_activities (user_id, start_at desc);
 alter table public.garmin_activities enable row level security;
+
+-- Origine d'un parcours (22/12/2026, migration routes_src) : 'garmin:<modèle>' pour une sortie importée de Garmin (logo Garmin dans Mes parcours).
+alter table public.routes add column if not exists src text;
