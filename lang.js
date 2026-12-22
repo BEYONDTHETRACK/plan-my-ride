@@ -3,6 +3,13 @@
 window.PMR_I18N = {
   en: {
     /* Garmin Connect (22/12/2026, page de test) */
+    "Importer un parcours": "Import a route",
+    "Un fichier GPX": "A GPX file",
+    "Depuis ton ordinateur ou les fichiers de ton téléphone": "From your computer or your phone's files",
+    "Tes sorties enregistrées avec ton compteur ou ta montre": "Rides recorded with your bike computer or watch",
+    "← Autres façons d'importer": "← Other ways to import",
+    "Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer.": "Link your Garmin account first, then pick the ride to import.",
+    "Ton compte Garmin est relié. La liste de tes sorties arrive très bientôt dans cette fenêtre.": "Your Garmin account is linked. The list of your rides is coming to this window very soon.",
     "Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.": "Link your Garmin account to import rides recorded with your bike computer or watch.",
     "Relier mon compte Garmin": "Link my Garmin account",
     "Couper le lien": "Unlink",

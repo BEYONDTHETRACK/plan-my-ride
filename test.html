@@ -408,6 +408,7 @@ dialog.exp-dlg::backdrop{background:rgba(0,0,0,.4)}
 .toast.on{opacity:1}
 @media (max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
 .kind-dlg{position:relative}
+.imp-dlg .ki svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .kind-dlg h2{padding-right:44px}
 .kd-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:400 22px/1 var(--f-body);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .kd-x:hover{border-color:var(--ink)}
@@ -2275,7 +2276,7 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
 <section class="libpage lp2" id="libPage" hidden aria-labelledby="libPageTitle">
   <div class="lp-head"><h2 id="libPageTitle">Mes parcours <small id="lpN"></small></h2>
   <div class="lp-acts">
-    <label class="btn primary lp-imp no-guest" for="file" title="Importer un GPX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer</label>
+    <button type="button" class="btn primary lp-imp no-guest" id="lpImp" title="Importer un parcours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer</button>
     <button type="button" class="btn lp-imp lp-plan" id="lpPlan" title="Tracer un itinéraire" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5l4.5-9 5 5L19 5.5"/><circle cx="5" cy="18.5" r="2.3"/><circle cx="19" cy="5.5" r="2.3"/></svg>Tracer</button>
   </div>
   <button type="button" class="btn small" id="libPageX">Fermer</button></div>
@@ -2949,6 +2950,20 @@ body:is([data-mode="ride"],[data-mode="ultra"]) .chart-keys .ck-v1,body:not([dat
     <button type="button" data-kind="taf" aria-pressed="false"><i class="ki" aria-hidden="true"></i><b>Commute</b><span>Mes trajets maison ⇄ travail</span></button>
   </div>
   <div class="exp-foot"><button type="button" class="btn primary" id="kindOk" disabled>Valider</button></div>
+</dialog>
+<dialog class="exp-dlg kind-dlg imp-dlg" id="impDlg" aria-labelledby="impTitle">
+  <button type="button" class="kd-x" id="impX" aria-label="Fermer" title="Fermer">×</button>
+  <h2 id="impTitle">Importer un parcours</h2>
+  <div id="impMain"><div class="exp-opts kind-opts">
+    <button type="button" data-src="file"><i class="ki" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></i><b>Un fichier GPX</b><span>Depuis ton ordinateur ou les fichiers de ton téléphone</span></button>
+    <button type="button" data-src="garmin"><i class="ki" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 9.5V12l1.5 1"/></svg></i><b>Garmin Connect</b><span>Tes sorties enregistrées avec ton compteur ou ta montre</span></button>
+  </div></div>
+  <div id="impGm" hidden>
+    <p class="hint" id="impGmMsg" aria-live="polite"></p>
+    <p class="me-btns"><button type="button" class="btn primary" id="impGmLink" hidden>Relier mon compte Garmin</button></p>
+    <ul class="tt-list" id="impGmList"></ul>
+    <p class="me-btns"><button type="button" class="linkbtn" id="impBack">← Autres façons d'importer</button></p>
+  </div>
 </dialog>
 <dialog class="exp-dlg kind-dlg pk-dlg" id="pkDlg" aria-labelledby="pkTitle">
   <button type="button" class="kd-x" id="pkX" aria-label="Fermer" title="Fermer">×</button>
@@ -10707,6 +10722,32 @@ $('#meGarminOff')?.addEventListener('click', async () => {
   const r = await garminCall('unlink');
   GARMIN.busy = false; if (r.ok) GARMIN.linked = false;
   garminRender(r.ok ? T("Le lien avec Garmin est coupé et ses clés sont effacées.") : T("Garmin ne répond pas. Réessaie dans un moment."));
+});
+// Fenêtre « Importer un parcours » de Mes parcours (22/12/2026) : fichier GPX ou Garmin Connect (web seulement pour l'instant).
+function impGm(msg, linkBtn) { $('#impGmMsg').textContent = msg; $('#impGmLink').hidden = !linkBtn; }
+function impView(gm) { $('#impMain').hidden = gm; $('#impGm').hidden = !gm; if (!gm) $('#impGmList').innerHTML = ''; }
+$('#lpImp').addEventListener('click', () => {
+  if (window.SILLAGE_NATIVE) { $('#file').click(); return; } // Garmin pas encore dans l'app : import direct du fichier
+  impView(false); $('#impDlg').showModal();
+});
+$('#impX').addEventListener('click', () => $('#impDlg').close());
+$('#impBack').addEventListener('click', () => impView(false));
+$('#impDlg').addEventListener('click', async e => {
+  const b = e.target.closest('[data-src]'); if (!b) return;
+  if (b.dataset.src === 'file') { $('#impDlg').close(); $('#file').click(); return; }
+  impView(true); impGm(T("Un instant…"), false);
+  const r = await garminCall('status');
+  if (!r.ok) return impGm(T("Garmin ne répond pas. Réessaie dans un moment."), false);
+  if (!r.configured) return impGm(T("La liaison Garmin n'est pas encore disponible."), false);
+  GARMIN.linked = !!r.linked;
+  if (!r.linked) return impGm(T("Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer."), true);
+  impGm(T("Ton compte Garmin est relié. La liste de tes sorties arrive très bientôt dans cette fenêtre."), false);
+});
+$('#impGmLink').addEventListener('click', async () => {
+  impGm(T("Ouverture de Garmin Connect…"), false);
+  const r = await garminCall('start', { return_to: location.origin + location.pathname });
+  if (r.ok && r.url) { location.href = r.url; return; }
+  impGm(T("Garmin ne répond pas. Réessaie dans un moment."), true);
 });
 // Retour de garmin-callback.html (?garmin=ok|error|cancel) : message, puis page Moi
 (() => { try {
