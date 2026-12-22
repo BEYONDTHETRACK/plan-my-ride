@@ -35,8 +35,11 @@ cp(path.join(ML, 'maplibre-gl.mjs'), path.join(WWW, 'vendor', 'maplibre', 'mapli
 cp(path.join(ML, 'maplibre-gl-worker.mjs'), path.join(WWW, 'vendor', 'maplibre', 'maplibre-gl-worker.js'));
 cp(path.join(ML, 'maplibre-gl.css'), path.join(WWW, 'vendor', 'maplibre', 'maplibre-gl.css'));
 
-const FONTS = [['archivo', [400, 500, 600, 700, 800]], ['ibm-plex-mono', [400, 500]]];
-let fontCss = '/* Archivo et IBM Plex Mono (SIL Open Font License), alphabets latin et latin étendu */\n';
+// test.html : nouvelle charte (22/12/2026), Sora et Inter, Archivo seulement pour le mot « Sillage » ; index.html : Archivo et IBM Plex Mono
+const FONTS = TEST ? [['archivo', [800]], ['inter', [400, 500, 600, 700]], ['sora', [500, 600, 700, 800]]]
+  : [['archivo', [400, 500, 600, 700, 800]], ['ibm-plex-mono', [400, 500]]];
+const FAMILIES = TEST ? ['Archivo', 'Inter', 'Sora'] : ['Archivo', 'IBM Plex Mono'];
+let fontCss = `/* ${FAMILIES.join(', ')} (SIL Open Font License), alphabets latin et latin étendu */\n`;
 for (const [fam, weights] of FONTS) {
   for (const w of weights) {
     const css = fs.readFileSync(path.join(NM, '@fontsource', fam, `${w}.css`), 'utf8');
@@ -49,7 +52,7 @@ for (const [fam, weights] of FONTS) {
     }
   }
 }
-if (!/Archivo/.test(fontCss) || !/IBM Plex Mono/.test(fontCss)) die('polices introuvables dans @fontsource');
+if (FAMILIES.some(f => !new RegExp(`font-family:\\s*'${f}'`).test(fontCss))) die('polices introuvables dans @fontsource');
 fs.writeFileSync(path.join(WWW, 'vendor', 'fonts.css'), fontCss);
 
 // 3. Fichiers de la page
