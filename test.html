@@ -408,7 +408,11 @@ dialog.exp-dlg::backdrop{background:rgba(0,0,0,.4)}
 .toast.on{opacity:1}
 @media (max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
 .kind-dlg{position:relative}
-.route-src{display:block;font-weight:600}
+.route-src{display:flex;align-items:center;gap:6px;font-weight:600}
+.gm-attr{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-sans,inherit);color:var(--ink)}
+.gm-attr img{height:16px;width:auto;display:block}.gm-attr .gm-w{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-attr .gm-b{display:none}:root:not([data-theme="light"]) .gm-attr .gm-w{display:block}}
+:root[data-theme="dark"] .gm-attr .gm-b{display:none}:root[data-theme="dark"] .gm-attr .gm-w{display:block}
 .imp-gm-ic{width:22px;height:22px;border-radius:5px;display:block}
 #impGmList li{cursor:pointer}#impGmList li .m{display:block}
 .imp-dlg .ki svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -9958,6 +9962,7 @@ async function libSave(raw, name, P = S.lapBase || S.P, setCurrent = true, kind 
     const prev = LIB.list.find(x => x.id === id);
     const meta = { id, name: name || T("Trace sans nom"), km: +P.total.toFixed(2), dplus: Math.round(P.up), used_at: now, kind: KINDS.includes(kind) ? kind : (prev && prev.kind) || '' };
     if (!meta.kind) meta.kind = kindOf({ id, name: meta.name, km: meta.km }); // toujours rangé dans un dossier (06/11/2026)
+    { const g = gmSrcMap()[id]; if (g) meta.src = 'garmin:' + (g === 'Garmin' ? '' : g); else if (prev && prev.src) meta.src = prev.src; } // sortie importée de Garmin : attribution gardée avec le parcours
     if (setCurrent) { LIB.current = id; try { localStorage.setItem('pmr-last-route', id); } catch (e) {} }
     try { await idbRun('pts', 'readwrite', st => st.put({ id, pts })); await idbRun('meta', 'readwrite', st => st.put(meta)); } catch (e) {}
     libUpsert({ ...meta, local: true });
@@ -10093,7 +10098,7 @@ async function libInit() {
   // Compte : récupère la liste, et envoie les parcours qui ne sont que sur ce navigateur.
   const sb = await sbIfLogged(); if (!sb) return;
   const [{ data, error }, { data: gone }] = await Promise.all([
-    sb.from('routes').select('id,name,km,dplus,used_at,kind').eq('user_id', SB_UID).is('deleted_at', null).order('used_at', { ascending: false }).limit(200),
+    sb.from('routes').select('id,name,km,dplus,used_at,kind,src').eq('user_id', SB_UID).is('deleted_at', null).order('used_at', { ascending: false }).limit(200),
     sb.from('routes').select('id').eq('user_id', SB_UID).not('deleted_at', 'is', null).limit(2000)]);
   if (error) return;
   // parcours supprimés (sur un autre appareil, ou par un admin) : retirés de celui-ci au lieu d'être renvoyés au compte
@@ -10231,7 +10236,7 @@ function lpRender() {
     const pic = mp ? `<img src="${mp}" alt="" loading="lazy">` : `<svg class="lp-thumb" viewBox="0 0 64 64" aria-hidden="true">${svg}</svg>`;
     return `<li class="lp-item${cur ? ' cur' : ''}" data-id="${r.id}">
       <button type="button" class="lp-open" data-open="${r.id}"><span class="lp-map">${pic}${tag(r)}</span>
-        <span class="lp-txt"><b>${escH(r.name)}</b><span class="lp-km">${fD(r.km || 0)} ${UL.km} · D+ ${fE(r.dplus || 0)} ${UL.m}</span><span>${cur ? T("<span class=\"lp-cur\">Parcours ouvert</span>") : escH(agoTxt(r.used_at))}</span></span></button>
+        <span class="lp-txt"><b>${escH(r.name)}</b><span class="lp-km">${fD(r.km || 0)} ${UL.km} · D+ ${fE(r.dplus || 0)} ${UL.m}</span>${gmAttr(r.src)}<span>${cur ? T("<span class=\"lp-cur\">Parcours ouvert</span>") : escH(agoTxt(r.used_at))}</span></span></button>
       <button type="button" class="lp-more" data-more="${r.id}" aria-haspopup="dialog" aria-label="${escH(T("Actions pour {0}", [r.name]))}">⋯</button>
     </li>`; }).join('');
   lpFillThumbs(); lpFillMaps(items);
@@ -10777,12 +10782,18 @@ $('#impGmList').addEventListener('click', async e => {
 /* Attribution Garmin (règles de marque Garmin, 22/12/2026) : un parcours importé de Garmin affiche « Garmin [modèle] » sous son nom.
    Source gardée dans ce navigateur (pmr-gsrc : id du parcours → modèle). */
 let GM_PENDING = null;
+function gmModel(src) { const d = String(src || '').replace(/^garmin:/, '').replace(/^Garmin\s+/i, '').trim(); return /^(unknown|inconnu)?$/i.test(d) ? '' : d; }
+function gmAttr(src) { // logo Garmin (kit officiel, non modifié) + modèle de l'appareil, seulement pour une sortie venue de Garmin
+  if (!src || !/^garmin:/.test(src)) return '';
+  const d = gmModel(src);
+  return `<span class="gm-attr" title="Garmin${d ? ' ' + escH(d) : ''}"><img class="gm-b" src="img/garmin-tag-black.png" alt="Garmin"><img class="gm-w" src="img/garmin-tag-white.png" alt="Garmin">${d ? escH(d) : ''}</span>`;
+}
 function gmSrcMap() { try { return JSON.parse(localStorage.getItem('pmr-gsrc') || '{}') || {}; } catch (e) { return {}; } }
 function gmSrcShow(raw) {
   const id = routeId(packPts(raw)), m = gmSrcMap();
   if (GM_PENDING && Date.now() - GM_PENDING.at < 5 * 60e3) { m[id] = GM_PENDING.device || 'Garmin'; GM_PENDING = null; try { localStorage.setItem('pmr-gsrc', JSON.stringify(m)); } catch (e) {} }
-  const dev = m[id], el = $('#routeSrc');
-  el.hidden = !dev; el.textContent = dev ? 'Garmin' + (dev !== 'Garmin' ? ' ' + dev.replace(/^Garmin\s+/i, '') : '') : '';
+  const lm = LIB.list.find(x => x.id === id), src = lm && lm.src ? lm.src : m[id] ? 'garmin:' + (m[id] === 'Garmin' ? '' : m[id]) : '', el = $('#routeSrc');
+  el.hidden = !src; el.innerHTML = gmAttr(src);
   const gs = $('#gmSend'); if (gs) gs.hidden = !!window.SILLAGE_NATIVE || GUEST;
 }
 $('#gmSend').addEventListener('click', async () => {
