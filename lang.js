@@ -1276,6 +1276,8 @@ window.PMR_I18N = {
     "Humidité": "Humidity",
     "Quota du jour atteint": "Daily quota reached",
     "Indisponible pour l'instant": "Unavailable for now",
+    "Indisponible": "Unavailable",
+    "{0} jours max": "{0} days max",
     "particules (PM10)": "particles (PM10)",
     "dioxyde d'azote": "nitrogen dioxide",
     "ozone": "ozone",

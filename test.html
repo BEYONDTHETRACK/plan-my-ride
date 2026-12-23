@@ -734,6 +734,13 @@ html.demo-web body.lim #flowRainLbl,html.demo-web body.lim #flowSunLbl{display:r
 .duo-kpi .dk-p .wf{background:var(--head-t);color:var(--panel)}.duo-kpi .dk-p .wc{background:var(--sun);color:#0e1a24}.duo-kpi .dk-p .wt{background:var(--tail-t);color:var(--panel)}.duo-kpi .dk-p .wk{background:var(--muted);color:var(--panel)}
 .duo-kpi .dk-p .dk-g{background:none;padding:0;font-weight:400;color:var(--muted)}
 @media (max-width:560px){.duo-kpi{flex-wrap:wrap}.duo-kpi>div{flex:1 1 50%;border-bottom:1px solid var(--line)}.duo-kpi>div:last-child{flex:1 1 100%;border-bottom:0}}
+/* 5 valeurs avec la qualité de l'air (23/12/2026) : largeurs réglées sur le contenu, pour garder la hauteur d'avant */
+.duo-kpi:has(>.dk-air)>div{padding-inline:10px;flex:1 1 74px}
+.duo-kpi:has(>.dk-air)>div:nth-child(1){flex-basis:86px}.duo-kpi:has(>.dk-air)>div:nth-child(3){flex-basis:98px}
+.duo-kpi:has(>.dk-air)>.dk-air{flex-basis:92px}.duo-kpi:has(>.dk-air)>div:last-child:not(.dk-air){flex:1.6 1 164px}
+@media (min-width:821px) and (max-width:1040px){.duo-kpi:has(>.dk-air)>div{padding-inline:7px}.duo-kpi:has(>.dk-air) .dk-v{font-size:16px}.duo-kpi:has(>.dk-air)>div:nth-child(2){flex-shrink:.5}}
+@media (max-width:560px){.duo-kpi:has(>.dk-air)>div:nth-child(odd){flex:1 1 54%}.duo-kpi:has(>.dk-air)>div:nth-child(even){flex:1 1 46%}.duo-kpi:has(>.dk-air)>div:nth-child(2n){border-right:0}.duo-kpi:has(>.dk-air)>div:last-child:not(.dk-air){flex:1 1 100%}}
+@media (max-width:380px){.duo-kpi:has(>.dk-air)>div{padding-inline:8px}.duo-kpi:has(>.dk-air)>div:nth-child(odd){flex-basis:56%}.duo-kpi:has(>.dk-air)>div:nth-child(even){flex-basis:44%}.duo-kpi:has(>.dk-air)>div:last-child:not(.dk-air){flex-basis:100%}}
 body[data-mode="taf"] #stats{display:none}
 body[data-mode="taf"] #chartCard{display:none}
 .duo-map{height:300px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
@@ -4673,7 +4680,17 @@ function tafAirPts() {
   const P = S.P, i1 = Math.max(0, Math.min(P.n - 1, S.laps.start[1] - 1));
   return [0, i1, P.n - 1].map(i => ({ km: P.d[i], lat: P.pts[i].lat, lon: P.pts[i].lon }));
 }
+// Qualité de l'air de chaque trajet, dans la rangée de valeurs de « Aller et retour » (23/12/2026, demande d'Antoine : « sans ajouter de
+// ligne »). Mêmes données que #tafAir, aucune demande en plus. Le mot du niveau est toujours écrit : la couleur ne porte pas seule l'information.
+function duoAirRender() {
+  const D = AIR.data;
+  for (let k = 0; k < 2; k++) { const e = $('#duoAir' + k); if (!e) continue;
+    const st = D && airStat(airSeries(D.aq, 'european_aqi', duoRange(k))), lv = st && airLv(AIR_AQ_LV, st.mx.v);
+    e.innerHTML = `<div class="dk-l">${T("Qualité de l'air")}</div><div class="dk-v">${st ? n0(st.mx.v) : '–'}</div><div class="dk-s">${st ? `<b class="air-pill l${lv[1]}">${airLbl(lv[2])}</b>`
+      : !D ? T("Chargement…") : D.aqFar ? T("{0} jours max", [AIR_AQ_DAYS]) : D.quota ? T("Quota du jour atteint") : T("Indisponible")}</div>`; }
+}
 function tafAirRender() {
+  duoAirRender();
   const box = $('#tafAir'); if (!box) return;
   const days = LAPS.days || [], D = AIR.data;
   if (S.mode !== 'taf' || !(S.laps && S.laps.taf) || days.length < 2 || !days.some(d => d.wx)) { box.hidden = true; box.innerHTML = ''; return; }
@@ -8960,11 +8977,11 @@ function renderDuo(laps, opt) {
       <div class="sub">${fD(d.dist)} ${UL.km} · ${durShort(d.h)} · D+ ${fE(d.dplus)} ${UL.m}</div>
       ${w ? `<div class="hd">${T('<b>{0} à {1}° ressentis · {2}</b>', [fT(w.tmin), fT(w.tmax), w.rain >= 0.1 ? T('pluie {0} mm', [fR(w.rain)]) : T('sec')])}</div><div class="adv">${tdAdvice(w)}</div>` : ''}
       <div class="sub">${FLOW.on ? T("Vent animé à {0} · ", [hm.format(new Date(duoT(k)))]) : ''}${k ? T("Départ du travail à {0}", [hm.format(new Date(d.a.t))]) : (arrT ? T("Pour être au travail à {0}{1}", [arrT, opt.tafMargin ? T(" ({0} min de marge)", [opt.tafMargin]) : '']) : T("Arrivée au travail à {0}", [hm.format(new Date(d.b.t))]))}${!k && d.pause != null ? (d.late ? T(" · ⚠ arrivée après l'heure du retour") : T(" · {0} au travail", [durShort(d.pause)])) : ''}</div>`;
-    // rangée de 4 tuiles : arrivée, ressenti, pluie, vent (barre face / travers / dos / calme)
+    // rangée de tuiles : arrivée, ressenti, pluie, qualité de l'air (remplie par duoAirRender), vent (barre face / travers / dos / calme)
     const r = S.wx ? windRoseStats(d.a.t, d.b.t) : null, pc = x => Math.max(0, Math.round(x * 100));
     $('#duoKpi' + k).innerHTML = `<div><div class="dk-l">${k ? T("Arrivée maison") : T("Arrivée travail")}</div><div class="dk-v">${hm.format(new Date(d.b.t))}</div><div class="dk-s">${T("départ {0}", [hm.format(new Date(d.a.t))])}</div></div>`
       + (w ? `<div><div class="dk-l">${T("Ressenti")}</div><div class="dk-v">${fT(w.tmin)}${Math.round(w.tmax) !== Math.round(w.tmin) ? '–' + fT(w.tmax) : ''}<small>${UL.C}</small></div><div class="dk-s">${T("air {0} °C", [fT(w.tAmin) + (Math.round(w.tAmax) !== Math.round(w.tAmin) ? '–' + fT(w.tAmax) : '')])}</div></div>
-      <div><div class="dk-l">${T("Pluie")}</div><div class="dk-v">${fR(w.rain)}<small>${UL.mm}</small></div><div class="dk-s">${(w.prob != null && isFinite(w.prob) ? T("Risque max {0} % · ", [n0(w.prob)]) : '') + (w.dark > 0.5 ? T("de nuit") : T('soleil {0} %', [n0(w.sun * 100)]))}</div></div>` : '')
+      <div><div class="dk-l">${T("Pluie")}</div><div class="dk-v">${fR(w.rain)}<small>${UL.mm}</small></div><div class="dk-s">${(w.prob != null && isFinite(w.prob) ? T("Risque max {0} % · ", [n0(w.prob)]) : '') + (w.dark > 0.5 ? T("de nuit") : T('soleil {0} %', [n0(w.sun * 100)]))}</div></div>${LIM ? '' : `<div class="dk-air" id="duoAir${k}"></div>`}` : '')
       + (r ? `<div><div class="dk-l">${T("Vent ressenti")}</div><div class="dk-bar" role="img" aria-label="${T("Vent : {0} % de face, {1} % de travers, {2} % de dos, {3} % calme", [pc(r.face), pc(r.cross), pc(r.tail), pc(r.calm)])}"><i style="width:${pc(r.face)}%;background:var(--head)"></i><i style="width:${pc(r.cross)}%;background:var(--sun)"></i><i style="width:${pc(r.tail)}%;background:var(--tail)"></i><i style="width:${pc(r.calm)}%;background:var(--muted)"></i></div><div class="dk-p">${[[r.face, 'wf', "{0} % face"], [r.cross, 'wc', "{0} % travers"], [r.tail, 'wt', "{0} % dos"], [r.calm, 'wk', "{0} % calme"]].filter(x => pc(x[0]) >= 2).map(x => `<span class="${x[1]}">${T(x[2], [pc(x[0])])}</span>`).join('')}${w && w.gust > 0 ? `<span class="dk-g">${T('rafales ')}${fV(w.gust)}</span>` : ''}</div></div>` : '');
   });
   if (typeof L === 'undefined') return;
