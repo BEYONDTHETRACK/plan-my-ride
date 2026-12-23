@@ -1229,9 +1229,8 @@ window.PMR_I18N = {
     "Il s'arrête le {0}, sans renouvellement.": "It ends on {0} and will not renew.",
     "Prochain renouvellement le {0}.": "Next renewal on {0}.",
     "Accès jusqu'au {0}.": "Access until {0}.",
-    /* pluie animée et radar de pluie (11/12/2026) */
+    /* pluie animée (11/12/2026) */
     "Pluie animée": "Animated rain",
-    "Radar de pluie": "Rain radar",
     "Soleil animé": "Animated sun",
     "Météo à": "Weather at",
     "Ciel à": "Sky at",
@@ -1243,16 +1242,6 @@ window.PMR_I18N = {
     "chargement de la pluie…": "loading the rain…",
     "pluie animée indisponible": "animated rain unavailable",
     "Pluie animée (ronds) : pluie prévue à l'heure du curseur, partout sur la carte (prévision, pas un radar)": "Animated rain (ripples): forecast rain at the slider time, everywhere on the map (a forecast, not a radar)",
-    "Neige : faible": "Snow: light",
-    "forte": "heavy",
-    "Grésil ou pluie verglaçante": "Sleet or freezing rain",
-    "Radar · pluie observée à": "Radar · rain observed at",
-    "Données météo RainViewer": "Weather data by RainViewer",
-    "· à l'instant": "· just now",
-    "· il y a {0} min": "· {0} min ago",
-    "· il y a {0} h {1}": "· {0} h {1} ago",
-    "· chargement…": "· loading…",
-    "· radar indisponible (connexion requise)": "· radar unavailable (connection required)",
     /* EuroVelo sur la Carte (11/12/2026) */
     "EuroVelo indisponible (connexion requise)": "EuroVelo unavailable (connection required)",
     "chargement…": "loading…",
