@@ -1165,7 +1165,7 @@ body.guest .lp-more,body.guest #libPage .lp-tools,body.lim #outPage .lp-tools,bo
   .pm-top{padding:calc(env(safe-area-inset-top,0px) + 10px) 4px 8px;gap:8px}
   .pm-top .lp-head{padding:0 12px}
   .pm-top .lp-head h2{font-size:22px}
-  .pm-chips{display:flex;gap:0;margin:0;padding:2px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .pm-chips{display:flex;gap:0;margin:0;padding:6px 0 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
   .pm-chip{flex:0 0 auto;min-width:12.5%;scroll-snap-align:start} /* au moins 8 par écran, plus large si le nom est long (Alimentation) */
   .pm-chip{flex-direction:column;justify-content:flex-start;gap:4px;min-height:60px;padding:2px 4px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:600 10.5px/1.1 var(--f-body);letter-spacing:-.2px}
   .pm-chip[aria-pressed="true"]{background:transparent;color:var(--ink);font-weight:700}
@@ -1465,10 +1465,14 @@ body.pm-planning #pmMap .leaflet-control-attribution{font-size:10px;line-height:
 .pm-ver svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .pm-pin.pend::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:999px;background:var(--brand);border:2px solid #fff}
 .pm-icon{background:none;border:0}
-.pm-clu{display:flex;align-items:center;justify-content:center;width:100%;height:100%;box-sizing:border-box;border-radius:999px;background:var(--ink);color:var(--bg);border:3px solid var(--panel);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgba(14,26,36,.35)}
+.pm-clu{display:block;width:100%;height:100%;box-sizing:border-box;padding:4px;border-radius:999px;box-shadow:0 0 0 1.5px var(--panel),0 1px 5px rgba(14,26,36,.45)}
+.pm-clu b{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:999px;background:var(--panel);color:var(--ink);font:700 13px/1 var(--f-body);font-variant-numeric:tabular-nums}
 .pm-dotp{display:block;width:10px;height:10px;margin:8px;border-radius:50%;background:color-mix(in srgb,var(--c) 55%,#fff);border:1.5px solid #fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent)}
 .pm-dotp.sil{background:var(--c);box-shadow:0 0 0 1px var(--c)}
-.pm-clu.usr{background:var(--brand);color:var(--brand-ink)}
+.pm-clu.usr b{background:var(--brand);color:var(--brand-ink)}
+.pm-dot{display:flex;align-items:center;justify-content:center}.pm-dot .pm-dotp{margin:0;flex:none}
+#pmMap .pm-dot .pm-dotp{width:9px;height:9px}
+#pmMap .pm-pin.osm:not(.ver){background:color-mix(in srgb,var(--c) 14%,#fff)} /* opaque : les petits ronds voisins ne se voient plus au travers (23/12/2026) */
 .pm-sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:78%;overflow:auto;overscroll-behavior:contain;background:var(--panel);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(14,26,36,.12);padding:10px 16px 20px}
 .pm-sheet[hidden]{display:none}
 @media (min-width:701px){.pm-sheet{left:auto;right:16px;bottom:auto;top:16px;width:400px;max-height:calc(100% - 32px);border:1px solid var(--line);border-radius:18px}}
@@ -11580,7 +11584,7 @@ const PM_TYPES = {
 const PM_SHORT_EN = { fontaine: 'Water', boulangerie: 'Bakery', epicerie: 'Food', bivouac: 'Camp', abri: 'Shelter', cafe: 'Café', atelier: 'Repair', wc: 'WC', douche: 'Shower', defibrillateur: 'AED', atm: 'ATM', carburant: 'Fuel', hebergement: 'Sleep', pharmacie: 'Pharmacy' };
 if (LANG === 'en') for (const k in PM_SHORT_EN) if (PM_TYPES[k]) PM_TYPES[k].s = PM_SHORT_EN[k];
 const PM_NEWT = new Set(['wc', 'douche', 'defibrillateur', 'atm', 'carburant', 'hebergement', 'pharmacie', 'commerce']); // types absents ou incomplets dans la base osm_poi : lus dans les packs même là où la base couvre (les quatre derniers n'y sont que là où une trace Ultra est passée)
-const PM_TILE = 0.1, PM_MINZ = 12, PM_TTL = 7 * 864e5, PM_MAX_OSM = 450;
+const PM_TILE = 0.1, PM_MINZ = 12, PM_TTL = 7 * 864e5, PM_MAX = 1500; // PM_MAX : repères posés au plus d'un coup (les groupes, eux, comptent tous les points)
 const PM_PHOTO = SB_URL + '/storage/v1/object/public/poi-photos/';
 const PM = { ver: new Map(), map: null, layer: null, route: null, routeSig: null, me: null, tiles: new Map(), busy: new Set(), queue: [], running: 0, failed: 0,
   osm: new Map(), usr: new Map(), usrBox: '', on: new Set(PM_ORDER), src: { osm: true, usr: true }, sel: null, placing: false, form: null, cap: false };
@@ -12247,46 +12251,95 @@ function pmIcon(it) {
   return L.divIcon({ className: 'pm-icon', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2],
     html: `<span class="pm-pin ${u ? 'usr' : 'osm'}${u && it.poi.status === 'pending' ? ' pend' : ''}${!u && PM.ver.has(it.ref) ? ' ver' : ''}" style="--c:${t.col}">${pmSvg(t.d)}</span>` });
 }
-/* Regroupement (23/11/2026) : sous le zoom PM_CLU, les points proches (même case de 54 px à l'écran) deviennent une pastille
-   avec leur nombre ; un clic zoome dessus. Au-dessus, chaque point est posé seul. Les cases suivent l'écran, donc la rotation ne gêne pas. */
-const PM_CLU = 16, PM_CELL = 54;
+/* Regroupement (23/11/2026, refait le 23/12/2026, choix d'Antoine sur maquettes) :
+   - sous le zoom PM_CLU, les points dont les repères se toucheraient sont réunis dans un anneau : nombre au centre, couleurs des
+     types autour, taille selon le nombre ; deux repères ne se chevauchent jamais ; un clic zoome dessus ;
+   - à partir de PM_CLU, tous les points sont affichés : une icône là où elle tient, un petit rond de couleur sinon (touchable aussi) ;
+   - à partir de PM_FULL, chaque point a son icône.
+   Les distances sont prises sur la carte projetée (map.project), donc ni le déplacement ni la rotation ne les changent. */
+const PM_CLU = 13.95, PM_FULL = 17, PM_PLAN = 16; // 13.95 : le zoom au pincement n'est pas entier, « Zoom 14 » est affiché dès 13,95
+const PM_GRID = 80; // px : plus que l'écart maximal entre deux repères qui se touchent
+const pmCluSize = n => n === 1 ? 26 : n < 10 ? 30 : n < 50 ? 36 : n < 200 ? 44 : 52;
+const pmSil = it => it.src === 'usr' || PM.ver.has(it.ref); // POI Sillage : ajouté ou confirmé par un·e cycliste
+// Qui garde son icône quand la place manque : les POI Sillage, puis un tirage fixe par point (le même à chaque affichage), où les types
+// très nombreux en ville pèsent moins, pour que l'eau ou un atelier ne disparaissent pas sous les restaurants.
+const PM_WEIGHT = { cafe: .4, defibrillateur: .4, atm: .5, wc: .7, hebergement: .7, pharmacie: .7 };
+function pmRank(it) {
+  let h = 2166136261; const k = String(it.ref || it.key || ''); for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13;
+  return (pmSil(it) ? 2 : 0) + (h >>> 0) / 4294967296 * (PM_WEIGHT[it.type] || 1);
+}
+function pmNear(cells, x, y) { // éléments rangés dans la case de (x, y) et ses voisines
+  const cx = Math.floor(x / PM_GRID), cy = Math.floor(y / PM_GRID), out = [];
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = cells.get((cx + i) + ':' + (cy + j)); if (c) out.push(...c); }
+  return out;
+}
+function pmPut(cells, o) { const k = Math.floor(o.x / PM_GRID) + ':' + Math.floor(o.y / PM_GRID); (cells.get(k) || cells.set(k, []).get(k)).push(o); }
+function pmCluster(draw, z) {
+  let G = draw.map(d => { const p = PM.map.project([d.it.lat, d.it.lon], z); return { x: p.x, y: p.y, g: [d] }; });
+  for (;;) { // on réunit les repères qui se touchent, jusqu'à ce qu'aucun n'en touche un autre
+    const cells = new Map(), out = []; let merged = false;
+    G.sort((a, b) => b.g.length - a.g.length);
+    for (const c of G) {
+      let best = null, bd = Infinity;
+      for (const o of pmNear(cells, c.x, c.y)) {
+        if (o.dead) continue;
+        const d = Math.hypot(c.x - o.x, c.y - o.y);
+        if (d < bd && d < (pmCluSize(c.g.length) + pmCluSize(o.g.length)) / 2 + 5) { bd = d; best = o; }
+      }
+      let t = c;
+      if (best) {
+        const n = best.g.length, k = c.g.length; best.dead = true; merged = true;
+        t = { x: (best.x * n + c.x * k) / (n + k), y: (best.y * n + c.y * k) / (n + k), g: best.g.concat(c.g) };
+      }
+      out.push(t); pmPut(cells, t);
+    }
+    G = out.filter(o => !o.dead);
+    if (!merged) return G;
+  }
+}
+function pmRing(g) { // couleurs des types, dans l'ordre des badges
+  const n = g.length, cnt = {}; for (const d of g) cnt[d.it.type] = (cnt[d.it.type] || 0) + 1;
+  let a = 0;
+  return 'conic-gradient(' + PM_ORDER.filter(k => cnt[k]).map(k => { const a0 = a; a += cnt[k] / n * 360; return `${PM_TYPES[k].col} ${a0.toFixed(1)}deg ${a.toFixed(1)}deg`; }).join(',') + ')';
+}
 function pmDraw(draw) {
-  const map = PM.map, z = map.getZoom(), cells = new Map();
-  // Pendant un tracé (15/12/2026, demande d'Antoine) : sous le zoom PM_CLU, plus de pastilles chiffrées ni de gros repères posés sur
-  // l'itinéraire ; chaque point est un petit rond à la couleur de son type (touchable : fiche ou étape), les repères détaillés
-  // reviennent en zoomant.
-  if (PM.plan && z < PM_CLU) {
-    for (const d of draw) { const t = PM_TYPES[d.it.type], sil = d.it.src === 'usr' || PM.ver.has(d.it.ref);
-      L.marker([d.it.lat, d.it.lon], { keyboard: false, zIndexOffset: 100, title: d.title,
-        icon: L.divIcon({ className: 'pm-icon', iconSize: [26, 26], iconAnchor: [13, 13], html: `<span class="pm-dotp${sil ? ' sil' : ''}" style="--c:${t ? t.col : '#0e1a24'}"></span>` }) })
-        .on('click', () => rpPoiAsk(d.it)).addTo(PM.layer); }
+  const map = PM.map, z = map.getZoom();
+  const tap = d => () => (PM.plan ? rpPoiAsk(d.it) : pmShow(d.it)); // pendant un tracé : fiche ou étape, au choix
+  const icon = d => L.marker([d.it.lat, d.it.lon], { icon: pmIcon(d.it), keyboard: true, zIndexOffset: 400 + d.z, title: d.title, riseOnHover: true }).on('click', tap(d)).addTo(PM.layer);
+  const dot = (d, sz) => { const t = PM_TYPES[d.it.type];
+    L.marker([d.it.lat, d.it.lon], { keyboard: false, zIndexOffset: 100, title: d.title,
+      icon: L.divIcon({ className: 'pm-icon pm-dot', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], html: `<span class="pm-dotp${pmSil(d.it) ? ' sil' : ''}" style="--c:${t ? t.col : '#0e1a24'}"></span>` }) })
+      .on('click', tap(d)).addTo(PM.layer); };
+  if (!PM.plan && z < PM_CLU) {
+    for (const c of pmCluster(draw, z)) {
+      const g = c.g, n = g.length; if (n === 1) { icon(g[0]); continue; }
+      const sz = pmCluSize(n);
+      L.marker(map.unproject([c.x, c.y], z), { keyboard: true, zIndexOffset: 700, title: T("{0} points · zoome pour les voir", [n]),
+        icon: L.divIcon({ className: 'pm-icon', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], html: `<span class="pm-clu${g.some(d => d.it.src === 'usr') ? ' usr' : ''}" style="background:${pmRing(g)}"><b>${n}</b></span>` }) })
+        .on('click', () => {
+          const bd = L.latLngBounds(g.map(d => [d.it.lat, d.it.lon]));
+          if (bd.getSouthWest().equals(bd.getNorthEast())) map.setView(bd.getCenter(), Math.min(z + 3, 18));
+          else map.fitBounds(bd, { padding: [60, 60], maxZoom: 17 });
+        }).addTo(PM.layer);
+    }
     return;
   }
-  if (z >= PM_CLU) { for (const d of draw) cells.set(d, [d]); }
-  else for (const d of draw) {
-    const pt = map.latLngToContainerPoint([d.it.lat, d.it.lon]), k = Math.floor(pt.x / PM_CELL) + ':' + Math.floor(pt.y / PM_CELL);
-    (cells.get(k) || cells.set(k, []).get(k)).push(d);
-  }
-  for (const g of cells.values()) {
-    if (g.length === 1) {
-      const d = g[0];
-      L.marker([d.it.lat, d.it.lon], { icon: pmIcon(d.it), keyboard: true, zIndexOffset: d.z, title: d.title, riseOnHover: true }).on('click', () => (PM.plan ? rpPoiAsk(d.it) : pmShow(d.it))).addTo(PM.layer); // pendant un tracé : fiche ou étape, au choix
-      continue;
-    }
-    const la = g.reduce((a, d) => a + d.it.lat, 0) / g.length, lo = g.reduce((a, d) => a + d.it.lon, 0) / g.length;
-    const hasU = g.some(d => d.it.src === 'usr'), n = g.length;
-    L.marker([la, lo], { keyboard: true, zIndexOffset: 700, title: T("{0} points · zoome pour les voir", [n]),
-      icon: L.divIcon({ className: 'pm-icon', iconSize: [38, 38], iconAnchor: [19, 19], html: `<span class="pm-clu${hasU ? ' usr' : ''}">${n > 99 ? '99+' : n}</span>` }) })
-      .on('click', () => {
-        const bd = L.latLngBounds(g.map(d => [d.it.lat, d.it.lon]));
-        if (bd.getSouthWest().equals(bd.getNorthEast())) map.setView(bd.getCenter(), Math.min(z + 3, 18));
-        else map.fitBounds(bd, { padding: [60, 60], maxZoom: 17 });
-      }).addTo(PM.layer);
+  const L0 = draw.map(d => ({ d, r: pmRank(d.it) })).sort((a, b) => b.r - a.r);
+  if (L0.length > PM_MAX) { L0.length = PM_MAX; PM.cap = true; }
+  // Pendant un tracé (15/12/2026, demande d'Antoine) : sous le zoom PM_PLAN, pas de gros repères posés sur l'itinéraire ; chaque
+  // point est un petit rond à la couleur de son type (touchable : fiche ou étape), les icônes reviennent en zoomant.
+  if (PM.plan && z < PM_PLAN) { for (const { d } of L0) dot(d, 26); return; }
+  const cells = new Map();
+  for (const { d } of L0) {
+    const p = map.project([d.it.lat, d.it.lon], z);
+    if (z < PM_FULL && pmNear(cells, p.x, p.y).some(o => Math.hypot(o.x - p.x, o.y - p.y) < 30)) { dot(d, 18); continue; }
+    pmPut(cells, p); icon(d);
   }
 }
 function pmRender() {
   if (!PM.map || !PM.layer) return;
-  PM.layer.clearLayers();
+  PM.layer.clearLayers(); PM.cap = false;
   const b = PM.map.getBounds().pad(0.1), replaced = new Set(), cnt = {};
   let nO = 0, nU = 0, nV = 0; const draw = [];
   const verOn = PM.src.usr; // les points OpenStreetMap confirmés « toujours là » par les cyclistes comptent dans « Par les cyclistes » (23/11/2026)
@@ -12294,7 +12347,7 @@ function pmRender() {
   for (const it of usr) if (it.poi.osm_ref && it.poi.status === 'valid') replaced.add(it.poi.osm_ref);
   if (PM.src.osm || verOn) {
     const lowZ = PM.map.getZoom() < PM_MINZ - 1;
-    let shown = 0; PM.cap = false;
+    let shown = 0;
     for (const it of PM.osm.values()) {
       if (replaced.has(it.ref) || !b.contains([it.lat, it.lon])) continue;
       const isV = PM.ver.has(it.ref);
@@ -12302,7 +12355,6 @@ function pmRender() {
       if (isV ? !verOn : !PM.src.osm) continue;
       cnt[it.type] = (cnt[it.type] || 0) + 1;
       if (!PM.on.has(it.type)) continue;
-      if (shown >= PM_MAX_OSM) { PM.cap = true; continue; }
       if (isV) nV++;
       draw.push({ it, z: isV ? 300 : 0, title: (it.name || pmKind(it.tags) || PM_TYPES[it.type].lbl) + ' · OpenStreetMap' + (isV ? ' · ' + T("vérifié par les cyclistes") : '') });
       shown++;
