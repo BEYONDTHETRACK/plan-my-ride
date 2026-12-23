@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 // Deux widgets au choix (Antoine, 23/12/2026), sur les trois prochaines sorties réglées dans l'app (table ride_plans) :
-// « Prochaine sortie » (une à la fois, trois points en bas ; en petit, la première seulement) et « Mes trois sorties » (liste).
+// « Prochaine sortie » (une à la fois, flèches ; en petit, la première seulement) et « Mes trois sorties » (liste).
 struct RideEntry: TimelineEntry {
     let date: Date
     let state: WidgetState<RidePayload>
@@ -71,7 +71,7 @@ enum RidePage {
 }
 
 struct ShowRideIntent: AppIntent {
-    static var title: LocalizedStringResource = "Afficher la sortie suivante"
+    static var title: LocalizedStringResource = "Afficher une autre sortie"
     static var isDiscoverable: Bool = false
 
     @Parameter(title: "Sortie") var url: String
@@ -120,8 +120,8 @@ struct RideWidget: Widget {
             RideView(entry: entry, list: false)
         }
         .configurationDisplayName(tr("Prochaine sortie", "Next ride"))
-        .description(tr("Tes trois prochaines sorties, une à la fois : touche la trace pour passer à la suivante.",
-                        "Your next three rides, one at a time: tap the route to see the next one."))
+        .description(tr("Tes trois prochaines sorties, une à la fois, avec des flèches pour passer de l'une à l'autre.",
+                        "Your next three rides, one at a time, with arrows to move between them."))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -173,7 +173,7 @@ struct RideView: View {
             if let ride = shown(payload.list) {
                 if list && payload.list.count > 1 {
                     rows(payload.list, staleAt: stale ? payload.at : nil)
-                } else if family == .systemMedium { // liste d'une seule sortie : même vue que « Prochaine sortie », sans points
+                } else if family == .systemMedium { // liste d'une seule sortie : même vue que « Prochaine sortie », sans flèches
                     page(ride, payload.list, staleAt: stale ? payload.at : nil)
                 } else {
                     small(ride, staleAt: stale ? payload.at : nil)
@@ -184,57 +184,50 @@ struct RideView: View {
         }
     }
 
-    // Une sortie à la fois. Toucher la trace ou les points : la suivante ; ailleurs : la sortie s'ouvre dans l'app.
+    // Une sortie à la fois, flèches pour la précédente et la suivante (version 2 des maquettes) ; toucher ailleurs ouvre la sortie.
     private func page(_ ride: RideInfo, _ rides: [RideInfo], staleAt: Double?) -> some View {
         let index = rides.firstIndex { $0.url == ride.url } ?? 0
-        let next = rides[(index + 1) % rides.count]
-        return VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(staleAt.map(staleText) ?? ride.whenMid ?? ride.when)
-                        .font(.system(size: 13)).foregroundStyle(Brand.heroMuted).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(ride.name)
-                        .font(Brand.title(17)).lineLimit(2).minimumScaleFactor(0.75).padding(.top, 2)
-                    Spacer(minLength: 4)
-                    if let wx = ride.wx {
-                        HStack(spacing: 8) {
-                            Image(systemName: wx.skySymbol).font(.system(size: 19)).foregroundStyle(skyColor(wx.sky)).accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(wx.short).font(.system(size: 14, weight: .bold)).foregroundStyle(Brand.yellow).lineLimit(1).minimumScaleFactor(0.7)
-                                Text(wx.temp).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                        }
-                    } else {
-                        Text(ride.note ?? "").font(.system(size: 13)).lineLimit(2).minimumScaleFactor(0.8)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                if rides.count > 1 {
-                    Button(intent: ShowRideIntent(url: next.url)) {
-                        RideTrace(shape: ride.shape, width: 3).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .frame(width: 130)
-                    .accessibilityLabel(tr("Sortie suivante", "Next ride"))
+        return HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(staleAt.map(staleText) ?? ride.whenMid ?? ride.when)
+                    .font(.system(size: 13)).foregroundStyle(Brand.heroMuted).lineLimit(1).minimumScaleFactor(0.8)
+                Text(ride.name)
+                    .font(Brand.title(17)).lineLimit(2).minimumScaleFactor(0.75).padding(.top, 2)
+                Spacer(minLength: 4)
+                if let wx = ride.wx {
+                    Text(wx.short).font(.system(size: 14, weight: .bold)).foregroundStyle(Brand.yellow).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(wx.temp).font(.system(size: 14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
                 } else {
-                    RideTrace(shape: ride.shape, width: 3).frame(width: 130)
+                    Text(ride.note ?? "").font(.system(size: 13)).lineLimit(2).minimumScaleFactor(0.8)
                 }
             }
-            if rides.count > 1 {
-                Button(intent: ShowRideIntent(url: next.url)) {
-                    HStack(spacing: 9) {
-                        ForEach(0..<rides.count, id: \.self) { i in
-                            Circle().fill(i == index ? Brand.yellow : Brand.dot).frame(width: 8, height: 8)
-                        }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            VStack(spacing: 4) {
+                RideTrace(shape: ride.shape, width: 3).frame(maxHeight: .infinity)
+                if rides.count > 1 {
+                    HStack(spacing: 0) {
+                        arrow("chevron.left", to: rides[(index + rides.count - 1) % rides.count], label: tr("Sortie précédente", "Previous ride"))
+                        Text("\(index + 1)/\(rides.count)").font(.system(size: 14, weight: .bold)).lineLimit(1).frame(maxWidth: .infinity)
+                        arrow("chevron.right", to: rides[(index + 1) % rides.count], label: tr("Sortie suivante", "Next ride"))
                     }
-                    .padding(.top, 8)
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityHidden(true) // même action que la trace
             }
+            .frame(width: 124)
         }
+    }
+
+    // rond de 34, zone à toucher un peu plus large
+    private func arrow(_ symbol: String, to ride: RideInfo, label: String) -> some View {
+        Button(intent: ShowRideIntent(url: ride.url)) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Brand.dot.opacity(0.5)))
+                .frame(width: 44, height: 38)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     // Les trois ensemble, ou deux lignes plus grandes ; toucher une ligne ouvre cette sortie.
