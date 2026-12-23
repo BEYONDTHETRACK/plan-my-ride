@@ -286,11 +286,11 @@ Reporté dans `index.html` par fusion à trois voies (`git merge-file`, base = t
 - Reporté dans `index.html` : mode LMR / Backyard (d5ac453), stations-service (a002854 ; libellés aussi dans `sup-k7q2x9.html`, avec WC, douche, défibrillateur, distributeur), EuroVelo (8dae87e, bf16fe9), agencement téléphone et tablette (21d36f0, avec les valeurs air, UV, humidité et leur bulle « ? » dont il dépend : 74c84ee, 91e554a, 7482c1e), onboarding.
 - Onboarding, différences avec `test.html` : ni champ code, ni pays des POI (choix seulement noté, sans effet), ni rappel des limites du compte gratuit, ni bouton démo ; ces quatre éléments vont avec Sillage.cc +. Texte de l'écran Carte corrigé dans les deux pages : points « venus d'OpenStreetMap et complétés par les cyclistes de la communauté Sillage ».
 - Quand l'onboarding s'affiche : à l'ouverture sans session si `pmr-onb` manque (première installation, réinstallation, testeur déjà déconnecté). Un compte connecté reçoit `pmr-onb` sans le voir, donc rien après une déconnexion. Pour le revoir : Moi → « Revoir la présentation » (`#meOnb`), ou `?onboarding=1` sur le web.
-- Restent en test : distributeurs de billets sur la Carte, radar, tracé et export, envoi vers Garmin, Sillage.cc + (achats, limites, démo).
+- Restent en test : radar, tracé et export, envoi vers Garmin, Sillage.cc + (achats, limites, démo).
 - Avant la sortie publique : signaler l'usage des noms et couleurs EuroVelo à la Fédération européenne des cyclistes.
 - Vérifié avec un compte, une météo et des points simulés (ordinateur, téléphone, petits écrans, français et anglais).
 
 ### Carte : toutes les pastilles de points (23/12/2026)
 - Ajout de `commerce` (boucherie, traiteur, kiosque), `hebergement`, `pharmacie`, et de `atm` hors test : 15 types. Données déjà dans les packs et la base ; `PM_NEWT` les lit dans les packs même là où la base couvre. Cache Overpass passé de `pm1|` à `pm2|`.
 - Les trois premiers ne sont pas proposés dans « Ajouter » (`PM_ADD`) : la contrainte `poi_type_check` de la table `poi` ne les accepte pas.
-- D'abord dans `test.html` ; `index.html` après validation des logos par Antoine.
+- Logos validés par Antoine le 23/12/2026, en ligne dans `index.html` et dans l'app (builds iOS 26, Android 20).

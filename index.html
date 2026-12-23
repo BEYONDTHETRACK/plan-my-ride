@@ -10346,7 +10346,8 @@ libInit().finally(() => { // retour après une remise à neuf (voir plus bas) : 
    points ajoutés par les cyclistes (table poi) en couleur vive, visibles dès l'ajout avec « en cours de validation » ;
    avis, note, photo (poi_review, espace poi-photos), « Toujours là ? » (poi_check / poi_checks), signalements (poi_report).
    Un point Sillage validé et fusionné (poi.osm_ref) remplace le point OSM correspondant. */
-const PM_ORDER = ['fontaine', 'boulangerie', 'epicerie', 'carburant', 'bivouac', 'abri', 'cafe', 'atelier', 'wc', 'douche', 'defibrillateur'];
+const PM_ORDER = ['fontaine', 'boulangerie', 'epicerie', 'commerce', 'cafe', 'carburant', 'hebergement', 'bivouac', 'abri', 'wc', 'douche', 'atelier', 'pharmacie', 'defibrillateur', 'atm'];
+const PM_ADD = PM_ORDER.filter(k => !['commerce', 'hebergement', 'pharmacie'].includes(k)); // types qu'on peut ajouter à la main (la table poi refuse les trois autres, lus seulement dans OpenStreetMap)
 const PM_TYPES = {
   fontaine:    { lbl: T("Eau potable"), s: T("Eau"), col: '#1c87d6', d: 'M12 3C9 8 6 11 6 15a6 6 0 0 0 12 0c0-4-3-7-6-12z', hint: T("Potable ? Coupée l'hiver ?"), yes: T("Oui, ça coule"), no: T("Non, à sec") },
   boulangerie: { lbl: T("Boulangerie"), s: T("Pain"), col: '#b87a0e', d: 'M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v7H4zM8.5 11v3M12 11v3M15.5 11v3', hint: T("Ouvert le dimanche ? Bon pain ?") },
@@ -10360,18 +10361,23 @@ const PM_TYPES = {
   wc:          { lbl: T("Toilettes"), s: T("WC"), col: '#5c6b7a', d: 'M6 4.5h.01M6 8v6M4 20v-6h4v6M6 14v-2M3.5 12 6 8l2.5 4M17 4.5h.01M17 8l-3.5 10h7z', hint: T("Ouvert ? Gratuit ? Propre ?") },
   douche:      { lbl: T("Douche"), s: T("Douche"), col: '#4cb7e8', d: 'M5 20V8a4 4 0 0 1 4-4h2M11 8h8l-2 4h-4zM12 15v.01M15 15v.01M18 15v.01M13.5 18v.01M16.5 18v.01', hint: T("Gratuite ? Eau chaude ? Horaires ?") },
   defibrillateur: { lbl: T("Défibrillateur"), s: T("Défibril."), col: '#d6303a', d: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10zM12.5 8 10 12h4l-2.5 4', hint: T("Accessible 24 h / 24 ? Où exactement ?") },
+  // 23/12/2026, demande d'Antoine : tous les types de la base et des packs ont leur pastille
+  commerce:    { lbl: T("Boucherie, traiteur, kiosque"), s: T("Traiteur"), col: '#a8492f', d: 'M4 10v10h16V10M3 10l2-6h14l2 6zM8.5 10v2.5M15.5 10v2.5M10 20v-4.5h4V20', hint: T("Horaires, ce qu'on y trouve…") },
+  hebergement: { lbl: T("Hébergement"), s: T("Dormir"), col: '#1f4f8f', d: 'M3 5v14M3 16h18M21 19v-6a3 3 0 0 0-3-3h-7v6M7 9.2a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z', hint: T("Vélo à l'abri ? Arrivée tardive ?") },
+  pharmacie:   { lbl: T("Pharmacie"), s: 'Pharma.', col: '#12876f', d: 'M9 3.5h6V9h5.5v6H15v5.5H9V15H3.5V9H9z', hint: T("Horaires, pharmacie de garde ?") },
+  atm:         { lbl: T("Distributeur de billets"), s: T("Billets"), col: '#4f5fb8', d: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 10v.01M18 14v.01', hint: T("Banque, frais, en service ?") }
 };
 // Noms courts de la ligne d'icônes (téléphone) ; en anglais, mots plus courts que les noms longs traduits
-const PM_SHORT_EN = { fontaine: 'Water', boulangerie: 'Bakery', epicerie: 'Shop', bivouac: 'Camp', abri: 'Shelter', cafe: 'Café', atelier: 'Repair', wc: 'WC', douche: 'Shower', defibrillateur: 'AED', carburant: 'Fuel' };
+const PM_SHORT_EN = { fontaine: 'Water', boulangerie: 'Bakery', epicerie: 'Shop', bivouac: 'Camp', abri: 'Shelter', cafe: 'Café', atelier: 'Repair', wc: 'WC', douche: 'Shower', defibrillateur: 'AED', atm: 'ATM', carburant: 'Fuel', commerce: 'Deli', hebergement: 'Sleep', pharmacie: 'Pharma.' };
 if (LANG === 'en') for (const k in PM_SHORT_EN) if (PM_TYPES[k]) PM_TYPES[k].s = PM_SHORT_EN[k];
-const PM_NEWT = new Set(['wc', 'douche', 'defibrillateur', 'carburant']); // types absents de la base osm_poi (21/11/2026) : lus dans les packs même là où la base couvre
+const PM_NEWT = new Set(['wc', 'douche', 'defibrillateur', 'atm', 'carburant', 'hebergement', 'pharmacie', 'commerce']); // types absents ou incomplets dans la base osm_poi : lus dans les packs même là où la base couvre (les quatre derniers n'y sont que là où une trace Ultra est passée)
 const PM_TILE = 0.1, PM_MINZ = 12, PM_TTL = 7 * 864e5, PM_MAX_OSM = 450;
 const PM_PHOTO = SB_URL + '/storage/v1/object/public/poi-photos/';
 const PM = { ver: new Map(), map: null, layer: null, route: null, routeSig: null, me: null, tiles: new Map(), busy: new Set(), queue: [], running: 0, failed: 0,
   osm: new Map(), usr: new Map(), usrBox: '', on: new Set(PM_ORDER), src: { osm: true, usr: true }, sel: null, placing: false, form: null, cap: false };
 try { const v = JSON.parse(localStorage.getItem('pmr-pm-types') || 'null'); if (Array.isArray(v)) PM.on = new Set(v.filter(k => PM_TYPES[k])); } catch (e) {}
-// type ajouté après coup (station-service) : allumé chez ceux qui avaient tout allumé, leur choix enregistré ne le connaissant pas
-if (PM_ORDER.every(k => k === 'carburant' || PM.on.has(k))) PM.on.add('carburant');
+// types ajoutés après coup : allumés chez ceux qui avaient tout allumé, leur choix enregistré ne les connaissant pas
+{ const late = ['carburant', 'atm', 'hebergement', 'pharmacie', 'commerce']; if (PM_ORDER.every(k => late.includes(k) || PM.on.has(k)) && !localStorage.getItem('pmr-pm-types-v')) { late.forEach(k => PM.on.add(k)); } }
 const pmSvg = (d, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}><path d="${d}"/></svg>`;
 const pmStars = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
 function pmAgo(iso) {
@@ -10394,25 +10400,29 @@ function pmClassify(t) {
   if (a === 'shower') return 'douche';
   if (t.emergency === 'defibrillator' && !/^(private|no)$/.test(t.access || '')) return 'defibrillateur';
   if (a === 'fuel') return 'carburant';
+  if (a === 'atm') return 'atm';
+  if (/^(hotel|motel|hostel|guest_house|chalet)$/.test(tr)) return 'hebergement';
+  if (a === 'pharmacy') return 'pharmacie';
+  if (/^(butcher|deli|kiosk)$/.test(s) || a === 'biergarten') return 'commerce'; // mêmes règles que tools/poi-packs/build.py
   return null;
 }
 function pmKind(t) { // nom précis du lieu OSM, sous le type
   const a = t.amenity, s = t.shop, tr = t.tourism;
   const K = { drinking_water: T("Point d'eau potable"), water_point: T("Point d'eau"), fountain: T("Fontaine"), cafe: T("Café"), restaurant: 'Restaurant', fast_food: T("Restauration rapide"), pub: 'Pub', bar: 'Bar',
-    shelter: T("Abri"), bicycle_repair_station: T("Station de réparation"), charging_station: T("Borne de recharge"), device_charging_station: T("Prise de recharge"), toilets: T("Toilettes"), shower: T("Douche"), atm: T("Distributeur de billets"), fuel: T("Station-service") };
-  const SH = { bakery: T("Boulangerie"), pastry: T("Pâtisserie"), convenience: T("Supérette"), supermarket: T("Supermarché"), general: T("Épicerie"), greengrocer: T("Primeur"), farm: T("Vente à la ferme"), bicycle: T("Magasin de vélo") };
-  const TO = { camp_site: t.backcountry === 'yes' || t.camp_site === 'basic' ? T("Aire de bivouac") : 'Camping', camp_pitch: T("Emplacement de bivouac"), wilderness_hut: T("Abri"), alpine_hut: T("Refuge") };
+    shelter: T("Abri"), bicycle_repair_station: T("Station de réparation"), charging_station: T("Borne de recharge"), device_charging_station: T("Prise de recharge"), toilets: T("Toilettes"), shower: T("Douche"), atm: T("Distributeur de billets"), fuel: T("Station-service"), pharmacy: T("Pharmacie"), biergarten: 'Biergarten' };
+  const SH = { bakery: T("Boulangerie"), pastry: T("Pâtisserie"), convenience: T("Supérette"), supermarket: T("Supermarché"), general: T("Épicerie"), greengrocer: T("Primeur"), farm: T("Vente à la ferme"), bicycle: T("Magasin de vélo"), butcher: T("Boucherie"), deli: T("Traiteur"), kiosk: T("Kiosque") };
+  const TO = { camp_site: t.backcountry === 'yes' || t.camp_site === 'basic' ? T("Aire de bivouac") : 'Camping', camp_pitch: T("Emplacement de bivouac"), wilderness_hut: T("Abri"), alpine_hut: T("Refuge"), hotel: T("Hôtel"), motel: 'Motel', hostel: T("Auberge"), guest_house: T("Chambre d'hôtes"), chalet: T("Gîte") };
   return (a && K[a]) || (s && SH[s]) || (tr && TO[tr]) || (t.man_made === 'water_tap' ? T("Robinet d'eau potable") : '');
 }
 function pmQuery(b) {
   return `[out:json][timeout:25][bbox:${b.map(x => x.toFixed(4)).join(',')}];
 (
-nwr["amenity"~"^(drinking_water|water_point|cafe|restaurant|fast_food|pub|bar|shelter|bicycle_repair_station|toilets|shower|fuel)$"];
+nwr["amenity"~"^(drinking_water|water_point|cafe|restaurant|fast_food|pub|bar|biergarten|shelter|bicycle_repair_station|toilets|shower|atm|fuel|pharmacy)$"];
 nwr["emergency"="defibrillator"];
 nwr["amenity"="fountain"]["drinking_water"="yes"];
 nwr["man_made"="water_tap"]["drinking_water"="yes"];
-nwr["shop"~"^(bakery|pastry|convenience|supermarket|general|greengrocer|farm|bicycle)$"];
-nwr["tourism"~"^(camp_site|camp_pitch|wilderness_hut|alpine_hut)$"];
+nwr["shop"~"^(bakery|pastry|convenience|supermarket|general|greengrocer|farm|bicycle|butcher|deli|kiosk)$"];
+nwr["tourism"~"^(camp_site|camp_pitch|wilderness_hut|alpine_hut|hotel|motel|hostel|guest_house|chalet)$"];
 );
 out center tags;`;
 }
@@ -10944,7 +10954,7 @@ async function pmLoadOsm() {
       continue;
     }
     PM.busy.add(k);
-    let rec = null; try { rec = await idbRun('pois', 'readonly', st => st.get('pm1|' + k)); } catch (e) {}
+    let rec = null; try { rec = await idbRun('pois', 'readonly', st => st.get('pm2|' + k)); } catch (e) {}
     PM.busy.delete(k);
     if (rec && Date.now() - rec.at < PM_TTL) { PM.tiles.set(k, true); pmAddItems(rec.items); continue; }
     PM.queue.push(k);
@@ -10974,7 +10984,7 @@ function pmPump() {
           items.push({ src: 'osm', ref: e.type + '/' + e.id, type, name: tags.name || '', lat, lon, tags });
         }
         PM.tiles.set(k, true); PM.failed = 0; pmAddItems(items);
-        idbRun('pois', 'readwrite', st => st.put({ key: 'pm1|' + k, at: Date.now(), items })).catch(() => {});
+        idbRun('pois', 'readwrite', st => st.put({ key: 'pm2|' + k, at: Date.now(), items })).catch(() => {});
       })
       .catch(() => { PM.failed++; })
       .finally(() => { PM.running--; PM.busy.delete(k); pmRender(); pmPump(); });
@@ -11100,7 +11110,7 @@ function pmChipsUI() {
 }
 function pmTypesSet(on, note) {
   PM.on = new Set(on);
-  try { localStorage.setItem('pmr-pm-types', JSON.stringify([...PM.on])); } catch (e) {}
+  try { localStorage.setItem('pmr-pm-types', JSON.stringify([...PM.on])); localStorage.setItem('pmr-pm-types-v', '2'); } catch (e) {}
   pmChipsUI(); pmRender();
   if (note) { pmNote(note); clearTimeout(PM.noteT); PM.noteT = setTimeout(pmStatus, 2600); }
 }
@@ -11909,7 +11919,7 @@ function pmAddDraw() {
   pmAddMark();
   if (f.step === 'type') {
     pmSheet(`${head(T("Quel type de point ?"), '', 2)}
-      <div class="pm-form"><div class="pm-types" role="radiogroup" aria-labelledby="pmSheetTitle">${PM_ORDER.map(k => { const y = PM_TYPES[k];
+      <div class="pm-form"><div class="pm-types" role="radiogroup" aria-labelledby="pmSheetTitle">${PM_ADD.map(k => { const y = PM_TYPES[k];
         return `<button type="button" class="pm-type" role="radio" aria-checked="${k === f.type}" data-type="${k}" style="--c:${y.col}"><i>${pmSvg(y.d)}</i>${escH(y.lbl)}</button>`; }).join('')}</div>
       <div class="pm-acts" style="margin-top:0"><button type="button" class="btn" data-step="place">${escH(T("← Déplacer le repère"))}</button></div></div>`);
     $('#pmSheetBody').querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => { f.type = b.dataset.type; pmAddGo('details'); }));
