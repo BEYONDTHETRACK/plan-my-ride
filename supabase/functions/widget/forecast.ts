@@ -27,7 +27,7 @@ const hav = (a: number[], b: number[]) => { const dLa = (b[0] - a[0]) * RAD, dLo
 const bearing = (a: number[], b: number[]) => { const y = Math.sin((b[1] - a[1]) * RAD) * Math.cos(b[0] * RAD);
   const x = Math.cos(a[0] * RAD) * Math.sin(b[0] * RAD) - Math.sin(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.cos((b[1] - a[1]) * RAD); return (Math.atan2(y, x) / RAD + 360) % 360; };
 
-type Seg = { km: number; climb: number; brg: number; s: number }; // tronçon entre deux points (s = point météo le plus proche)
+type Seg = { km: number; climb: number; brg: number; s: number; i: number }; // tronçon entre deux points (s = point météo le plus proche)
 export function route(pts: number[][], maxSmp = 12) {
   const segs: Seg[] = [], cum = [0]; let total = 0, lastEle = pts[0][2];
   for (let i = 1; i < pts.length; i++) {
@@ -35,7 +35,7 @@ export function route(pts: number[][], maxSmp = 12) {
     if (d <= 0) continue;
     let climb = 0; const e = pts[i][2];
     if (e != null && lastEle != null) { const dz = e - lastEle; if (Math.abs(dz) >= 3) { if (dz > 0) climb = dz; lastEle = e; } } else if (e != null) lastEle = e;
-    segs.push({ km: d, climb, brg: bearing(pts[i - 1], pts[i]), s: 0 }); total += d;
+    segs.push({ km: d, climb, brg: bearing(pts[i - 1], pts[i]), s: 0, i }); total += d;
   }
   // points météo : un tous les ~8 km, 13 au plus (Open-Meteo compte chaque point comme un appel)
   const m = Math.max(2, Math.min(maxSmp, Math.round(total / 8))), smp: { lat: number; lon: number; km: number }[] = [];
@@ -86,6 +86,25 @@ export function ride(R: ReturnType<typeof route>, wx: Series[], startMs: number,
   return { rain, head: hs / tot, headPct: Math.round(headKm / tot * 100), tailPct: Math.round(tailKm / tot * 100), gust, amin, amax,
     rideH: (t - startMs) / 3600e3, endMs: t, wet: rain >= 0.3, miss, tmin, tmax, wind: wkm ? wsum / wkm : 0,
     sky: rain >= 0.3 ? (snow > (t - startMs) / 3 ? 'snow' : 'rain') : ((Object.entries(sky).sort((a, b) => b[1] - a[1])[0] || ['cloud'])[0] as Sky) };
+}
+// Dessin de la trace pour les widgets : 60 morceaux au plus, coordonnées ramenées à un cadre de 1000 de large ou de haut (sans la
+// position réelle) ; k = vent sur chaque morceau (h = de face, t = dans le dos, s = de côté ou inconnu), mêmes seuils que ride().
+export type Shape = { w: number; h: number; p: number[]; k: string };
+export function shape(pts: number[][], R: ReturnType<typeof route>, wx: Series[] | null, startMs: number, speed: number, vam: number): Shape {
+  const q = Math.cos(pts[0][0] * RAD), at = [0], k: string[] = []; let done = 0, from = 0, t = startMs;
+  R.segs.forEach((g, n) => {
+    done += g.km; t += (g.km / speed + g.climb / vam) * 3600e3;
+    if (done < R.total * at.length / 60 && n < R.segs.length - 1) return;
+    let kind = 's';
+    if (wx) {
+      const L = wx[g.s], i = Math.floor((t / 1000 - L.t0) / 3600), hw = L.ws[i] * Math.cos((L.wd[i] - bearing(pts[from], pts[g.i])) * RAD);
+      if (hw > 4) kind = 'h'; else if (hw < -4) kind = 't';
+    }
+    k.push(kind); at.push(g.i); from = g.i;
+  });
+  const X = at.map((i) => pts[i][1] * q), Y = at.map((i) => -pts[i][0]), x0 = Math.min(...X), y0 = Math.min(...Y);
+  const dx = Math.max(...X) - x0, dy = Math.max(...Y) - y0, z = 1000 / Math.max(dx, dy, 1e-9);
+  return { w: Math.round(dx * z), h: Math.round(dy * z), p: at.flatMap((_, n) => [Math.round((X[n] - x0) * z), Math.round((Y[n] - y0) * z)]), k: k.join('') };
 }
 // Textes des alertes : français (clé) → autres langues ; {0} = valeur
 export const LANGS = ['fr', 'en'];

@@ -32,12 +32,27 @@ struct RideInfo: Decodable {
     let url: String
     let note: String?
     let wx: Weather?
+    var whenMid: String? = nil
+    var shape: RideShape? = nil
+}
+
+// Dessin de la trace, sans la position réelle : x, y à la suite dans un cadre w × h ; k = vent sur chaque morceau
+// (h = de face, t = dans le dos, s = de côté ou inconnu).
+struct RideShape: Decodable {
+    let w: Double
+    let h: Double
+    let p: [Double]
+    let k: String
 }
 
 struct RidePayload: Decodable {
     let at: Double
     let next: Double
     let ride: RideInfo?
+    var rides: [RideInfo]? = nil
+
+    // les trois prochaines ; une réponse gardée d'avant n'en a qu'une
+    var list: [RideInfo] { rides ?? (ride.map { [$0] } ?? []) }
 }
 
 struct CommuteLeg: Decodable {
@@ -100,6 +115,12 @@ enum WidgetAPI {
             return .ready(payload, stale: true)
         }
         return .offline
+    }
+
+    // Dernière réponse gardée, sans appel réseau : passer d'une sortie à l'autre reste immédiat.
+    static func cached<Payload: Decodable>(_ type: Payload.Type, kind: String) -> Payload? {
+        guard WidgetToken.read() != nil, let file = cacheFile(kind), let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(Payload.self, from: data)
     }
 
     private static func cacheFile(_ kind: String) -> URL? {

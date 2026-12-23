@@ -8,6 +8,7 @@ struct SillageWidgetsBundle: WidgetBundle {
     var body: some Widget {
         AddPointWidget()
         RideWidget()
+        RideListWidget()
         CommuteWidget()
     }
 }
@@ -33,6 +34,8 @@ enum Brand {
     static let rainDark = rgb(28, 120, 181)
     static let head = rgb(240, 105, 79)
     static let tail = rgb(47, 191, 143)
+    static let side = rgb(143, 161, 173)
+    static let dot = rgb(81, 98, 111)
     static let mapLand = rgb(233, 237, 228)
     static let mapWood = rgb(207, 224, 195)
     static let mapWater = rgb(169, 211, 234)

@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { localParts, zoned, addDays, isoWd, route, weather, ride, verdict, brief, LANGS, unitsOf, cv, type Stats, type Units } from './forecast.ts';
+import { localParts, zoned, addDays, isoWd, route, weather, ride, shape, verdict, brief, LANGS, unitsOf, cv, type Stats, type Units } from './forecast.ts';
 
 // Widgets iPhone « Prochaine sortie » et « Commute » (23/12/2026). Déployée SANS vérification JWT : elle authentifie elle-même.
 // POST { action: 'token' } avec le jeton de session → { token } : clé propre au téléphone, rangée par l'app dans le trousseau
@@ -8,7 +8,7 @@ import { localParts, zoned, addDays, isoWd, route, weather, ride, verdict, brief
 // POST { action: 'data', kind: 'ride' | 'commute' } avec x-widget-token → textes prêts à afficher et `next` (secondes avant la
 //   prochaine demande). Mêmes calculs et mêmes seuils que les notifications (forecast.ts).
 // Appels Open-Meteo : réponse gardée 50 min par compte (widget_cache) tant que les réglages ne changent pas ; 7 points au plus
-// pour une sortie, 5 pour un trajet ; une demande par heure à moins de 12 h du départ, sinon toutes les 3 h.
+// pour la première sortie, 5 pour chacune des deux suivantes et pour un trajet ; une demande par heure à moins de 12 h du départ, sinon toutes les 3 h.
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-widget-token', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -56,33 +56,36 @@ function nextIn(now: number, tz: string, ...at: number[]) {
   return Math.max(900, Math.round(Math.min(...list)));
 }
 
+// Les trois prochaines sorties, par date et heure de départ (choix d'Antoine du 23/12/2026) ; une sortie partie n'y est plus.
+// `ride` = la première, pour les widgets installés avant.
 async function rideData(db: Admin, uid: string, now: number) {
   const { data } = await db.from('ride_plans').select(PLAN).eq('user_id', uid)
     .gte('date', new Date(now - 2 * 864e5).toISOString().slice(0, 10)).order('date', { ascending: true }).order('time', { ascending: true }).limit(20);
-  // celle en cours (la dernière partie, jusqu'à son arrivée prévue), sinon la plus proche
-  const plans = ((data ?? []) as Plan[]).map((p) => ({ p, at: zoned(p.date, hm(p.time, '09:00'), p.tz || 'Europe/Paris') })).filter((x) => x.at > now - 36 * 3600e3);
-  const list = [...plans.filter((x) => x.at <= now).sort((a, b) => b.at - a.at), ...plans.filter((x) => x.at > now).sort((a, b) => a.at - b.at)];
-  for (const { p, at } of list) {
-    const r = await trace(db, uid, p.route_id); if (!r) continue;
-    const R = route(r.pts, 6), speed = clamp(p.speed, 25, 10, 45), vam = clamp(p.vam, 700, 250, 1500);
-    const end = at + R.segs.reduce((h, g) => h + g.km / speed + g.climb / vam, 0) * 3600e3;
-    if (end <= now) continue;
-    const lang = langOf(p.lang), tz = p.tz || 'Europe/Paris', u = unitsOf(p), today = localParts(now, tz).date, time = hm(p.time, '09:00');
-    const ahead = Math.round((Date.parse(p.date) - Date.parse(today)) / 864e5);
-    const day = ahead === 0 ? (lang === 'en' ? 'Today' : "Aujourd'hui") : ahead === 1 ? (lang === 'en' ? 'Tomorrow' : 'Demain') : cap(dayFmt(p.date, lang, { weekday: 'long', day: 'numeric', month: 'short' }));
-    const dayS = ahead === 0 || ahead === 1 ? day : cap(dayFmt(p.date, lang, { weekday: 'short', day: 'numeric' }));
-    const base = { name: place(r.name, lang), when: `${day}, ${lang === 'en' ? 'start' : 'départ'} ${short(time)}`, whenShort: `${dayS}, ${short(time)}`,
+  const plans = ((data ?? []) as Plan[]).map((p) => ({ p, at: zoned(p.date, hm(p.time, '09:00'), p.tz || 'Europe/Paris') })).filter((x) => x.at > now).sort((a, b) => a.at - b.at);
+  const list: { p: Plan; at: number; r: { name: string; pts: number[][] } }[] = [];
+  for (const x of plans) { if (list.length === 3) break; const r = await trace(db, uid, x.p.route_id); if (r) list.push({ ...x, r }); }
+  if (!list.length) return { next: 3 * 3600, ride: null, rides: [] };
+  let failed = 0;
+  const rides = await Promise.all(list.map(async ({ p, at, r }, n) => {
+    const lang = langOf(p.lang), en = lang === 'en', tz = p.tz || 'Europe/Paris', u = unitsOf(p), today = localParts(now, tz).date, time = hm(p.time, '09:00');
+    const speed = clamp(p.speed, 25, 10, 45), vam = clamp(p.vam, 700, 250, 1500), R = route(r.pts, n ? 4 : 6); // moins de points météo après la première
+    const ahead = Math.round((Date.parse(p.date) - Date.parse(today)) / 864e5), near = ahead === 0 ? (en ? 'Today' : "Aujourd'hui") : ahead === 1 ? (en ? 'Tomorrow' : 'Demain') : '';
+    const day = (o: Intl.DateTimeFormatOptions) => near || cap(dayFmt(p.date, lang, o));
+    const base = { name: place(r.name, lang), when: `${day({ weekday: 'long', day: 'numeric', month: 'short' })}, ${en ? 'start' : 'départ'} ${short(time)}`,
+      whenMid: `${day(ahead < 7 ? { weekday: 'long', day: 'numeric' } : { day: 'numeric', month: 'long' })}, ${short(time)}`, whenShort: `${day({ weekday: 'short', day: 'numeric' })}, ${short(time)}`,
       url: `cc.sillage.app://ride?route=${encodeURIComponent(p.route_id)}&date=${p.date}&time=${time}` };
-    const next = nextIn(now, tz, at, end);
-    const none = { ...base, wx: null, note: lang === 'en' ? 'The forecast will show up closer to the day.' : 'La prévision arrivera à l\'approche du jour.' };
-    if (ahead > HORIZON) return { next, ride: none };
-    const wx = await weather(R.smp, addDays(p.date, -1), addDays(p.date, 1), ahead <= 2);
-    const s = ride(R, wx, at, speed, vam);
-    if (s.miss) return { next, ride: none };
-    const v = verdict(s, lang, u);
-    return { next, ride: { ...base, note: null, wx: { lvl: v.lvl, txt: v.txt, short: brief(s, lang), ...facts(s, lang, u) } } };
-  }
-  return { next: 3 * 3600, ride: null };
+    const none = (note: string) => ({ ...base, wx: null, note, shape: shape(r.pts, R, null, at, speed, vam) });
+    const later = en ? 'The forecast will show up closer to the day.' : 'La prévision arrivera à l\'approche du jour.';
+    if (ahead > HORIZON) return none(later);
+    try {
+      const wx = await weather(R.smp, addDays(p.date, -1), addDays(p.date, 1), ahead <= 2), s = ride(R, wx, at, speed, vam);
+      if (s.miss) return none(later);
+      const v = verdict(s, lang, u);
+      return { ...base, note: null, wx: { lvl: v.lvl, txt: v.txt, short: brief(s, lang), ...facts(s, lang, u) }, shape: shape(r.pts, R, wx, at, speed, vam) };
+    } catch (e) { failed++; console.error(String((e as Error).message ?? e).slice(0, 200)); return none(en ? 'Weather unavailable right now.' : 'Météo indisponible pour l\'instant.'); }
+  }));
+  if (failed === rides.length) throw new Error('météo indisponible');
+  return { next: failed ? 900 : nextIn(now, list[0].p.tz || 'Europe/Paris', list[0].at), ride: rides[0], rides };
 }
 
 async function commuteData(db: Admin, uid: string, now: number) {
@@ -148,7 +151,7 @@ Deno.serve(async (req: Request) => {
     // réglages inchangés et réponse récente : pas de nouvel appel météo
     const { data: src } = kind === 'ride' ? await db.from('ride_plans').select(PLAN).eq('user_id', uid).order('route_id')
       : await db.from('commute_alerts').select(ROW).eq('user_id', uid);
-    const sig = await sha(JSON.stringify(src ?? []));
+    const sig = await sha('2' + JSON.stringify(src ?? []));
     const { data: c } = await db.from('widget_cache').select('sig,body,exp').eq('user_id', uid).eq('kind', kind).maybeSingle();
     if (c && c.sig === sig && Date.parse(String(c.exp)) > now) return json({ ...(c.body as object), next: Math.max(900, Math.round((Date.parse(String(c.exp)) - now) / 1000)) });
     const d = kind === 'ride' ? await rideData(db, uid, now) : await commuteData(db, uid, now);
