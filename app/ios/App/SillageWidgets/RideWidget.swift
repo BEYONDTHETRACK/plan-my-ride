@@ -171,9 +171,9 @@ struct RideView: View {
             WidgetNote(title: title, text: tr("Météo indisponible pour l'instant.", "Weather unavailable right now."))
         case .ready(let payload, let stale):
             if let ride = shown(payload.list) {
-                if list {
+                if list && payload.list.count > 1 {
                     rows(payload.list, staleAt: stale ? payload.at : nil)
-                } else if family == .systemMedium {
+                } else if family == .systemMedium { // liste d'une seule sortie : même vue que « Prochaine sortie », sans points
                     page(ride, payload.list, staleAt: stale ? payload.at : nil)
                 } else {
                     small(ride, staleAt: stale ? payload.at : nil)
@@ -237,16 +237,16 @@ struct RideView: View {
         }
     }
 
-    // Les trois ensemble ; toucher une ligne ouvre cette sortie.
+    // Les trois ensemble, ou deux lignes plus grandes ; toucher une ligne ouvre cette sortie.
     private func rows(_ rides: [RideInfo], staleAt: Double?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rides.prefix(3).enumerated()), id: \.offset) { i, ride in
-                if i > 0 { Spacer(minLength: 2) }
+        let two = rides.count == 2
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rides.prefix(3).enumerated()), id: \.offset) { _, ride in
                 Link(destination: URL(string: ride.url) ?? URL(string: "cc.sillage.app://ride")!) {
                     HStack(spacing: 12) {
-                        RideTrace(shape: ride.shape, width: 2).frame(width: 46, height: 34)
+                        RideTrace(shape: ride.shape, width: two ? 2.5 : 2).frame(width: two ? 64 : 46, height: two ? 50 : 34)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(ride.name).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                            Text(ride.name).font(.system(size: two ? 15 : 14, weight: .bold)).lineLimit(two ? 2 : 1).minimumScaleFactor(0.85)
                             Text(ride.whenMid ?? ride.when).font(.system(size: 13)).foregroundStyle(Brand.heroMuted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -257,9 +257,9 @@ struct RideView: View {
                             }
                         }
                     }
+                    .frame(maxHeight: .infinity) // hauteur partagée entre les lignes
                 }
             }
-            if rides.count < 3 { Spacer(minLength: 0) }
             if let staleAt = staleAt {
                 Text(staleText(staleAt)).font(.system(size: 11)).foregroundStyle(Brand.heroMuted).lineLimit(1).padding(.top, 2)
             }
