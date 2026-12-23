@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-// « Ajouter un point » : petit carré, repère posé sur une carte dessinée, logo en haut à gauche. Un toucher ouvre l'app sur la Carte, à la position du téléphone,
+// « Ajouter un point » : petit carré, punaise au logo Sillage sur une carte dessinée. Un toucher ouvre l'app sur la Carte, à la position du téléphone,
 // à la première étape de l'ajout (cc.sillage.app://poi → native.js → window.sillagePoi).
 struct AddPointEntry: TimelineEntry {
     let date: Date
@@ -91,17 +91,16 @@ struct PointMap: View {
             fill("M -5 -5 L 163 -5 L 163 163 L -5 163 Z", Brand.mapLand)
             fill("M 92 -5 C 84 24 112 40 104 66 C 96 92 126 104 163 108 L 163 -5 Z", Brand.mapWood)
             line("M -5 96 C 28 84 40 112 70 108 C 100 104 118 134 124 163", Brand.mapWater, 13)
-            line("M -5 48 C 34 40 52 72 80 72 C 108 72 130 40 163 46", Color.white, 7)
+            line("M -5 58 C 34 50 52 82 80 82 C 108 82 130 50 163 56", Color.white, 7)
             line("M 42 -5 C 36 26 58 40 50 74 C 42 108 30 128 38 163", Color.white, 7)
-            line("M 80 72 C 92 86 84 100 100 122", Color.white, 7)
-            line("M -5 130 C 26 122 34 88 50 74 C 66 60 66 72 80 72", Brand.yellowInk, 4)
-            let pin = "M 80 75 C 80 75 58 56 58 39 C 58 26.8 67.8 17 80 17 C 92.2 17 102 26.8 102 39 C 102 56 80 75 80 75 Z"
+            line("M 80 82 C 90 92 88 104 96 122", Color.white, 7)
+            let pin = "M 80 84 C 80 84 53 62 53 40 C 53 25.1 65.1 13 80 13 C 94.9 13 107 25.1 107 40 C 107 62 80 84 80 84 Z"
             fill(pin, Brand.yellow)
             line(pin, Brand.yellowInk, 3)
-            line("M 80 30 L 80 48 M 71 39 L 89 39", Brand.yellowInk, 4)
+            c.fill(Path(ellipseIn: CGRect(x: 59, y: 19, width: 42, height: 42)), with: .color(.white))
             fill("M -5 115 L 163 115 L 163 163 L -5 163 Z", Brand.yellowInk)
-            c.translateBy(x: 9, y: 11)
-            c.scaleBy(x: 0.3, y: 0.3)
+            c.translateBy(x: 58.5, y: 20.5) // logo centré dans le disque blanc de la punaise
+            c.scaleBy(x: 0.36, y: 0.36)
             logo(&c)
         }
     }
