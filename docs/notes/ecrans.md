@@ -297,10 +297,11 @@ Reporté dans `index.html` par fusion à trois voies (`git merge-file`, base = t
 - `hebergement` et `pharmacie` ne sont pas proposés dans « Ajouter » (`PM_ADD`) : la contrainte `poi_type_check` de la table `poi` ne les accepte pas.
 - Logos validés par Antoine le 23/12/2026, en ligne dans `index.html` et dans l'app (builds iOS 26, Android 20).
 
-### Carte : regroupement des points refait (23/12/2026, test.html)
+### Carte : regroupement des points refait (23/12/2026)
 - Choix d'Antoine sur maquettes (« A · Anneaux de couleur ») et sa règle « dès le zoom 14 on affiche tout ». Remplace le regroupement par cases de 54 px du 23/11/2026.
 - Sous le zoom 14 (`PM_CLU`, 13,95 car le pincement donne des zooms non entiers) : `pmCluster` réunit les points dont les repères se toucheraient, jusqu'à ce qu'aucun n'en chevauche un autre ; anneau `.pm-clu` (nombre au centre, couleurs des types autour par `pmRing`, taille par `pmCluSize`), centre jaune (`.usr`) si le groupe contient un point ajouté par un·e cycliste. Clic = zoom sur les points.
 - À partir du zoom 14 : tous les points, une icône si elle tient (30 px d'écart), sinon un petit rond de couleur touchable. Priorité (`pmRank`) : POI Sillage, puis tirage fixe par point, cafés et défibrillateurs pesant moins. À partir du zoom 17 (`PM_FULL`), chaque point a son icône. « Tout en icônes » au zoom 14 écarté : illisible au centre d'Annecy (environ 900 points).
 - `PM_MAX_OSM` (450) supprimé : il coupait la liste avant le regroupement et faussait les nombres des groupes en vue large. `PM_MAX` (1500) ne limite plus que les repères posés un par un.
 - Pendant un tracé, rien ne change : petits ronds sous le zoom 16 (`PM_PLAN`).
 - Compteurs des badges sur téléphone : ils étaient coupés en haut (`.pm-chips`, 6 px de marge au lieu de 2).
+- En ligne dans `index.html` et dans l'app le 23/12/2026 avec l'ok d'Antoine (builds iOS 28, Android 22), sans la partie traçage (`PM.plan`, `PM_PLAN`), qui reste dans test.html.
