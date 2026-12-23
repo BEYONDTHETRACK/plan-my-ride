@@ -89,5 +89,6 @@ Retours de testeurs (Kevin sur iPhone le 05/12, Antoine aussi) : après des heur
 - `tafSyncNow` vide aussi `route_go` quand il n'y a plus de trajet fixé, sinon le widget garderait l'ancien.
 - Ouvert à tous les comptes actifs (pas de limite Sillage.cc + pour l'instant).
 - Fonction `widget` et SQL `2026-12-23_widgets.sql` déployés le 23/12/2026 (ok d'Antoine), version à trois sorties déployée le même jour, **sans** vérification JWT : la garder ainsi au prochain déploiement.
+- Version de prod : `wgSync` / `wgClear` / `wgReload`, `sillagePoi`, `route_go` vidé et l'espace au-dessus de « Notifications » (Moi) repris dans `index.html`, build iOS 29, avec la correction de la barre du bas (a288c73). Préparé le 23/12/2026 sur la branche `build-29`, à fusionner dans main après l'essai et l'ok d'Antoine. Android inchangé (22).
 - Numéro de build : le changer dans les **deux** cibles (`CURRENT_PROJECT_VERSION`, 4 endroits dans `project.pbxproj`), sinon Apple signale un écart entre l'app et le widget.
 - Police `Sora-Bold.ttf` : tirée de @fontsource/sora (latin, licence OFL). Pas dans Android.
