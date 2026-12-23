@@ -85,6 +85,6 @@ Retours de testeurs (Kevin sur iPhone le 05/12, Antoine aussi) : après des heur
 - Clé : `wgSync` (test.html, app iPhone, à l'ouverture) demande une clé propre au téléphone (`action: 'token'`), rangée par `SillageWidgetPlugin` (`SceneDelegate.swift`) dans le trousseau partagé `cc.sillage.app.shared` (pas d'App Group à créer). Supprimée à la déconnexion (`wgClear`). Serveur : `widget_tokens` (empreintes), `widget_cache` (réponse gardée 50 min), `supabase/sql/2026-12-23_widgets.sql`.
 - `tafSyncNow` vide aussi `route_go` quand il n'y a plus de trajet fixé, sinon le widget garderait l'ancien.
 - Ouvert à tous les comptes actifs (pas de limite Sillage.cc + pour l'instant).
-- Fonction `widget` : à déployer **sans** vérification JWT, après le SQL.
+- Fonction `widget` et SQL `2026-12-23_widgets.sql` déployés le 23/12/2026 (ok d'Antoine), **sans** vérification JWT : la garder ainsi au prochain déploiement.
 - Numéro de build : le changer dans les **deux** cibles (`CURRENT_PROJECT_VERSION`, 4 endroits dans `project.pbxproj`), sinon Apple signale un écart entre l'app et le widget.
 - Police `Sora-Bold.ttf` : tirée de @fontsource/sora (latin, licence OFL). Pas dans Android.
