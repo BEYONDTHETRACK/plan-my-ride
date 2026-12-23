@@ -179,6 +179,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:0}
 .gm-attr img{height:16px;width:auto;display:block}.gm-attr .gm-w{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-attr .gm-b{display:none}:root:not([data-theme="light"]) .gm-attr .gm-w{display:block}}
 :root[data-theme="dark"] .gm-attr .gm-b{display:none}:root[data-theme="dark"] .gm-attr .gm-w{display:block}
+.me-card h3.gm-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}.gm-h img{flex:none;width:40px;height:40px;display:block}
 .imp-gm-ic{width:22px;height:22px;border-radius:5px;display:block}
 #impGmList li{cursor:pointer}#impGmList li .m{display:block}
 .imp-dlg .ki svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -454,6 +455,9 @@ html[data-motion="reduce"] dialog.kind-dlg{animation:none}
 .off-act .btn.small.arm{background:var(--head-t);border-color:var(--head);color:var(--panel)}
 .off-add{display:flex;gap:8px;align-items:center;margin-top:12px}
 .off-add select{flex:1;min-width:0}
+/* menu et bouton à la même hauteur (23/12/2026) : l'iPhone dessine sinon son propre menu, plus petit et décalé */
+.off-add .me-sel{margin:0;height:46px;-webkit-appearance:none;appearance:none;padding:0 38px 0 14px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a8791' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/18px}
+.off-add .btn{min-height:46px;margin:0}
 .off-upd{font-size:12px;font-weight:600;color:color-mix(in srgb,var(--sun) 60%,var(--ink))}
 .pk-rows{margin:12px 0 10px;border-top:1px solid var(--line)}
 .pk-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
@@ -628,6 +632,8 @@ dialog.login .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
 #pstopList .ps-row .unit-in{display:flex;align-items:center;gap:6px}
 #pstopList .ps-x{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font-size:18px;cursor:pointer}
 #pstopAdd{margin-bottom:4px}
+.lmr-tg{margin-top:8px;font-size:14px}
+.lap-late{color:var(--head-t);font-weight:700}.lap-tight{color:var(--head-t)}
 .lap-err{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--head) 12%,transparent);color:var(--head-t);font-size:13px;font-weight:600;line-height:1.35}
 .week-scroll{overflow-x:auto}
 .week-table{width:100%;border-collapse:collapse;min-width:520px}
@@ -718,7 +724,6 @@ html.demo-web body.lim #flowRainLbl,html.demo-web body.lim #flowSunLbl{display:r
 .duo-kpi .dk-p .wf{background:var(--head-t);color:var(--panel)}.duo-kpi .dk-p .wc{background:var(--sun);color:#0e1a24}.duo-kpi .dk-p .wt{background:var(--tail-t);color:var(--panel)}.duo-kpi .dk-p .wk{background:var(--muted);color:var(--panel)}
 .duo-kpi .dk-p .dk-g{background:none;padding:0;font-weight:400;color:var(--muted)}
 @media (max-width:560px){.duo-kpi{flex-wrap:wrap}.duo-kpi>div{flex:1 1 50%;border-bottom:1px solid var(--line)}.duo-kpi>div:last-child{flex:1 1 100%;border-bottom:0}}
-.air-pill.l0{color:var(--lv0t)} .air-pill.l1{color:var(--lv1t)} .air-pill.l2{color:var(--lv2t)}
 /* 5 valeurs avec la qualité de l'air (23/12/2026) : largeurs réglées sur le contenu, pour garder la hauteur d'avant */
 .duo-kpi:has(>.dk-air)>div{padding-inline:10px;flex:1 1 74px}
 .duo-kpi:has(>.dk-air)>div:nth-child(1){flex-basis:86px}.duo-kpi:has(>.dk-air)>div:nth-child(3){flex-basis:98px}
@@ -1173,6 +1178,12 @@ body:not(.free) .free-only{display:none!important}
 .pm-sw{width:20px;height:20px;border-radius:999px;flex:none}
 .pm-sw.osm{background:color-mix(in srgb,#1c87d6 18%,transparent);border:1.5px dashed color-mix(in srgb,#1c87d6 70%,transparent)}
 .pm-sw.usr{background:#1c87d6;border:2px solid #fff;box-shadow:0 0 0 1px #1c87d6}
+.ev-sw{display:inline-block;width:20px;height:5px;margin:0 6px 2px 2px;vertical-align:middle;border-radius:3px;background:linear-gradient(90deg,#ec008c 0 34%,#034ea2 34% 67%,#00a651 67%);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(14,26,36,.45)}
+.ev-dot{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;border:1.5px solid rgba(14,26,36,.55);vertical-align:-1px}
+/* EuroVelo sur la Carte (11/12/2026) : étiquette « EV 6 » posée sur le tracé */
+.ev-lbl{width:auto!important;height:auto!important;margin:0!important}
+.ev-lbl span{display:block;transform:translate(-50%,-50%);padding:3px 7px;border-radius:7px;background:#9a2fb5;color:#fff;border:1.5px solid #fff;outline:1px solid rgba(14,26,36,.55);font:700 11.5px/1.1 Archivo,system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3);cursor:pointer}
+.ev-pop b{font-size:15px}.ev-pop span{display:block;margin-top:2px;color:#555}
 .pm-add{position:absolute;right:12px;bottom:16px;z-index:5;height:52px;padding:0 20px 0 16px;border-radius:999px;border:0;background:var(--brand);color:var(--brand-ink);display:flex;align-items:center;gap:8px;font:700 16px/1 var(--f-body);cursor:pointer;box-shadow:0 1px 2px rgba(14,26,36,.08),0 4px 16px rgba(14,26,36,.14)}
 .pm-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 body.pm-placing .pm-add,body.pm-placing .pm-legend{display:none}
@@ -1315,6 +1326,29 @@ body.pm-placing .pm-loc{bottom:16px}
    mêmes blocs que la v1.0, cartes arrondies, chiffres en Plex Mono, étiquettes en capitales, verdict en carte avec « Partir à … »,
    tuiles séparées, barre du vent ressenti, rangée d'heures de départ, pastilles « Pour vous » dans la feuille de route. */
 #results .card{border-radius:16px}
+/* Air, UV et humidité (16/12/2026) : trois valeurs encadrées à la suite du résumé (#stats) ; pastille du niveau à côté du chiffre */
+.stat .v .air-pill{font:700 12.5px var(--f-body,inherit);letter-spacing:0;border-radius:999px;padding:2px 9px;border:1.5px solid currentColor;vertical-align:middle;margin-left:4px;white-space:nowrap}
+.air-pill.l0{color:var(--lv0t)} .air-pill.l1{color:var(--lv1t)} .air-pill.l2{color:var(--lv2t)}
+/* bouton « ? » et bulle d'explication (clic, ou survol à la souris) */
+.stat.air{position:relative}
+.stat.air.pop-on{z-index:6}
+.stat.air .label{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.air-q{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;color:var(--muted);font:700 12.5px/1 var(--f-body);padding:0;cursor:pointer;position:relative;letter-spacing:0}
+.air-q::after{content:"";position:absolute;inset:-11px} /* zone d'appui de 44 px */
+.air-q:hover,.air-q[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.air-q:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.air-pop{position:absolute;top:calc(100% + 8px);left:0;width:330px;max-width:calc(100vw - 32px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18);font:400 13.5px/1.45 var(--f-body);letter-spacing:0;text-transform:none;scroll-margin:16px 0 96px}
+.air-pop.end{left:auto;right:0}
+.air-pop h4{margin:0 0 6px;font:700 15px/1.3 var(--f-body)}
+.air-pop p{margin:0 0 8px}
+.air-pop p:last-child{margin-bottom:0;color:var(--muted);font-size:12.5px}
+.air-pop ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:2px}
+.air-pop li{display:flex;align-items:center;gap:8px;padding:3px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+.air-pop li i{flex:none;width:10px;height:10px;border-radius:50%}
+.air-pop li i.l0{background:var(--lv0)} .air-pop li i.l1{background:var(--lv1)} .air-pop li i.l2{background:var(--lv2)}
+.air-pop li span{flex:none;width:76px;color:var(--muted)}
+.air-pop li.cur{background:color-mix(in srgb,var(--ink) 8%,transparent);font-weight:700}
+.air-pop li.cur span{color:var(--ink)}
 #results .card-head{padding:14px 18px}
 #results .card-head h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
 #results .card-head .hint{font-size:13px}
@@ -1454,10 +1488,43 @@ body[data-mode="taf"] #results>*{order:7}
 body[data-mode="taf"] #results>#chips{order:0}
 body[data-mode="taf"] #results>#tafTrips{order:1}
 body[data-mode="taf"] #results>#tafDay{order:2}
-body[data-mode="taf"] #results>#tafDuo{order:3}
-body[data-mode="taf"] #results>#stats{order:4}
+body[data-mode="taf"] #results>#tafAir{order:3}
+body[data-mode="taf"] #results>#tafDuo{order:4}
+body[data-mode="taf"] #results>#stats{order:5}
 body[data-mode="taf"] #results>#tafWarn{order:5}
 body[data-mode="taf"] #results>#weekCard{order:6}
+/* Commute : soleil, qualité de l'air, UV et humidité du jour (16/12/2026), mêmes cases que les valeurs encadrées de Sortie */
+#tafAir{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;min-width:0}
+#tafAir[hidden]{display:none}
+#tafAir>.stat{border:1px solid var(--line);border-radius:16px;padding:14px 16px;gap:4px}
+/* #sumSec = le résumé (verdict). Les règles le visaient par son étiquette « Résumé », que la traduction anglaise change en
+   « Summary » : en anglais, il perdait sa place et son cadre (corrigé le 16/12/2026). */
+/* Agencement du 16/12/2026, fait par Antoine dans l'Agenceur : téléphone et tablette (le grand écran ne change pas).
+   Sortie : réglages, verdict, carte, profil, valeurs encadrées (vent ressenti en premier), heure par heure, meilleure heure,
+   feuille de route, tendance, tours. Ultra : réglages, carte, planification, profil, roadbook, feuille de route ; verdict,
+   valeurs encadrées, meilleure heure et tendance masqués. Commute : avertissement « heure conseillée » masqué. */
+@media (max-width:1099px){
+  body[data-mode="ride"] #results>*,body[data-mode="ultra"] #results>*{order:10}
+  body[data-mode="ride"] #results>#chips,body[data-mode="ultra"] #results>#chips{order:0}
+  body[data-mode="ride"] #results>#sumSec{order:1}
+  body[data-mode="ride"] #results>#mapCard{order:2}
+  body[data-mode="ride"] #results>#chartCard{order:3}
+  body[data-mode="ride"] #results>#stats{order:4}
+  body[data-mode="ride"] #results>#hoursCard{order:5}
+  body[data-mode="ride"] #results>#optCard{order:6}
+  body[data-mode="ride"] #results>#roadCard{order:7}
+  body[data-mode="ride"] #results>#trendCard{order:8}
+  body[data-mode="ride"] #results>#lapCard{order:9}
+  body[data-mode="ride"] #stats>.stat.wind{order:-1}
+  body[data-mode="ultra"] #results>#mapCard{order:1}
+  body[data-mode="ultra"] #results>#planCard{order:2}
+  body[data-mode="ultra"] #results>#chartCard{order:3}
+  body[data-mode="ultra"] #results>#poiCard{order:4}
+  body[data-mode="ultra"] #results>#roadCard{order:5}
+  body[data-mode="ultra"] #results>#hoursCard{order:10}
+  body[data-mode="ultra"] #results>#sumSec,body[data-mode="ultra"] #results>#stats,body[data-mode="ultra"] #results>#optCard,body[data-mode="ultra"] #results>#trendCard{display:none}
+  body[data-mode="taf"] #results>#tafWarn{display:none}
+}
 body[data-mode="taf"] #results .card{border-radius:16px}
 .td-day{padding:18px 16px;display:flex;flex-direction:column;gap:12px}
 .td-kick{margin:0;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--lv1t,var(--ink))}
@@ -2076,7 +2143,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <div class="off-add" id="meOffAdd"><select id="meOffSel" class="me-sel" aria-label="Pays à ajouter"></select><button type="button" class="btn small primary" id="meOffGo">Télécharger</button></div>
     <p class="me-btns"><button type="button" class="linkbtn" id="meOffAll" hidden>Tout supprimer</button></p>
     <p class="hint al-msg" id="meOffMsg" aria-live="polite"></p></div>
-  <div class="me-card no-guest" id="meGarminCard" hidden><h3>Garmin Connect</h3>
+  <div class="me-card no-guest" id="meGarminCard" hidden><h3 class="gm-h"><img src="img/garmin-connect-tile.png" width="40" height="40" alt="">Garmin Connect</h3>
     <p class="hint" id="meGarminSub">Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.</p>
     <p class="me-btns"><button type="button" class="btn small primary" id="meGarminGo">Relier mon compte Garmin</button> <button type="button" class="linkbtn" id="meGarminOff" hidden>Couper le lien</button></p>
     <p class="hint al-msg" id="meGarminMsg" aria-live="polite"></p></div>
@@ -2092,6 +2159,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
   <p class="me-gl">Aide et compte</p>
   <div class="me-list">
     <button type="button" class="me-row2" id="meHelp"><span class="me-lt"><b>Aide</b><span>Mode d'emploi, dépannage, lexique</span></span><svg class="me-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="me-row2 no-guest" id="meOnb"><span class="me-lt"><b>Revoir la présentation</b><span>Les écrans du premier lancement</span></span><svg class="me-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="me-row2 no-guest" id="mePw"><span class="me-lt"><b>Changer mon mot de passe</b></span><svg class="me-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="me-row2 no-guest" id="meOut"><span class="me-lt"><b class="me-out">Se déconnecter</b></span></button>
   </div>
@@ -2268,10 +2336,11 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     </div>
     <div class="lap-box" id="lapField">
       <div class="row2">
-        <div class="field"><label class="label" for="laps">Tours de la boucle</label><input type="number" id="laps" min="1" max="50" step="1" inputmode="numeric"></div>
+        <div class="field"><label class="label" for="laps">Tours de la boucle</label><input type="number" id="laps" min="1" max="50" step="1" inputmode="numeric"><label class="arrows-toggle lmr-tg"><input type="checkbox" id="lmrOn"> Mode LMR / Backyard</label></div>
         <div class="field" id="lapPauseField"><label class="label" for="lapPause">Pause (min)</label><input type="number" id="lapPause" min="0" max="240" step="1" inputmode="numeric" title="Pause entre deux tours, en minutes"></div>
       </div>
       <p class="hint">Boucle à faire plusieurs fois (circuit, tours d'un parc…) : la météo de chaque tour s'affiche sous la carte. Pause : entre deux tours.</p>
+      <p class="hint" id="lmrHint" hidden>Last Man Riding / Backyard : un départ toutes les heures pile. Le repos, c'est le temps qui reste avant le départ suivant ; un tour trop long et c'est l'élimination.</p>
       <p class="lap-err" id="lapErr" role="alert" hidden></p>
     </div>
     <div class="taf-box" id="tafField" hidden>
@@ -2360,6 +2429,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <div class="chips" id="chips" aria-label="Réglages rapides"></div>
     <section class="card tt" id="tafTrips" aria-label="Mes trajets" hidden></section>
     <section class="card td-day" id="tafDay" aria-label="Aujourd'hui" hidden></section>
+    <div id="tafAir" hidden></div>
     <dialog class="exp-dlg tt-dlg" id="ttDlg" aria-labelledby="ttDlgT">
       <div class="tt-dhead"><h2 id="ttDlgT">Trace</h2><button type="button" class="tt-x" id="ttDlgX" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <button type="button" class="btn primary tt-imp no-guest" id="ttImp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer un GPX</button>
@@ -2841,7 +2911,7 @@ function applyLaps(opt) {
   const gap = hav(B.pts[0], B.pts[B.n - 1]), loop = gap <= LAP_GAP, n = want > 1 && loop ? want : 1;
   const err = $('#lapErr'); err.hidden = !(want > 1 && !loop);
   if (!err.hidden) err.textContent = T("Ce GPX n'est pas une boucle : l'arrivée est à {0} km du départ. Le mode tours ne fonctionne qu'avec une boucle (arrivée à moins de {1} m du départ).", [gap < 10 ? fD(gap) : fD(gap, 0), fE(LAP_GAP * 1000)]);
-  $('#lapPauseField').hidden = want < 2;
+  $('#lapPauseField').hidden = want < 2 || $('#lmrOn').checked; $('#lmrHint').hidden = !$('#lmrOn').checked;
   if (n === S.lapN) return;
   S.lapN = n; S.tl = null;
   if (n === 1) { S.P = B; S.samples = S.baseSamples; S.sMap = null; S.laps = null; }
@@ -3470,6 +3540,7 @@ function readOpt() {
     // page Sortie : nombre de tours de la boucle et pause entre deux tours (minutes)
     pstops: pstopClean(),
     laps: clamp(Math.round(+$('#laps').value || 1), 1, 50), lapPause: clamp(Math.round(+$('#lapPause').value || 0), 0, 240),
+    lmr: $('#lmrOn').checked, // Last Man Riding / Backyard (28/11/2026, test) : départ de chaque tour à l'heure pile
     // page Vélotaf : heure de départ du retour et trace du retour ('' = l'aller à l'envers)
     tafBack: $('#tafBack').value || '17:30', tafRet: TAF.ret,
     // heures différentes selon le jour de la semaine (1 = lundi … 5 = vendredi) : { go, back }
@@ -3559,9 +3630,10 @@ function simulate(t0, opt, useWx) {
     // mode tours : fin d'un tour, pause avant le suivant (arrêt « lap » = numéro du tour qui commence)
     // page Vélotaf : journée au travail jusqu'à l'heure du retour (pas d'attente si on arrive après)
     if (S.laps && i < N - 1 && P.pts[i + 1].lap > P.pts[i].lap) {
-      let to = t + Math.max(0, opt.lapPause || 0) * 60e3, late = false;
+      let to = t + Math.max(0, opt.lapPause || 0) * 60e3, late = false, due = null;
       if (S.laps.taf) { const r = tafBackMs(t0, opt); late = r < t; to = Math.max(t, r); }
-      stops.push({ km: P.d[i], from: t, to, lap: P.pts[i + 1].lap + 1, work: !!S.laps.taf, late }); t = to;
+      else if (opt.lmr) { due = t0 + P.pts[i + 1].lap * 3600e3; late = t > due; to = Math.max(t, due); } // LMR : départ suivant à l'heure pile
+      stops.push({ km: P.d[i], from: t, to, lap: P.pts[i + 1].lap + 1, work: !!S.laps.taf, late, due }); t = to;
     }
     // fin d'étape : nuit jusqu'au départ du jour suivant (sans repos si l'étape finit après ce départ)
     // (au km de coupe, ou à l'heure de fin choisie pour ce jour)
@@ -3873,6 +3945,7 @@ async function trendUpdate() {
   const card = $('#trendCard'); if (!card) return;
   const on = MB_ADMIN && S.P && S.mode !== 'taf';
   card.hidden = !on; if (!on) return;
+  if (getComputedStyle(card).display === 'none') return; // carte masquée par l'agencement (Ultra sur téléphone et tablette) : pas de demande
   const url = trendUrl(), id = ++TREND.req;
   if (url !== TREND.url || !TREND.days) {
     $('#trendLead').textContent = T("Chargement de la tendance (31 scénarios)…"); $('#trendList').innerHTML = '';
@@ -3929,15 +4002,26 @@ function renderAll(opts, opt) {
   try { if (typeof ocZoneDraw === 'function') { ocZoneDraw(); if (LIB.current) { ocEst(LIB.current).then(ocUI); } } } catch (e) {}
 }
 
-/* ---------- Qualité de l'air du Commute (en ligne le 23/12/2026) ----------
-   Indice européen de chaque trajet, dans la rangée de valeurs de « Aller et retour ». Une demande à part de la météo du parcours, sur
-   trois points (maison, travail, arrivée du retour) : API « qualité de l'air » d'Open-Meteo (Copernicus CAMS, 5 jours), par le relais
-   `open-meteo` (api: 'air'), comptée dans le quota du compte. test.html a en plus l'UV, l'humidité et les valeurs de Sortie : même nom
-   de fonctions, à remplacer par la version de test.html le jour où elles passent en ligne. */
+/* ---------- Air, UV et humidité (16/12/2026, demande d'Antoine après un tour d'Epic Ride Weather) ----------
+   Trois valeurs encadrées à la suite du résumé (Distance, Arrivée…) : qualité de l'air (indice européen), indice UV, humidité
+   et point de rosée, lus le long du parcours à l'heure de passage. Deux demandes à part de la météo du parcours, sur quelques points seulement
+   (un tous les 25 km environ, 6 au plus) : prévisions Open-Meteo pour humidité, point de rosée et UV (16 jours), et l'API
+   « qualité de l'air » d'Open-Meteo (données Copernicus CAMS, 5 jours). La météo principale (VARS, modèles, repli) n'est pas
+   touchée. Les deux passent par le relais `open-meteo` (api: 'air' pour la seconde) et comptent dans le quota du compte. */
 const AIR = { key: '', id: 0, data: null, busy: false };
-const AIR_AQ = ['european_aqi'];
-const AIR_AQ_DAYS = 5; // au-delà d'aujourd'hui + n jours, la source ne répond plus
+const AIR_HUM = ['relative_humidity_2m', 'dew_point_2m', 'uv_index'];
+const AIR_AQ = ['european_aqi', 'european_aqi_pm2_5', 'european_aqi_pm10', 'european_aqi_nitrogen_dioxide', 'european_aqi_ozone'];
+const AIR_AQ_DAYS = 5, AIR_FC_DAYS = 15; // au-delà d'aujourd'hui + n jours, la source ne répond plus
 const utcDay = ms => new Date(ms).toISOString().slice(0, 10);
+function airPts() { // quelques points le long du parcours, avec leur km
+  const P = S.P, n = Math.max(2, Math.min(6, Math.round(P.total / 25) + 1)), out = [];
+  let j = 0;
+  for (let k = 0; k < n; k++) {
+    const km = P.total * k / (n - 1); while (j < P.n - 1 && P.d[j] < km) j++;
+    out.push({ km: P.d[j], lat: P.pts[j].lat, lon: P.pts[j].lon });
+  }
+  return out;
+}
 async function airFetch(host, vars, pts, from, to) {
   const url = `https://${host}?latitude=${pts.map(p => p.lat.toFixed(3)).join(',')}&longitude=${pts.map(p => p.lon.toFixed(3)).join(',')}&hourly=${vars.join(',')}&timeformat=unixtime&timezone=GMT&start_date=${from}&end_date=${to}`;
   const res = await omFetch(url, 25000), json = await res.json();
@@ -3958,19 +4042,31 @@ function airAt(set, pts, km, tMs, k) {
   return isFinite(u) && isFinite(w) ? u + (w - u) * f : isFinite(u) ? u : w;
 }
 function airUpdate() {
-  if (LIM || S.mode !== 'taf' || !(S.laps && S.laps.taf) || !S.P || !S.tl || !S.wx || !(S.tl.end > S.tl.start)) return;
-  const pts = tafAirPts(), from = utcDay(S.tl.start), to = utcDay(S.tl.end), aqMax = utcDay(Date.now() + AIR_AQ_DAYS * 864e5);
+  const box = $('#stats'); if (!box) return;
+  // Commute : les valeurs vont dans leur propre bloc (#tafAir, tafAirRender), pas dans #stats (masqué sur cette page)
+  const taf = S.mode === 'taf' && !!(S.laps && S.laps.taf), draw = taf ? tafAirRender : airRender;
+  if (!taf) tafAirRender(); else airTiles(false);
+  // mode démo et compte gratuit : rien (leur météo vient de MET Norway, sans frais pour nous ; ici ce serait Open-Meteo) ;
+  // en Commute il leur reste la case Soleil, qui vient de la météo du trajet.
+  // Valeurs encadrées masquées (Ultra sur téléphone et tablette, agencement du 16/12/2026) : rien à demander non plus.
+  if (LIM || !S.P || !S.tl || !S.wx || !(S.tl.end > S.tl.start) || (!taf && getComputedStyle(box).display === 'none')) { if (taf) tafAirRender(); else airTiles(false); return; }
+  const pts = taf ? tafAirPts() : airPts(), now = Date.now(), from = utcDay(S.tl.start), to = utcDay(S.tl.end);
+  const fcMax = utcDay(now + AIR_FC_DAYS * 864e5), aqMax = utcDay(now + AIR_AQ_DAYS * 864e5);
   const key = [pts.map(p => p.lat.toFixed(3) + ',' + p.lon.toFixed(3)).join(';'), from, to].join('|');
-  if (key === AIR.key && (AIR.data || AIR.busy)) return duoAirRender();
+  if (key === AIR.key && (AIR.data || AIR.busy)) return draw();
   AIR.key = key; AIR.data = null; AIR.busy = true; const id = ++AIR.id;
-  duoAirRender();
-  (from > aqMax ? Promise.resolve({ far: true }) : airFetch('air-quality-api.open-meteo.com/v1/air-quality', AIR_AQ, pts, from, to > aqMax ? aqMax : to).catch(e => ({ err: e }))).then(q => {
+  draw();
+  const fc = from > fcMax ? Promise.resolve(null) : airFetch('api.open-meteo.com/v1/forecast', AIR_HUM, pts, from, to > fcMax ? fcMax : to).catch(e => ({ err: e }));
+  const aq = from > aqMax ? Promise.resolve({ far: true }) : airFetch('air-quality-api.open-meteo.com/v1/air-quality', AIR_AQ, pts, from, to > aqMax ? aqMax : to).catch(e => ({ err: e }));
+  Promise.all([fc, aq]).then(([h, q]) => {
     if (id !== AIR.id) return;
-    AIR.busy = false; AIR.data = { pts, aq: Array.isArray(q) ? q : null, aqFar: !!q.far, quota: !!(q.err && q.err.quota) };
-    if (S.mode === 'taf' && S.laps && S.laps.taf) duoAirRender();
+    AIR.busy = false; AIR.data = { pts, hum: Array.isArray(h) ? h : null, aq: Array.isArray(q) ? q : null, aqFar: !!(q && q.far), quota: !!((h && h.err && h.err.quota) || (q && q.err && q.err.quota)) };
+    if (S.mode === 'taf' && S.laps && S.laps.taf) tafAirRender(); else airRender();
   });
 }
 const AIR_AQ_LV = [[20, 0, "Bon"], [40, 0, "Correct"], [60, 1, "Dégradé"], [80, 2, "Mauvais"], [100, 2, "Très mauvais"], [Infinity, 2, "Extrêmement mauvais"]];
+// « UV|… » : le même mot français existe ailleurs avec un autre sens en anglais (« Faible » = Light pour le vent) ; seul ce qui suit la barre est affiché
+const AIR_UV_LV = [[2.5, 0, "UV|Faible"], [5.5, 1, "UV|Modéré"], [7.5, 2, "UV|Élevé"], [10.5, 2, "UV|Très élevé"], [Infinity, 2, "UV|Extrême"]];
 const airLbl = k => T(k).split('|').pop();
 const airLv = (tab, v) => tab.find(r => v < r[0]) || tab[tab.length - 1];
 function airSeries(set, k, rg) { // 48 pas le long du parcours (ou d'une portion : rg = [premier point, dernier point]), à l'heure de passage
@@ -3982,13 +4078,63 @@ function airSeries(set, k, rg) { // 48 pas le long du parcours (ou d'une portion
   }
   return out;
 }
+// Les trois valeurs sont des « .stat » comme Distance, Arrivée… ajoutées à la suite dans #stats (demande d'Antoine du 16/12/2026 :
+// « sous ces valeurs encadrées »). renderSummary refait #stats à chaque calcul : on les remet à chaque fois.
 const airStat = ser => { const ok = ser.filter(p => isFinite(p.v)); if (!ok.length) return null; let mx = ok[0], mn = ok[0]; ok.forEach(p => { if (p.v > mx.v) mx = p; if (p.v < mn.v) mn = p; }); return { mx, mn, part: ok.length < ser.length }; };
+function airTiles(on) {
+  const box = $('#stats'); if (!box) return null;
+  let els = [...box.querySelectorAll(':scope > .stat.air')];
+  if (!on) els.forEach(e => e.remove());
+  else if (els.length !== 3) { els.forEach(e => e.remove());
+    els = [0, 1, 2].map(() => { const e = document.createElement('div'); e.className = 'stat air'; box.appendChild(e); return e; }); }
+  // téléphone : la dernière valeur seule sur sa ligne prend toute la largeur (même règle que renderSummary)
+  const small = [...box.children].filter(e => e.classList.contains('stat') && !e.classList.contains('wind'));
+  small.forEach(e => e.classList.remove('span')); if (small.length % 2) small[small.length - 1].classList.add('span');
+  return on ? els : null;
+}
+function airRender() {
+  const els = airTiles(true), D = AIR.data; if (!els) return;
+  airPopClose();
+  const K = ['aq', 'uv', 'hum'], ASK = [T("Comprendre l'indice de qualité de l'air"), T("Comprendre l'indice UV"), T("Comprendre l'humidité et le point de rosée")];
+  const put = (e, label, v, s) => { const i = els.indexOf(e);
+    e.innerHTML = `<span class="label"><span>${label}</span><button type="button" class="air-q" data-air="${K[i]}" aria-expanded="false" aria-label="${ASK[i]}">?</button></span><span class="v">${v}</span><span class="s">${s || ''}</span>`; };
+  AIR.lv = {};
+  const pill = (lv, txt) => ` <span class="air-pill l${lv}">${txt}</span>`, none = '–';
+  const L = [T("Qualité de l'air"), T("Indice UV"), T("Humidité")];
+  if (!D) { els.forEach((e, i) => put(e, L[i], none, T("Chargement…"))); return; }
+  const stat = airStat;
+  const off = D.quota ? T("Quota du jour atteint") : T("Indisponible pour l'instant");
+  // qualité de l'air : indice européen le plus élevé de la sortie, et le polluant qui pèse le plus à ce moment-là
+  const sa = stat(airSeries(D.aq, 'european_aqi'));
+  if (sa) {
+    const lv = airLv(AIR_AQ_LV, sa.mx.v); AIR.lv.aq = AIR_AQ_LV.indexOf(lv);
+    const subs = [['european_aqi_pm2_5', T("particules fines")], ['european_aqi_pm10', T("particules (PM10)")], ['european_aqi_nitrogen_dioxide', T("dioxyde d'azote")], ['european_aqi_ozone', T("ozone")]]
+      .map(([k, n]) => [airAt(D.aq, D.pts, sa.mx.km, sa.mx.t, k), n]).filter(x => isFinite(x[0])).sort((a, b) => b[0] - a[0]);
+    put(els[0], L[0], n0(sa.mx.v) + pill(lv[1], airLbl(lv[2])), (subs.length ? T("Indice européen · surtout {0}", [subs[0][1]]) : T("Indice européen")) + (sa.part ? T(" · début de sortie seulement") : ''));
+  } else put(els[0], L[0], none, D.aqFar ? T("Prévue seulement pour les {0} prochains jours", [AIR_AQ_DAYS]) : off);
+  // UV : le plus fort de la sortie
+  const su = stat(airSeries(D.hum, 'uv_index'));
+  if (su) {
+    const lv = airLv(AIR_UV_LV, su.mx.v), night = su.mx.v < 0.05; AIR.lv.uv = AIR_UV_LV.indexOf(lv);
+    put(els[1], L[1], (night ? '0' : n1(su.mx.v)) + pill(night ? 0 : lv[1], night ? T("Nul") : airLbl(lv[2])), night ? T("Pas de soleil pendant la sortie") : T("Au plus fort vers {0}", [hm.format(new Date(su.mx.t))]));
+  } else put(els[1], L[1], none, off);
+  // humidité et point de rosée
+  const sr = stat(airSeries(D.hum, 'relative_humidity_2m')), sd = stat(airSeries(D.hum, 'dew_point_2m'));
+  if (sr) {
+    const a = Math.round(sr.mn.v), b = Math.round(sr.mx.v);
+    put(els[2], L[2], (a === b ? n0(a) : n0(a) + '–' + n0(b)) + ' <small>%</small>',
+      sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : '');
+  } else put(els[2], L[2], none, off);
+}
+/* Commute (16/12/2026, agencement fait par Antoine dans l'Agenceur) : quatre valeurs pour la journée, entre « Le jour » et
+   « Aller et retour » : soleil, qualité de l'air, indice UV, humidité. Le chiffre est celui des deux trajets réunis (le plus
+   élevé pour l'air et l'UV) ; la ligne du dessous donne l'aller et le retour. Trois points demandés : maison, travail, arrivée. */
 function tafAirPts() {
   const P = S.P, i1 = Math.max(0, Math.min(P.n - 1, S.laps.start[1] - 1));
   return [0, i1, P.n - 1].map(i => ({ km: P.d[i], lat: P.pts[i].lat, lon: P.pts[i].lon }));
 }
 // Qualité de l'air de chaque trajet, dans la rangée de valeurs de « Aller et retour » (23/12/2026, demande d'Antoine : « sans ajouter de
-// ligne »). Le mot du niveau est toujours écrit : la couleur ne porte pas seule l'information.
+// ligne »). Mêmes données que #tafAir, aucune demande en plus. Le mot du niveau est toujours écrit : la couleur ne porte pas seule l'information.
 function duoAirRender() {
   const D = AIR.data;
   for (let k = 0; k < 2; k++) { const e = $('#duoAir' + k); if (!e) continue;
@@ -3996,6 +4142,90 @@ function duoAirRender() {
     e.innerHTML = `<div class="dk-l">${T("Qualité de l'air")}</div><div class="dk-v">${st ? n0(st.mx.v) : '–'}</div><div class="dk-s">${st ? `<b class="air-pill l${lv[1]}">${airLbl(lv[2])}</b>`
       : !D ? T("Chargement…") : D.aqFar ? T("{0} jours max", [AIR_AQ_DAYS]) : D.quota ? T("Quota du jour atteint") : T("Indisponible")}</div>`; }
 }
+function tafAirRender() {
+  duoAirRender();
+  const box = $('#tafAir'); if (!box) return;
+  const days = LAPS.days || [], D = AIR.data;
+  if (S.mode !== 'taf' || !(S.laps && S.laps.taf) || days.length < 2 || !days.some(d => d.wx)) { box.hidden = true; box.innerHTML = ''; return; }
+  airPopClose();
+  const none = '–', pill = (lv, txt) => ` <span class="air-pill l${lv}">${txt}</span>`, two = (a, b) => T("Aller {0} · retour {1}", [a, b]), tiles = [];
+  // soleil : part du temps de trajet au soleil, les deux trajets réunis
+  const H = days.reduce((s, d) => s + (d.wx ? d.h : 0), 0), sun = H > 0 ? days.reduce((s, d) => s + (d.wx ? d.wx.sun * d.h : 0), 0) / H : 0;
+  const sunTxt = d => !d.wx ? none : d.wx.dark > 0.5 ? T("de nuit") : n0(d.wx.sun * 100) + ' %';
+  tiles.push(`<div class="stat"><span class="label">${T("Soleil")}</span><span class="v">${n0(sun * 100)} <small>%</small></span><span class="s">${two(sunTxt(days[0]), sunTxt(days[1]))}</span></div>`);
+  if (!LIM) {
+    const K = ['aq', 'uv', 'hum'], L = [T("Qualité de l'air"), T("Indice UV"), T("Humidité")], ASK = [T("Comprendre l'indice de qualité de l'air"), T("Comprendre l'indice UV"), T("Comprendre l'humidité et le point de rosée")];
+    const tile = (i, v, s, cur) => `<div class="stat air"><span class="label"><span>${L[i]}</span><button type="button" class="air-q" data-air="${K[i]}" data-taf="1"${cur != null ? ` data-cur="${cur}"` : ''} aria-expanded="false" aria-label="${ASK[i]}">?</button></span><span class="v">${v}</span><span class="s">${s || ''}</span></div>`;
+    if (!D) [0, 1, 2].forEach(i => tiles.push(tile(i, none, T("Chargement…"))));
+    else {
+      const off = D.quota ? T("Quota du jour atteint") : T("Indisponible pour l'instant"), rgs = [duoRange(0), duoRange(1)];
+      const per = (set, k) => rgs.map(rg => airStat(airSeries(set, k, rg)));
+      const sa = airStat(airSeries(D.aq, 'european_aqi')), pa = per(D.aq, 'european_aqi');
+      if (sa) { const lv = airLv(AIR_AQ_LV, sa.mx.v);
+        tiles.push(tile(0, n0(sa.mx.v) + pill(lv[1], airLbl(lv[2])), two(pa[0] ? n0(pa[0].mx.v) : none, pa[1] ? n0(pa[1].mx.v) : none), AIR_AQ_LV.indexOf(lv)));
+      } else tiles.push(tile(0, none, D.aqFar ? T("Prévue seulement pour les {0} prochains jours", [AIR_AQ_DAYS]) : off));
+      const su = airStat(airSeries(D.hum, 'uv_index')), pu = per(D.hum, 'uv_index'), uv = p => !p ? none : p.mx.v < 0.05 ? '0' : n1(p.mx.v);
+      if (su) { const lv = airLv(AIR_UV_LV, su.mx.v), night = su.mx.v < 0.05;
+        tiles.push(tile(1, uv(su) + pill(night ? 0 : lv[1], night ? T("Nul") : airLbl(lv[2])), two(uv(pu[0]), uv(pu[1])), AIR_UV_LV.indexOf(lv)));
+      } else tiles.push(tile(1, none, off));
+      const sr = airStat(airSeries(D.hum, 'relative_humidity_2m')), sd = airStat(airSeries(D.hum, 'dew_point_2m'));
+      if (sr) { const a = Math.round(sr.mn.v), b = Math.round(sr.mx.v);
+        tiles.push(tile(2, (a === b ? n0(a) : n0(a) + '–' + n0(b)) + ' <small>%</small>',
+          sd ? T("Point de rosée {0}", [(Math.round(uT(sd.mn.v)) === Math.round(uT(sd.mx.v)) ? fT(sd.mn.v) : T("{0} à {1}", [fT(sd.mn.v), fT(sd.mx.v)])) + ' ' + UL.C]) : ''));
+      } else tiles.push(tile(2, none, off));
+    }
+  }
+  box.setAttribute('aria-label', T("Soleil, air, UV et humidité du jour")); box.innerHTML = tiles.join(''); box.hidden = false;
+}
+/* Bulle d'explication des trois valeurs (16/12/2026, demande d'Antoine : un « ? » encerclé ; au clic ou au survol, une bulle
+   s'ouvre avec toute l'explication). Clic = la bulle reste jusqu'au clic suivant, à un clic ailleurs ou à Échap ; survol à la
+   souris = elle se referme en quittant la valeur. La ligne du niveau de la sortie est mise en avant. */
+const AIR_AQ_RG = ['0–20', '20–40', '40–60', '60–80', '80–100', '100 +'], AIR_UV_RG = ['0–2', '3–5', '6–7', '8–10', '11 +'];
+function airInfo(kind, btn) {
+  // Commute : le niveau à mettre en avant est porté par le bouton (data-cur), et les phrases parlent des deux trajets
+  const taf = !!(btn && btn.dataset.taf), cur = k => taf ? (btn.dataset.cur != null ? +btn.dataset.cur : -1) : AIR.lv && AIR.lv[k];
+  const rows = (tab, rg, cur) => '<ul>' + tab.map((r, i) => `<li${i === cur ? ' class="cur"' : ''}><i class="l${r[1]}"></i><span>${rg[i]}</span>${airLbl(r[2])}</li>`).join('') + '</ul>';
+  if (kind === 'aq') return `<h4>${T("Qualité de l'air : indice européen")}</h4><p>${taf ? T("Plus le chiffre est bas, mieux c'est. Celui de la fiche est le plus élevé de tes deux trajets.") : T("Plus le chiffre est bas, mieux c'est. Celui de la fiche est le plus élevé que tu rencontreras pendant la sortie.")}</p>`
+    + rows(AIR_AQ_LV, AIR_AQ_RG, cur('aq'))
+    + `<p>${T("L'indice regarde les particules fines, les particules, le dioxyde d'azote et l'ozone : c'est le plus mauvais des quatre qui fixe le chiffre.")}</p><p>${T("Prévision sur {0} jours. Source : Copernicus CAMS, via Open-Meteo.", [AIR_AQ_DAYS])}</p>`;
+  if (kind === 'uv') return `<h4>${T("Indice UV")}</h4><p>${taf ? T("Force du soleil sur la peau, nuages compris. Celui de la fiche est le plus fort de tes deux trajets.") : T("Force du soleil sur la peau, nuages compris. Celui de la fiche est le plus fort de la sortie.")}</p>`
+    + rows(AIR_UV_LV, AIR_UV_RG, cur('uv'))
+    + `<p>${T("À partir de 3, protège-toi : crème solaire, lunettes, manches.")}</p><p>${T("Source : Open-Meteo.")}</p>`;
+  return `<h4>${T("Humidité et point de rosée")}</h4><p>${T("L'humidité est la part de vapeur d'eau que l'air contient, par rapport au maximum qu'il peut porter à cette température.")}</p>`
+    + `<p>${T("Le point de rosée dit mieux ce que tu ressentiras : sous {0} {2}, l'air est sec ; au-dessus de {1} {2}, il est lourd et la sueur s'évapore mal.", [fT(10), fT(18), UL.C])}</p><p>${T("Source : Open-Meteo.")}</p>`;
+}
+function airPopClose() {
+  const p = AIR.pop; if (!p) return; AIR.pop = null;
+  if (p.btn && p.btn.isConnected) p.btn.setAttribute('aria-expanded', 'false');
+  if (p.el.parentNode) p.el.parentNode.classList.remove('pop-on');
+  p.el.remove();
+}
+function airPopOpen(btn, pin) {
+  const tile = btn.closest('.stat.air'); if (!tile) return;
+  if (AIR.pop && AIR.pop.btn === btn) { AIR.pop.pin = AIR.pop.pin || pin; return; }
+  airPopClose();
+  const el = document.createElement('div'); el.className = 'air-pop'; el.id = 'airPop'; el.setAttribute('role', 'note');
+  el.innerHTML = airInfo(btn.dataset.air, btn);
+  const r = tile.getBoundingClientRect(); if (r.left + r.width / 2 > innerWidth / 2) el.classList.add('end'); // valeur de droite : la bulle s'ouvre vers la gauche
+  tile.classList.add('pop-on'); tile.appendChild(el);
+  btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-controls', 'airPop');
+  AIR.pop = { el, btn, pin };
+  if (pin) { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+}
+(() => {
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+  for (const box of [$('#stats'), $('#tafAir')]) { if (!box) continue; // les valeurs encadrées de Sortie et Ultra, et celles de Commute
+  box.addEventListener('click', e => { const b = e.target.closest('.air-q'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (AIR.pop && AIR.pop.btn === b && AIR.pop.pin) airPopClose(); else airPopOpen(b, true); });
+  box.addEventListener('mouseover', e => { const b = e.target.closest('.air-q'); if (b && fine.matches) airPopOpen(b, false); });
+  box.addEventListener('mouseout', e => { const p = AIR.pop; if (!p || p.pin || !fine.matches) return;
+    const t = p.btn.closest('.stat.air'); if (t && e.relatedTarget && t.contains(e.relatedTarget)) return; // la bulle fait partie de la valeur : on peut y lire
+    if (e.target.closest('.stat.air') === t) airPopClose(); });
+  }
+  document.addEventListener('click', e => { if (AIR.pop && !e.target.closest('.air-pop, .air-q')) airPopClose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && AIR.pop) { const b = AIR.pop.btn; airPopClose(); try { b.focus(); } catch (er) {} } });
+})();
 
 function renderSummary(opt) {
   { const k = $('#verdictKick'); if (k) k.hidden = true; }
@@ -6455,7 +6685,7 @@ async function kindSet(id, kind) { // changer le dossier d'un parcours : liste, 
 // Chaque page (Sortie / Ultra) garde ses propres réglages. La page Ultra garde aussi la date de départ (date de la course).
 const optKey = () => (S.mode === 'ultra' ? 'pmr-opt-ultra' : S.mode === 'taf' ? 'pmr-opt-taf' : 'pmr-opt');
 const MODE_DEF = {
-  ride: { time: '08:00', speed: 25, vam: 0, pause: 0, pauseMode: 'pct', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, laps: 1, lapPause: 10 },
+  ride: { time: '08:00', speed: 25, vam: 0, pause: 0, pauseMode: 'pct', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, laps: 1, lapPause: 10, lmr: false },
   taf: { time: '07:45', speed: 20, vam: 0, pause: 0, pauseMode: 'pct', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, tafBack: '17:30', tafRet: '' },
   ultra: { time: '07:00', speed: 22, vam: 0, pause: 0, pauseMode: 'min', pauseMin: 0, pauseEvery: 1, windOn: false, poiRadius: 500, planDays: 3, planSplit: 'km', planCustom: false, planTimes: [], planEnds: [] }
 };
@@ -6490,6 +6720,7 @@ function initInputs() {
   $('#windOn').checked = !!def.windOn;
   pstopSet(def.pstops);
   $('#laps').value = clamp(Math.round(+def.laps || 1), 1, 50);
+  $('#lmrOn').checked = !!def.lmr;
   $('#lapPause').value = isFinite(+def.lapPause) && def.lapPause !== '' && def.lapPause != null ? clamp(Math.round(+def.lapPause), 0, 240) : 10;
   $('#poiRadius').value = String([200, 500, 1000, 2000].includes(+def.poiRadius) ? def.poiRadius : 500);
   $('#planDays').value = clamp(Math.round(+def.planDays || 3), 1, 30); setSeg('#planSplitSeg', def.planSplit === 'terrain' ? 'terrain' : 'km');
@@ -7634,7 +7865,9 @@ function planLeaflet(slot, d) {
   L.polyline(seg, { color: panel, weight: 8, opacity: .9, interactive: false }).addTo(PLAN.lay); L.polyline(seg, { color: cssVar('--ink'), weight: 4, interactive: false }).addTo(PLAN.lay);
   const pin = (p, col) => L.circleMarker(p, { radius: 6, color: panel, weight: 2, fillColor: col, fillOpacity: 1, interactive: false }).addTo(PLAN.lay);
   pin(seg[0], cssVar('--tail')); pin(seg[seg.length - 1], d.night ? cssVar('--rain') : cssVar('--head'));
-  const fit = () => { PLAN.m.invalidateSize(); PLAN.m.fitBounds(L.latLngBounds(seg), { padding: [22, 22] }); };
+  // carte masquée (on vient de quitter Ultra, étape repliée) : sans taille, le cadrage donnait un zoom invalide et la carte de l'étape
+  // levait ensuite une erreur à chaque retour sur Ultra (vu le 16/12/2026) → on attend qu'elle soit visible
+  const fit = () => { if (!PLAN.el.isConnected || !PLAN.el.offsetWidth || !PLAN.el.offsetHeight) return; PLAN.m.invalidateSize(); PLAN.m.fitBounds(L.latLngBounds(seg), { padding: [22, 22] }); };
   requestAnimationFrame(fit);
 }
 function planLatLngs(i0, i1, n) { const P = S.P, st = Math.max(1, Math.floor((i1 - i0) / n)), o = []; for (let i = i0; i < i1; i += st) o.push([P.pts[i].lat, P.pts[i].lon]); o.push([P.pts[i1].lat, P.pts[i1].lon]); return o; }
@@ -8255,7 +8488,8 @@ function lapSummaries(tl = S.tl) {
   for (let k = 0; k < S.laps.n; k++) {
     const s0 = stops[k - 1], s1 = stops[k];
     const a = { km: s0 ? s0.km : 0, t: s0 ? s0.to : tl.start }, b = { km: s1 ? s1.km : P.total, t: s1 ? s1.from : tl.end };
-    const d = { a, b, pause: s1 ? (s1.to - s1.from) / 3600e3 : null, late: !!(s1 && s1.late), dist: b.km - a.km, dplus: up[idxAtKm(b.km)] - up[idxAtKm(a.km)], h: (b.t - a.t) / 3600e3 };
+    const due = s1 ? s1.due : (tl.stops.some(s => s.due != null) ? tl.start + S.laps.n * 3600e3 : null);
+    const d = { a, b, pause: s1 ? (s1.to - s1.from) / 3600e3 : null, late: !!(s1 && s1.late), due, over: due != null ? (b.t - due) / 60e3 : null, dist: b.km - a.km, dplus: up[idxAtKm(b.km)] - up[idxAtKm(a.km)], h: (b.t - a.t) / 3600e3 };
     let tmin = Infinity, tmax = -Infinity, rain = 0, head = 0, tot = 0, hsum = 0, prob = 0, dark = 0, mid = null, tAmin = Infinity, tAmax = -Infinity, sun = 0, gust = 0, wu = 0, wv = 0;
     if (S.wx) for (let t = a.t; t < b.t; t += 300e3) {
       const dt = Math.min(300e3, b.t - t), tm = t + dt / 2, km = kmAtT(tm), i = idxAtKm(km), w = wxAt(sIdx(km), tm); if (!w) continue;
@@ -8271,13 +8505,21 @@ function lapSummaries(tl = S.tl) {
   }
   return out;
 }
+// LMR : repos avant le départ suivant, ou retard (tour hors délai)
+function lmrCell(d, k, out) {
+  if (d.over == null) return '';
+  if (out >= 0 && k > out) return '<span class="hint">—</span>'; // après l'élimination
+  if (d.over > 0) return T("<span class=\"lap-late\" title=\"Tour fini après le départ suivant\">⚠ +{0} min</span>", [Math.ceil(d.over)]);
+  const m = -d.over; return '<span class="' + (m < 5 ? 'lap-tight' : '') + '">' + durShort(m / 60) + '</span>';
+}
 function renderLaps() {
   const on = (S.mode === 'ride' || S.mode === 'taf') && !!S.laps && !!S.tl;
   $('#lapCard').hidden = !on; if (!on) { LAPS.days = []; return; }
   const laps = lapSummaries(), t0 = S.tl.start, opt = readOpt(), taf = !!S.laps.taf;
   $('#lapCard h2').textContent = taf ? T("Aller et retour") : T("Météo tour par tour");
   $('#lapCard thead th:first-child').textContent = taf ? T("Trajet") : T("Tour");
-  $('#lapCard thead th:last-child').textContent = taf ? T("Au travail") : 'Pause';
+  const lmr = !taf && opt.lmr, out = lmr ? laps.findIndex(d => d.over > 0) : -1;
+  $('#lapCard thead th:last-child').textContent = taf ? T("Au travail") : lmr ? T("Repos") : 'Pause';
   if (taf) {
     // Vélotaf : deux colonnes (carte + graphe par trajet) au lieu du tableau
     $('#lapCard').hidden = true; LAPS.days = laps; renderDuo(laps, opt); return;
@@ -8288,14 +8530,19 @@ function renderLaps() {
     $('#lapCardHint').textContent = T("Retour à {0}, {1}.", [tafOpt(opt, opt.date).tafBack, TAF.ret ? T("par un autre parcours") : T("même trace dans l'autre sens")]);
     return;
   }
-  $('#lapRows').innerHTML = laps.map((d, k) => T("<tr><td><b>Tour {0}</b></td><td>{1}</td><td>{2}</td>\n      <td class=\"num\">{3} km<br><span class=\"hint\">km {4} → {5}</span></td><td class=\"num\">{6} m</td><td class=\"num\">{7}</td>\n      <td>{8}</td>\n      <td class=\"num\">{9}</td></tr>\n      <tr class=\"plan-wx\"><td colspan=\"8\"><canvas data-wx=\"{10}\" aria-label=\"Météo du tour {11}\"></canvas></td></tr>", [k + 1, whenTxt(d.a.t, t0), whenTxt(d.b.t, t0), fD(d.dist), fD(d.a.km, 0), fD(d.b.km, 0), fE(d.dplus), durShort(d.h), d.wx ? T("{0} à {1}° ressentis<br><span class=\"hint\">{2} · vent de face {3} %</span>", [fT(d.wx.tmin), fT(d.wx.tmax), d.wx.rain >= 0.1 ? T('pluie {0} mm', [fR(d.wx.rain)]) : T("au sec"), Math.round(d.wx.head * 100)]) : T("<span class=\"hint\">hors prévisions</span>"), d.pause == null ? T("<span class=\"hint\">arrivée</span>") : durShort(d.pause), k, k + 1])).join('');
+  $('#lapRows').innerHTML = laps.map((d, k) => T("<tr><td><b>Tour {0}</b></td><td>{1}</td><td>{2}</td>\n      <td class=\"num\">{3} km<br><span class=\"hint\">km {4} → {5}</span></td><td class=\"num\">{6} m</td><td class=\"num\">{7}</td>\n      <td>{8}</td>\n      <td class=\"num\">{9}</td></tr>\n      <tr class=\"plan-wx\"><td colspan=\"8\"><canvas data-wx=\"{10}\" aria-label=\"Météo du tour {11}\"></canvas></td></tr>", [k + 1, whenTxt(d.a.t, t0), whenTxt(d.b.t, t0), fD(d.dist), fD(d.a.km, 0), fD(d.b.km, 0), fE(d.dplus), durShort(d.h), d.wx ? T("{0} à {1}° ressentis<br><span class=\"hint\">{2} · vent de face {3} %</span>", [fT(d.wx.tmin), fT(d.wx.tmax), d.wx.rain >= 0.1 ? T('pluie {0} mm', [fR(d.wx.rain)]) : T("au sec"), Math.round(d.wx.head * 100)]) : T("<span class=\"hint\">hors prévisions</span>"), lmr ? lmrCell(d, k, out) : d.pause == null ? T("<span class=\"hint\">arrivée</span>") : durShort(d.pause), k, k + 1])).join('');
   LAPS.days = laps; drawPlanWx();
   const sum = f => laps.reduce((s, d) => s + f(d), 0);
   $('#lapFoot').innerHTML = `<tr><td>Total</td><td>${hm.format(new Date(t0))}</td><td>${whenTxt(S.tl.end, t0)}</td><td class="num">${fD(sum(d => d.dist))} ${UL.km}</td><td class="num">${fE(sum(d => d.dplus))} ${UL.m}</td><td class="num">${durShort(sum(d => d.h))}</td><td></td><td class="num">${durShort(sum(d => d.pause || 0))}</td></tr>`;
-  $('#lapCardHint').textContent = T("{0} tours de {1} km{2}.", [S.laps.n, fD(S.lapBase.total), opt.lapPause ? T(", {0} min de pause entre deux tours", [opt.lapPause]) : T(", enchaînés sans pause")]);
+  $('#lapCardHint').textContent = lmr
+    ? (out < 0 ? T("Mode LMR : {0} tours de {1} km, un départ toutes les heures. Tous les tours tiennent dans l'heure.", [S.laps.n, fD(S.lapBase.total)])
+      : out === 0 ? T("Mode LMR : un tour de {0} km prend plus d'une heure à ta vitesse, même le premier. Boucle trop longue ou vitesse trop basse pour ce format.", [fD(S.lapBase.total)])
+      : T("Mode LMR : {0} tours de {1} km, un départ toutes les heures. Le tour {2} dépasse l'heure : tu tiens {3} tours.", [S.laps.n, fD(S.lapBase.total), out + 1, out]))
+    : T("{0} tours de {1} km{2}.", [S.laps.n, fD(S.lapBase.total), opt.lapPause ? T(", {0} min de pause entre deux tours", [opt.lapPause]) : T(", enchaînés sans pause")]);
 }
 $('#laps').addEventListener('input', () => { if (+$('#laps').value >= 1) schedule(); });
 $('#lapPause').addEventListener('input', () => { if ($('#lapPause').value !== '') schedule(); });
+$('#lmrOn').addEventListener('change', () => { if ($('#lmrOn').checked && +$('#laps').value < 2) $('#laps').value = 24; S.lapN = null; schedule(); });
 
 // réglages de la planification : relancent le calcul ; date et heure du jour 1 synchronisées avec celles de gauche
 $('#planDays').addEventListener('input', () => { if (+$('#planDays').value >= 1) schedule(); });
@@ -9686,6 +9933,7 @@ $('#meTemp').addEventListener('click', e => { const b = e.target.closest('button
 $('#meLang').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (b) setLang(b.dataset.l); });
 $('#meTheme').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; setTheme(b.dataset.t); for (const x of document.querySelectorAll('#meTheme button')) x.setAttribute('aria-pressed', String(x === b)); $('#meVTheme').textContent = b.textContent; });
 $('#meHelp').addEventListener('click', () => openHelp());
+$('#meOnb').addEventListener('click', () => { location.search = '?onboarding=1'; }); // rejoue l'onboarding (bloc à la fin de la page), même connecté·e
 /* Accessibilité (28/10/2026) : couleurs, animations, police. Gardés dans localStorage pmr-a11y ({ cvd, motion, font }),
    appliqués en tête de page ; chaque changement recharge la page (échelles de couleur du script), puis rouvre Moi. */
 function a11yGet() { try { return JSON.parse(localStorage.getItem('pmr-a11y') || '{}') || {}; } catch (e) { return {}; } }
@@ -10089,11 +10337,13 @@ libInit().finally(() => { // retour après une remise à neuf (voir plus bas) : 
    points ajoutés par les cyclistes (table poi) en couleur vive, visibles dès l'ajout avec « en cours de validation » ;
    avis, note, photo (poi_review, espace poi-photos), « Toujours là ? » (poi_check / poi_checks), signalements (poi_report).
    Un point Sillage validé et fusionné (poi.osm_ref) remplace le point OSM correspondant. */
-const PM_ORDER = ['fontaine', 'boulangerie', 'epicerie', 'bivouac', 'abri', 'cafe', 'atelier', 'wc', 'douche', 'defibrillateur'];
+const PM_ORDER = ['fontaine', 'boulangerie', 'epicerie', 'carburant', 'bivouac', 'abri', 'cafe', 'atelier', 'wc', 'douche', 'defibrillateur'];
 const PM_TYPES = {
   fontaine:    { lbl: T("Eau potable"), s: T("Eau"), col: '#1c87d6', d: 'M12 3C9 8 6 11 6 15a6 6 0 0 0 12 0c0-4-3-7-6-12z', hint: T("Potable ? Coupée l'hiver ?"), yes: T("Oui, ça coule"), no: T("Non, à sec") },
   boulangerie: { lbl: T("Boulangerie"), s: T("Pain"), col: '#b87a0e', d: 'M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v7H4zM8.5 11v3M12 11v3M15.5 11v3', hint: T("Ouvert le dimanche ? Bon pain ?") },
   epicerie:    { lbl: T("Épicerie"), s: T("Épicerie"), col: '#2f9e5a', d: 'M4 9h16l-2 10H6zM8 9l3-5M16 9l-3-5M10 13v3M14 13v3', hint: T("Horaires, ce qu'on y trouve…") },
+  // station-service (03/12/2026, demande d'Antoine au Maroc) : même type `carburant` que la page Ultra, déjà dans la base osm_poi et dans les packs
+  carburant:   { lbl: T("Station-service"), s: T("Station"), col: '#0e7f86', d: 'M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14M4 20h11M7.5 7.5h4v3h-4zM14 10h1.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V9l-2.5-2.5', hint: T("Boutique ? Eau, toilettes ? Ouverte la nuit ?") },
   bivouac:     { lbl: T("Bivouac"), s: T("Bivouac"), col: '#7048c8', d: 'M3 20 12 4l9 16zM12 4v16M9 20l3-6 3 6', hint: T("Plat ? Abrité du vent ? Autorisé ?") },
   abri:        { lbl: T("Abri"), s: T("Abri"), col: '#8a6a3e', d: 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-5h4v5', hint: T("Fermé ? Combien de places ?") },
   cafe:        { lbl: T("Café · resto"), s: T("Café"), col: '#e2602a', d: 'M5 9h11v5a5 5 0 0 1-11 0zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3', hint: T("Accueil des cyclistes, eau, prise…") },
@@ -10103,14 +10353,16 @@ const PM_TYPES = {
   defibrillateur: { lbl: T("Défibrillateur"), s: T("Défibril."), col: '#d6303a', d: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10zM12.5 8 10 12h4l-2.5 4', hint: T("Accessible 24 h / 24 ? Où exactement ?") },
 };
 // Noms courts de la ligne d'icônes (téléphone) ; en anglais, mots plus courts que les noms longs traduits
-const PM_SHORT_EN = { fontaine: 'Water', boulangerie: 'Bakery', epicerie: 'Shop', bivouac: 'Camp', abri: 'Shelter', cafe: 'Café', atelier: 'Repair', wc: 'WC', douche: 'Shower', defibrillateur: 'AED' };
+const PM_SHORT_EN = { fontaine: 'Water', boulangerie: 'Bakery', epicerie: 'Shop', bivouac: 'Camp', abri: 'Shelter', cafe: 'Café', atelier: 'Repair', wc: 'WC', douche: 'Shower', defibrillateur: 'AED', carburant: 'Fuel' };
 if (LANG === 'en') for (const k in PM_SHORT_EN) if (PM_TYPES[k]) PM_TYPES[k].s = PM_SHORT_EN[k];
-const PM_NEWT = new Set(['wc', 'douche', 'defibrillateur']); // types absents de la base osm_poi (21/11/2026) : lus dans les packs même là où la base couvre
+const PM_NEWT = new Set(['wc', 'douche', 'defibrillateur', 'carburant']); // types absents de la base osm_poi (21/11/2026) : lus dans les packs même là où la base couvre
 const PM_TILE = 0.1, PM_MINZ = 12, PM_TTL = 7 * 864e5, PM_MAX_OSM = 450;
 const PM_PHOTO = SB_URL + '/storage/v1/object/public/poi-photos/';
 const PM = { ver: new Map(), map: null, layer: null, route: null, routeSig: null, me: null, tiles: new Map(), busy: new Set(), queue: [], running: 0, failed: 0,
   osm: new Map(), usr: new Map(), usrBox: '', on: new Set(PM_ORDER), src: { osm: true, usr: true }, sel: null, placing: false, form: null, cap: false };
 try { const v = JSON.parse(localStorage.getItem('pmr-pm-types') || 'null'); if (Array.isArray(v)) PM.on = new Set(v.filter(k => PM_TYPES[k])); } catch (e) {}
+// type ajouté après coup (station-service) : allumé chez ceux qui avaient tout allumé, leur choix enregistré ne le connaissant pas
+if (PM_ORDER.every(k => k === 'carburant' || PM.on.has(k))) PM.on.add('carburant');
 const pmSvg = (d, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}><path d="${d}"/></svg>`;
 const pmStars = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
 function pmAgo(iso) {
@@ -10132,12 +10384,13 @@ function pmClassify(t) {
   if (a === 'toilets' && !/^(private|no|customers)$/.test(t.access || '')) return 'wc';
   if (a === 'shower') return 'douche';
   if (t.emergency === 'defibrillator' && !/^(private|no)$/.test(t.access || '')) return 'defibrillateur';
+  if (a === 'fuel') return 'carburant';
   return null;
 }
 function pmKind(t) { // nom précis du lieu OSM, sous le type
   const a = t.amenity, s = t.shop, tr = t.tourism;
   const K = { drinking_water: T("Point d'eau potable"), water_point: T("Point d'eau"), fountain: T("Fontaine"), cafe: T("Café"), restaurant: 'Restaurant', fast_food: T("Restauration rapide"), pub: 'Pub', bar: 'Bar',
-    shelter: T("Abri"), bicycle_repair_station: T("Station de réparation"), charging_station: T("Borne de recharge"), device_charging_station: T("Prise de recharge"), toilets: T("Toilettes"), shower: T("Douche"), atm: T("Distributeur de billets") };
+    shelter: T("Abri"), bicycle_repair_station: T("Station de réparation"), charging_station: T("Borne de recharge"), device_charging_station: T("Prise de recharge"), toilets: T("Toilettes"), shower: T("Douche"), atm: T("Distributeur de billets"), fuel: T("Station-service") };
   const SH = { bakery: T("Boulangerie"), pastry: T("Pâtisserie"), convenience: T("Supérette"), supermarket: T("Supermarché"), general: T("Épicerie"), greengrocer: T("Primeur"), farm: T("Vente à la ferme"), bicycle: T("Magasin de vélo") };
   const TO = { camp_site: t.backcountry === 'yes' || t.camp_site === 'basic' ? T("Aire de bivouac") : 'Camping', camp_pitch: T("Emplacement de bivouac"), wilderness_hut: T("Abri"), alpine_hut: T("Refuge") };
   return (a && K[a]) || (s && SH[s]) || (tr && TO[tr]) || (t.man_made === 'water_tap' ? T("Robinet d'eau potable") : '');
@@ -10145,7 +10398,7 @@ function pmKind(t) { // nom précis du lieu OSM, sous le type
 function pmQuery(b) {
   return `[out:json][timeout:25][bbox:${b.map(x => x.toFixed(4)).join(',')}];
 (
-nwr["amenity"~"^(drinking_water|water_point|cafe|restaurant|fast_food|pub|bar|shelter|bicycle_repair_station|toilets|shower)$"];
+nwr["amenity"~"^(drinking_water|water_point|cafe|restaurant|fast_food|pub|bar|shelter|bicycle_repair_station|toilets|shower|fuel)$"];
 nwr["emergency"="defibrillator"];
 nwr["amenity"="fountain"]["drinking_water"="yes"];
 nwr["man_made"="water_tap"]["drinking_water"="yes"];
@@ -10867,6 +11120,105 @@ for (const [id, k] of [['#pmSrcOsm', 'osm'], ['#pmSrcUsr', 'usr']]) $(id).addEve
   PM.src[k] = !PM.src[k]; e.currentTarget.setAttribute('aria-pressed', String(PM.src[k])); pmRender();
 });
 
+/* EuroVelo sur la Carte (11/12/2026, page de test, demande d'Antoine) : les itinéraires EuroVelo en trait violet avec leur numéro,
+   par-dessus n'importe quel fond. Données tirées d'OpenStreetMap par tools/eurovelo/build.py (tâche GitHub « EuroVelo »),
+   rangées dans data/eurovelo/ (même origine que la page, embarquées dans l'app par build-www.mjs) :
+   index.json (itinéraires, carrés disponibles), overview.json (tracé grossier de toute l'Europe, vue de loin, zoom < 9),
+   cells/<lat>_<lon>.json (tracé fin par carrés de 2°, lus seulement pour la zone affichée). Tracés en polylines encodées.
+   Case « EuroVelo » dans le menu des fonds de carte de la Carte (12/12/2026, demande d'Antoine : plus dans la légende du bas,
+   pour gagner de la place), `pmr-pm-ev`, décochée par défaut. Toucher un tracé ou une étiquette : nom et longueur.
+   Simple affichage : pas de météo ni d'import dans Sortie / Ultra. Tronçons absents d'OpenStreetMap = trous.
+   Pas de logo EuroVelo (marque de la Fédération européenne des cyclistes) : seulement « EV », le numéro et la couleur de l'itinéraire. */
+const EV = { on: false, idx: null, cellSet: null, over: null, cells: new Map(), group: null, seq: 0, baseP: null, tm: 0 };
+try { EV.on = localStorage.getItem('pmr-pm-ev') === '1'; } catch (e) {}
+const EV_URL = 'data/eurovelo/', EV_COL = '#9a2fb5';
+// Une couleur par itinéraire (12/12/2026, demande d'Antoine) : celles du guide de marque EuroVelo 2025 (couleurs secondaires,
+// https://eurovelo.com/download/document/EuroVelo-BrandGuide-2025.pdf). Plusieurs sont très claires (jaunes) : le tracé est
+// bordé de sombre puis de blanc pour rester lisible sur tous les fonds, et le texte de l'étiquette passe en noir.
+const EV_COLS = { 1: '#afbe24', 2: '#7cbcd9', 3: '#00aeef', 4: '#fff200', 5: '#f6adcd', 6: '#ec008c', 7: '#6fbe44', 8: '#ba6831', 9: '#b369ab', 10: '#ffcb05',
+  11: '#f99d1c', 12: '#00a651', 13: '#f04e37', 14: '#5bc4bf', 15: '#034ea2', 17: '#d7df23', 19: '#902e33' };
+const evCol = ref => EV_COLS[parseInt(String(ref).replace(/\D/g, ''), 10)] || EV_COL;
+const evInk = c => { const [r, g, b] = hexToRgb(c); return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#0e1a24' : '#ffffff'; }; // texte lisible sur la couleur
+const EV_NAMES = { 1: T("Véloroute de la côte Atlantique"), 2: T("Véloroute des capitales"), 3: T("Véloroute des pèlerins"), 4: T("Véloroute de l'Europe centrale"), 5: T("Via Romea Francigena"),
+  6: T("Atlantique – mer Noire"), 7: T("Véloroute du soleil"), 8: T("Véloroute de la Méditerranée"), 9: T("Baltique – Adriatique"), 10: T("Tour de la mer Baltique"), 11: T("Véloroute de l'Europe de l'Est"),
+  12: T("Véloroute de la mer du Nord"), 13: T("Véloroute du Rideau de fer"), 14: T("Eaux d'Europe centrale"), 15: T("Véloroute du Rhin"), 17: T("Véloroute du Rhône"), 19: T("Véloroute de la Meuse") };
+function evDec(s) { // polyline encodée (précision 5) → { pts: [[lat, lon]…], b: [sud, ouest, nord, est] }
+  const pts = []; let i = 0, lat = 0, lon = 0, s0 = 90, w0 = 180, n0 = -90, e0 = -180;
+  while (i < s.length) {
+    for (let k = 0; k < 2; k++) { let sh = 0, res = 0, c; do { c = s.charCodeAt(i++) - 63; res |= (c & 31) << sh; sh += 5; } while (c >= 32 && i < s.length);
+      const d = res & 1 ? ~(res >> 1) : res >> 1; if (k) lon += d; else lat += d; }
+    const a = lat / 1e5, o = lon / 1e5; pts.push([a, o]); if (a < s0) s0 = a; if (a > n0) n0 = a; if (o < w0) w0 = o; if (o > e0) e0 = o;
+  }
+  return { pts, b: [s0, w0, n0, e0] };
+}
+async function evJson(f) { const r = await fetch(EV_URL + f); if (!r.ok) throw new Error('ev'); return r.json(); }
+function evBase() { // index et vue de loin, une fois
+  if (EV.over) return Promise.resolve(true);
+  return EV.baseP || (EV.baseP = (async () => {
+    try {
+      const [ix, ov] = await Promise.all([evJson('index.json'), evJson('overview.json')]);
+      EV.idx = ix; EV.cellSet = new Set(ix.cells || []); EV.over = (ov.routes || []).map(r => ({ ref: r.ref, lines: (r.lines || []).map(evDec) }));
+      return true;
+    } catch (e) { EV.baseP = null; return false; }
+  })());
+}
+function evInfo(ref, ll) {
+  const n = Number(String(ref).replace(/\D/g, '')), r = EV.idx && EV.idx.routes.find(x => x.ref === ref);
+  L.popup({ className: 'ev-pop', closeButton: false, autoPan: false }).setLatLng(ll)
+    .setContent(`<div class="ev-pop"><b><i class="ev-dot" style="background:${evCol(ref)}"></i>EuroVelo ${n}</b><span>${escH(EV_NAMES[n] || '')}${r && r.km ? ' · ' + fD(r.km, 0) + ' ' + UL.km : ''}</span></div>`).openOn(PM.map);
+}
+async function evRender() {
+  const m = PM.map; if (!m) return;
+  if (!EV.on) { EV.seq++; if (EV.group) EV.group.clearLayers(); return; }
+  const seq = ++EV.seq;
+  if (!(await evBase())) { if (seq === EV.seq) toast(T("EuroVelo indisponible (connexion requise)")); return; }
+  if (seq !== EV.seq || !EV.on || !PM.map) return;
+  const vb = m.getBounds(), pb = vb.pad(0.25), S0 = pb.getSouth(), W0 = pb.getWest(), N0 = pb.getNorth(), E0 = pb.getEast(), by = new Map();
+  const add = (ref, ln) => { if (ln.b[0] > N0 || ln.b[2] < S0 || ln.b[1] > E0 || ln.b[3] < W0) return; if (!by.has(ref)) by.set(ref, []); by.get(ref).push(ln.pts); };
+  let far = m.getZoom() < 9;
+  if (!far) { // tracé fin : les carrés de la zone affichée
+    const C = EV.idx.cell || 2, need = [];
+    for (let la = Math.floor(S0 / C) * C; la <= N0; la += C) for (let lo = Math.floor(W0 / C) * C; lo <= E0; lo += C) { const k = la + '_' + lo; if (EV.cellSet.has(k)) need.push(k); }
+    await Promise.all(need.filter(k => !EV.cells.has(k)).map(async k => {
+      try { const d = await evJson('cells/' + k + '.json'), o = {}; for (const ref in d) o[ref] = d[ref].map(evDec); EV.cells.set(k, o); } catch (e) {} }));
+    if (seq !== EV.seq || !EV.on) return;
+    if (need.some(k => !EV.cells.has(k))) far = true; // un carré manque (hors ligne) : la vue de loin plutôt qu'un trou
+    else for (const k of need) { const d = EV.cells.get(k); for (const ref in d) d[ref].forEach(ln => add(ref, ln)); }
+  }
+  if (far) { by.clear(); for (const r of EV.over) r.lines.forEach(ln => add(r.ref, ln)); }
+  EV.group.clearLayers();
+  const ctr = m.latLngToContainerPoint(m.getCenter()), placed = [];
+  for (const [ref, lines] of [...by].sort((a, b) => parseInt(a[0].slice(2)) - parseInt(b[0].slice(2)))) {
+    const col = evCol(ref);
+    L.polyline(lines, { color: '#ffffff', weight: 8, opacity: 0.75, interactive: false }).addTo(EV.group);
+    L.polyline(lines, { color: '#0e1a24', weight: 6, opacity: 0.7, interactive: false }).addTo(EV.group);
+    L.polyline(lines, { color: col, weight: 3.6, opacity: 1, interactive: false }).addTo(EV.group);
+    L.polyline(lines, { color: col, weight: 26, opacity: 0, bubblingMouseEvents: false }).on('click', e => evInfo(ref, e.latlng)).addTo(EV.group); // zone de toucher, invisible
+    // étiquette : sur le tracé, au plus près du centre de l'écran, sans recouvrir une étiquette déjà posée
+    const cand = [];
+    for (const pts of lines) { const st = Math.max(1, Math.floor(pts.length / 60)); for (let i = 0; i < pts.length; i += st) { const q = pts[i]; if (!vb.contains(q)) continue; const p = m.latLngToContainerPoint(q); cand.push([Math.hypot(p.x - ctr.x, p.y - ctr.y), q, p]); } }
+    cand.sort((a, b) => a[0] - b[0]);
+    const pick = cand.find(c => placed.every(p => Math.hypot(p.x - c[2].x, p.y - c[2].y) > 54));
+    if (pick) { placed.push(pick[2]);
+      L.marker(pick[1], { icon: L.divIcon({ className: 'ev-lbl', html: `<span style="background:${col};color:${evInk(col)}">EV ${escH(ref.slice(2))}</span>`, iconSize: null }), keyboard: false, zIndexOffset: -500 }).on('click', e => evInfo(ref, e.latlng)).addTo(EV.group); }
+  }
+  if (PM.route) PM.route.eachLayer(l => l.bringToFront && l.bringToFront()); // ma trace reste au-dessus des EuroVelo
+}
+const evSoon = () => { clearTimeout(EV.tm); EV.tm = setTimeout(evRender, 250); };
+// La case du menu des fonds ajoute ou retire le calque EV.group : c'est ce qui allume ou éteint les EuroVelo.
+function evInit(ctl) {
+  EV.group = L.layerGroup();
+  ctl.addOverlay(EV.group, '<span class="ev-sw" aria-hidden="true"></span>EuroVelo');
+  PM.map.on('overlayadd overlayremove', e => {
+    if (e.layer !== EV.group) return;
+    const on = e.type === 'overlayadd'; if (on === EV.on && (on ? EV.group.getLayers().length : true)) return;
+    EV.on = on; try { localStorage.setItem('pmr-pm-ev', on ? '1' : '0'); } catch (er) {}
+    if (!on) PM.map.closePopup();
+    evRender();
+  });
+  if (EV.on) EV.group.addTo(PM.map);
+}
+
 /* ouverture de la page */
 function pmRouteDraw() {
   const P = S.P || null;
@@ -10905,6 +11257,7 @@ function pmInitMap(rot) {
   const pmCtl = $('#mapPage .pm-ctl'); if (pmCtl) pmCtl.insertBefore(pmLay.getContainer(), $('#pmLocate'));
   if (pmCtl && PM.map.zoomControl) { const zc = PM.map.zoomControl.getContainer(); zc.classList.add('pm-zc'); pmCtl.appendChild(zc); }
   PM.map.on('baselayerchange', e => { try { localStorage.setItem('pmr-pm-base2', e.name); } catch (er) {} });
+  evInit(pmLay);
   PM.layer = L.layerGroup().addTo(PM.map);
   let v = null; try { v = JSON.parse(localStorage.getItem('pmr-pm-view') || 'null'); } catch (e) {}
   if (v && isFinite(v.lat)) PM.map.setView([v.lat, v.lon], v.z); else PM.map.setView([46.6, 2.4], 6);
@@ -10918,6 +11271,7 @@ function pmInitMap(rot) {
   PM.map.on('moveend', () => {
     saveView();
     pmRender(); clearTimeout(tm); tm = setTimeout(() => { pmLoadOsm(); pmLoadUsr(); }, 350);
+    if (EV.on) evSoon();
   });
   let tr = 0;
   PM.map.on('rotate', () => { pmCompassUI(); pmMeDraw(); clearTimeout(tr); tr = setTimeout(() => { saveView(); pmRender(); pmLoadOsm(); pmLoadUsr(); }, 400); });
@@ -10942,6 +11296,7 @@ async function pmOpen() {
     if (fo) { PM.map.setView([fo.lat, fo.lon], Math.max(PM.map.getZoom(), 16), { animate: false }); if (PM.loc) PM.loc.follow = false; }
     else if (fresh && !PM.placing) pmFitRoute();
     pmLoadOsm(); pmLoadUsr(true);
+    if (EV.on) evRender();
     pmLocResume(!fresh && !fo); pmCompSync();
     if (fo && fo.poi) { // le point demandé doit être visible, même si son type ou la source « Par les cyclistes » était masqué
       if (fo.type && !PM.on.has(fo.type)) pmTypesSet([...PM.on, fo.type]);
@@ -11595,6 +11950,201 @@ addEventListener('keydown', e => {
   e.stopImmediatePropagation(); e.preventDefault();
 }, true);
 
+})();
+</script>
+<!-- Onboarding du premier lancement (17/12/2026, en ligne le 23/12/2026). Maquette validée : canvas « Sillage · onboarding ».
+     S'affiche une fois, sans session, avant l'écran de connexion (localStorage pmr-onb) ; ?onboarding=1 le rejoue toujours.
+     Branché sur l'existant par le DOM seulement (le script principal est dans une fonction fermée) : boutons de #gate,
+     #file, onglets .tabbar [data-mode], réglages pmr-opt*. Textes traduits dans lang.js (bloc « onboarding »).
+     Par rapport à test.html : ni champ code, ni pays des POI, ni rappel des limites du compte gratuit (tout cela va avec Sillage.cc +, encore en test). -->
+<style>
+#onb{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#070b0f;z-index:2147483000;color:#ecf1f4;font-family:var(--f-body)}
+#onb[open]{display:flex;align-items:center;justify-content:center}
+#onb .ob-ph{position:relative;width:100%;height:100%;overflow:hidden;background:#0b1117}
+@media (min-width:600px) and (min-height:700px){#onb .ob-ph{width:430px;height:min(900px,calc(100% - 40px));border-radius:32px;box-shadow:0 0 0 1px #25313c}}
+#onb .ob-pg{position:absolute;inset:0;display:flex;flex-direction:column;gap:22px;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 16px) 24px calc(env(safe-area-inset-bottom) + 28px);animation:obIn .28s ease-out}
+#onb .ob-pg>*{flex-shrink:0}
+#onb [tabindex="-1"]:focus{outline:none}
+#onb .ob-pg.lt{background:#f3f5f6;color:#0e1a24;gap:18px}
+#onb .ob-pg.dk{background:#0b1117}
+#onb h1{margin:0;font:800 30px/36px var(--f-display);letter-spacing:-.5px;color:inherit}
+#onb h1.ob-h1s{font-size:26px;line-height:31px}
+#onb p{margin:0}
+#onb .ob-sub{font-size:16px;line-height:23px;color:#56636e}
+#onb .dk .ob-sub{color:#9aa8b3}
+#onb .ob-mono{font-family:var(--f-mono)}
+#onb .ob-lab{font:600 13px/17px var(--f-body)}
+#onb button{font-family:var(--f-body);cursor:pointer;-webkit-appearance:none;appearance:none;margin:0;touch-action:manipulation}
+#onb .ob-cta{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border-radius:999px;border:0;background:#f5b400;color:#0e1a24;font-size:17px;font-weight:700}
+#onb .ob-lk{background:none;border:0;min-height:44px;font-size:15px;font-weight:600;color:#0b7a85}
+#onb .dk .ob-lk{color:#4fc3cc}
+#onb .ob-skip{color:#9aa8b3!important;align-self:flex-end;padding:0 4px}
+#onb .ob-card{background:#141c24;border:1px solid #25313c;border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:14px}
+#onb .ob-box{background:#fff;border:1px solid #dde4e9;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#onb .ob-dots{display:flex;justify-content:center;gap:8px}
+#onb .ob-dots i{width:8px;height:8px;border-radius:9px;background:#25313c}#onb .ob-dots i.on{width:24px;background:#f5b400}
+#onb .ob-prog{display:flex;align-items:center;gap:12px;min-height:44px}
+#onb .ob-prog .bars{flex-grow:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#onb .ob-prog .bars i{height:4px;border-radius:9px;background:#dde4e9}#onb .ob-prog .bars i.on{background:#f5b400}
+#onb .ob-back{width:44px;height:44px;margin-left:-10px;border:0;background:none;color:#0e1a24;display:flex;align-items:center;justify-content:center}
+#onb svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#onb .ob-mode{display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:16px;background:#fff;border:2px solid #dde4e9;text-align:left;color:#0e1a24}
+#onb .ob-mode[aria-pressed="true"]{border-color:#0e1a24}
+#onb .ob-mode .ck{width:26px;height:26px;flex-shrink:0;border-radius:99px;border:2px solid #dde4e9;display:flex;align-items:center;justify-content:center}
+#onb .ob-mode[aria-pressed="true"] .ck{background:#f5b400;border-color:#f5b400}
+#onb .ob-round{width:44px;height:44px;border-radius:99px;border:1px solid #dde4e9;background:#f3f5f6;font-size:20px;color:#0e1a24}
+#onb select,#onb input{height:44px;border-radius:8px;border:1px solid #dde4e9;background:#f3f5f6;color:#0e1a24;font-size:16px;min-width:0}
+#onb .ob-err{font-size:14px;color:#b8432f}#onb .ob-perm .ob-btn{height:44px;border-radius:999px;border:2px solid #0e1a24;background:#fff;font-size:16px;font-weight:700;color:#0e1a24}
+#onb .ob-done{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:999px;background:#e9eef1;font-size:15px;font-weight:700;color:#0f7a56;padding:0 12px}
+#onb .ob-done.no{color:#56636e}
+#onb .ob-acct{height:50px;border-radius:999px;font-size:16px;font-weight:700;border:1px solid #dde4e9;background:#fff;color:#0e1a24}
+#onb .ob-acct{display:flex;align-items:center;justify-content:center;gap:10px}
+#onb .ob-acct svg{width:18px;height:18px;flex-shrink:0}
+#onb .ob-acct.blk{background:#0e1a24;color:#fff;border-color:#0e1a24}
+#onb .ob-opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;text-align:left;background:#fff;color:#0e1a24;border:1px solid #dde4e9}
+#onb .ob-opt.blk{background:#0e1a24;color:#ecf1f4;border-color:#0e1a24}
+#onb .ob-opt b{display:block;font-size:17px}#onb .ob-opt span span{font-size:14px;color:#56636e}#onb .ob-opt.blk span span{color:#9aa8b3}
+#onb .ob-chip{padding:6px 12px;border-radius:99px;background:#e9eef1;font:500 13px var(--f-mono)}
+#onb .ob-map{position:relative;height:230px;border-radius:24px;overflow:hidden;background:#141c24;border:1px solid #25313c}
+#onb .ob-pin{position:absolute;width:36px;height:36px;border-radius:99px;border:2px solid #0b1117;display:flex;align-items:center;justify-content:center;padding:0;color:#0e1a24}
+#onb .ob-pin.on{transform:scale(1.2)}
+#onb .ob-wh{transform-origin:64px 44px;animation:obSpin 2.4s linear infinite}#onb .ob-dr{animation:obDrop 1.6s ease-in infinite alternate}
+@keyframes obIn{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes obSpin{to{transform:rotate(360deg)}}@keyframes obDrop{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){#onb .ob-pg,#onb .ob-wh,#onb .ob-dr{animation:none}}
+html[data-motion="reduce"] #onb .ob-pg,html[data-motion="reduce"] #onb .ob-wh,html[data-motion="reduce"] #onb .ob-dr{animation:none}
+@media (max-height:800px){#onb .ob-sat svg{aspect-ratio:auto!important;height:165px!important}#onb .ob-pg{gap:16px}#onb .ob-sm-hide{display:none!important}#onb .ob-card{padding:14px;gap:10px}#onb h1{font-size:26px;line-height:31px}#onb h1.ob-h1s{font-size:22px;line-height:27px}#onb .ob-sub{font-size:15px;line-height:21px}#onb .ob-dots{display:none}#onb .ob-notif{padding:10px 12px!important}#onb .ob-mode{padding:8px 14px}#onb .ob-mode span span:last-child{font-size:13px}}
+</style>
+<dialog id="onb" aria-label="Bienvenue dans Sillage"><div class="ob-ph" id="onbPh"></div></dialog>
+<script>
+(() => {
+const dlg = document.getElementById('onb'), ph = document.getElementById('onbPh');
+const html = document.documentElement, body = document.body;
+const force = /[?&]onboarding=1\b/.test(location.search);
+let done = null; try { done = localStorage.getItem('pmr-onb'); } catch (e) {}
+const gated = () => body.classList.contains('gated');
+if (force) { try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])onboarding=1\b&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {} }
+if (!force && (done || !gated())) { if (!done && !gated()) try { localStorage.setItem('pmr-onb', JSON.stringify({ v: 1, at: new Date().toISOString(), skip: 'compte existant' })); } catch (e) {} return; }
+
+const LG = (() => { try { const l = localStorage.getItem('pmr-lang'); if (l) return l; } catch (e) {} return /^fr\b/i.test(navigator.language || 'fr') ? 'fr' : 'en'; })();
+const DIC = LG === 'fr' ? null : ((window.PMR_I18N || {})[LG] || null);
+const T = s => (DIC && DIC[s]) || s;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SPEED0 = (() => { try { const o = JSON.parse(localStorage.getItem('pmr-opt') || '{}'); if (+o.speed > 0) return Math.round(+o.speed); } catch (e) {} return 24; })();
+const S = { poi4: 0, i: 1, hist: [], m: { ride: 1, ultra: 0, taf: 0 }, sp: SPEED0, loc: 0, nt: 0, err: '', };
+const svg = (d, ex) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"${ex || ''}>${d}</svg>`;
+const IC = {
+  back: '<path d="M15 5l-7 7 7 7"/>', check: '<path d="M5 12l5 5 9-10"/>',
+  pin: '<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',
+  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+  map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', drop: '<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+  shop: '<path d="M5 10h14l-1.5 9h-11zM8 10l1-5M16 10l-1-5"/>', wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>', wc: '<path d="M7 4v1M7 8v12M5 8h4l-1 6M17 4v1M15 8h4l1 7h-2v5h-2v-5h-2z"/>', home: '<path d="M3 12l9-7 9 7M6 10v9h12v-9"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+  cloud: '<path d="M6 17h11a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 6 17z"/>',
+  wind: '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h6"/>', rain: '<path d="M6 13h11a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 6 13zM9 17l-1 3M14 17l-1 3"/>'
+};
+const logo = w => `<svg width="${w}" height="${Math.round(w * .9)}" viewBox="0 0 110 100" role="img" aria-label="Sillage"><circle cx="30" cy="56" r="16" fill="#EEF1EC"/><rect x="14" y="54" width="82" height="22" rx="11" fill="#EEF1EC"/><g class="ob-wh"><circle cx="64" cy="44" r="27" fill="#121B17" stroke="#EEF1EC" stroke-width="6"/><g stroke="#EEF1EC" stroke-width="1.6"><path d="M64 20v48M40 44h48M47 27l34 34M81 27 47 61"/></g></g><circle cx="64" cy="44" r="10" fill="#121B17"/><circle cx="64" cy="44" r="6.5" fill="#E0A21B"/><g fill="#5BA3DA"><rect class="ob-dr" x="32" y="82" width="5" height="13" rx="2.5" transform="rotate(18 34 88)"/><rect class="ob-dr" style="animation-delay:.5s" x="50" y="82" width="5" height="13" rx="2.5" transform="rotate(18 52 88)"/><rect class="ob-dr" style="animation-delay:1s" x="68" y="82" width="5" height="13" rx="2.5" transform="rotate(18 70 88)"/></g></svg>`;
+const dots = n => `<div class="ob-dots" aria-label="${esc(T('Écran {0} sur 3').replace('{0}', n + 1))}">${[0, 1, 2].map(k => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>`;
+const disc = (n, card, lab, title, txt, btn, hs) => `<div class="ob-pg dk"><button type="button" class="ob-lk ob-skip" data-a="go" data-v="5">${T('Passer')}</button>${card}<div style="display:flex;flex-direction:column;gap:12px;flex-grow:1"><span class="ob-lab ob-sm-hide" style="color:#f5b400">${lab}</span><h1${hs ? ' class="ob-h1s"' : ''}>${title}</h1><p class="ob-sub">${txt}</p></div>${dots(n)}<button type="button" class="ob-cta" data-a="next">${btn}</button></div>`;
+const prog = n => `<div class="ob-prog"><button type="button" class="ob-back" data-a="back" aria-label="${T('Retour')}">${svg(IC.back)}</button><div class="bars">${[1, 2, 3].map(k => `<i class="${k <= n ? 'on' : ''}"></i>`).join('')}</div><span class="ob-mono" style="font-size:12px;color:#56636e">${n}/3</span></div>`;
+const head = (t, s) => `<div style="display:flex;flex-direction:column;gap:6px"><h1>${t}</h1><p class="ob-sub">${s}</p></div>`;
+const MODES = [['ride', T('Sortie à la journée'), T('30, 50, 70, 130 km et plus')], ['ultra', 'Ultra', T('Planification jour après jour, météo, ravitos')], ['taf', T('Commute'), T('Aller-retour domicile – lieu de travail')]];
+// Écran 4 : vrais points du pack France le long de la boucle du col du Marais (à moins de 700 m de la trace), 17/12/2026
+const MARAIS = 'M33.7 51.1 L30.5 46.9 L26.9 43.3 L24.8 40.2 L26.0 37.4 L33.4 34.6 L41.4 31.9 L54.5 30.7 L58.0 31.7 L63.2 43.4 L69.0 50.9 L74.8 59.5 L77.6 64.1 L81.0 70.5 L85.9 79.6 L92.3 88.7 L99.2 93.2 L104.4 92.5 L111.3 88.2 L119.2 78.9 L122.5 75.5 L130.9 60.9 L133.7 53.5 L140.7 54.9 L152.4 53.9 L162.9 52.9 L172.9 49.6 L180.3 48.1 L194.0 42.3 L203.0 40.9 L214.2 47.0 L221.5 51.7 L230.6 61.8 L237.2 67.0 L240.9 67.1 L239.7 73.0 L237.8 81.9 L239.2 89.8 L241.9 96.9 L244.0 103.9 L244.3 114.3 L245.5 124.9 L247.6 139.5 L250.0 160.9 L251.6 177.6 L249.4 183.7 L250.5 189.3 L252.0 195.7 L251.5 203.3 L247.9 209.5 L242.8 214.6 L238.2 214.6 L234.0 214.6 L230.1 212.2 L230.9 218.3 L228.0 225.2 L224.8 229.7 L223.2 239.0 L219.6 249.2 L218.6 253.6 L210.4 259.9 L209.6 266.6 L201.9 269.1 L196.1 267.2 L188.8 262.2 L164.9 255.8 L147.3 241.4 L134.1 227.0 L134.5 222.1 L136.8 221.4 L130.4 221.8 L117.8 210.3 L113.4 181.8 L110.3 166.2 L111.4 156.0 L97.8 156.7 L80.0 150.9 L64.7 140.8 L53.2 127.4 L44.1 108.2 L40.1 102.1 L40.6 89.9 L41.0 79.8 L40.0 68.9 L40.8 55.0 L33.5 50.5';
+const DOTS = 'w,49.4,32.1;w,44.5,33.0;e,25.8,55.7;w,40.7,34.0;b,27.5,33.1;w,34.6,50.8;w,22.0,39.4;w,22.0,39.4;e,22.0,35.5;b,106.1,152.0;e,24.7,43.2;e,23.3,51.6;e,20.1,43.8;e,24.5,48.4;e,23.8,41.6;e,21.2,42.5;e,27.5,43.1;e,21.8,40.5;e,28.7,40.1;e,26.5,42.3;e,23.4,40.7;e,25.3,38.3;e,42.2,33.3;e,41.1,103.7;e,27.8,42.2;e,22.1,36.5;r,44.5,115.8;w,28.1,40.4;e,21.0,41.4;b,20.9,41.0;b,20.2,44.0;b,22.1,42.7;b,44.6,122.2;b,37.8,91.6;e,41.2,91.5;w,44.8,109.1;e,234.3,68.4;w,234.3,68.4;b,234.6,68.3;e,32.3,37.0;e,40.7,33.1;b,22.3,36.4;b,235.9,66.4;b,61.1,142.2;e,108.0,82.8;w,76.0,64.0;b,212.8,49.8;b,225.3,62.3;b,25.9,32.7;b,22.3,37.2;w,29.8,43.5;b,35.7,24.6;b,45.3,29.1;b,42.6,23.8;b,23.8,36.0;b,59.1,33.6;w,20.4,42.2;w,20.5,42.1;e,21.0,43.4;e,28.6,36.8;e,26.5,40.8;w,105.5,155.2;w,23.2,51.4;e,75.0,73.2;w,233.9,71.1;e,40.2,69.9;b,234.4,67.4;w,230.9,67.5;w,25.3,37.0;e,236.5,65.9;b,20.1,38.7;e,41.5,33.0;r,26.0,36.5;r,26.4,36.4;w,120.6,208.4;w,42.3,24.1;w,122.8,210.8;w,122.8,209.3;w,122.8,209.4;b,24.3,39.6;r,43.7,116.2;w,96.4,155.5;e,19.3,37.3;r,27.8,43.7;w,23.4,45.3;w,27.7,39.3;w,111.4,181.8;e,81.6,81.0;e,24.3,36.5;e,22.7,42.6;e,121.5,211.5;e,121.5,210.8;e,121.6,210.1;e,122.0,209.6;r,26.3,43.8;b,19.1,38.2;b,19.5,38.4;b,50.3,129.6;b,74.6,147.6;e,22.7,38.2;e,24.9,43.8;e,111.4,181.7;e,105.8,154.6;w,18.6,39.3;w,15.9,38.0;b,18.8,41.8;b,21.2,38.4;b,23.4,41.3;b,15.9,41.4;r,16.7,39.9;w,87.8,96.8;w,182.6,39.0;e,182.6,38.9;e,56.5,30.8;e,47.9,117.1;e,29.5,41.0;r,65.8,141.8;r,17.7,37.4;e,30.0,50.6;e,22.2,44.4;w,61.1,41.2;b,20.6,29.4;w,25.4,29.1;b,19.8,37.4;r,20.1,37.3;r,74.2,60.3;e,79.7,68.3;e,51.0,29.7;e,51.4,30.8;r,102.3,155.3;r,52.5,30.7;r,26.2,43.7;r,80.8,148.6;r,39.9,105.6;e,47.9,117.0;e,81.2,63.6;e,79.7,58.1;e,41.4,31.5;e,84.4,75.9;e,27.0,30.3;e,40.4,96.5;e,37.6,24.9;e,83.5,67.2;e,28.0,35.5;e,34.3,52.2;e,25.5,29.0;e,61.9,138.2;e,23.9,40.3;e,79.5,59.1;e,75.0,69.7;e,34.5,93.0;e,17.9,42.4;e,38.3,60.3;e,66.0,47.1;e,91.0,97.6;e,85.3,76.8;e,75.1,56.3;e,104.2,153.0;e,35.5,24.4;e,18.7,39.0;e,101.0,96.6;e,78.4,66.1;e,37.9,95.4;e,19.8,46.4;r,33.7,50.6;w,103.4,154.3;w,20.8,34.6;r,91.6,97.8;b,23.2,41.8;e,88.3,97.3;b,97.7,103.1;e,57.4,145.6;w,41.3,87.5;w,96.7,153.1;w,122.2,208.3;e,121.7,207.6;r,22.9,34.8;r,77.7,147.6;b,30.3,47.0;e,115.6,90.5;r,23.8,36.8;r,43.3,33.1;b,42.8,29.9;r,26.0,34.7;e,30.9,29.2;e,90.3,88.6;b,81.9,149.6;r,24.3,34.2;e,80.8,151.1;e,80.9,150.6;e,80.6,150.7;e,81.3,151.4;w,23.5,43.5;w,179.7,41.8;e,238.2,100.7;b,42.8,117.4;e,179.8,41.7;b,23.3,41.6;b,24.3,41.4;b,24.2,41.6;w,105.4,95.9;w,41.7,103.5;w,67.7,128.5;r,111.5,180.5;e,188.2,51.2;b,38.7,95.3;w,196.6,42.2;e,29.5,45.7;b,21.2,40.7;w,72.8,59.1;w,41.4,35.5;w,39.3,96.6;r,42.0,98.1;w,105.6,204.7;w,107.5,204.4;w,42.0,98.2;r,57.5,31.7;e,231.2,67.7;w,46.5,31.6;w,78.2,68.2;e,83.4,151.4;e,81.6,151.5;w,81.4,150.3;w,81.5,150.3;e,81.4,150.2;e,40.7,99.6;r,233.7,66.4;w,18.5,37.1;e,20.7,33.2;w,233.5,66.5;e,209.7,58.7;w,25.7,33.6;e,24.8,31.5;r,25.0,37.8;e,233.6,66.5;r,29.8,54.9;r,76.3,145.2;r,41.0,26.1;r,151.8,51.8;w,158.3,52.3;e,75.9,72.9;b,110.8,191.3;e,23.9,32.0;e,108.4,82.2;e,141.9,56.7;e,55.9,28.1;w,18.9,36.6;b,78.3,66.4;b,77.4,64.7;w,140.0,55.3;w,224.4,62.8;w,18.4,37.1;w,86.7,97.8;w,57.3,30.7;b,21.0,34.3;w,20.7,33.3;w,61.4,146.6;w,192.4,37.4;w,75.9,72.9'.split(';').map(x => x.split(','));
+const POI4C = { e: '#5BA3DA', b: '#f5b400', r: '#6FCF97', w: '#ecf1f4' };
+const POI4 = [
+ { k: 'e', lb: T('Eau'), n: DOTS.filter(d => d[0] === 'e').length, x: 41.1, y: 103.7, ic: IC.drop, nm: T('Point d\'eau potable'), km: '4,2', sub: T('Robinet · à 7 m de ta trace') },
+ { k: 'b', lb: T('Boulangeries'), n: DOTS.filter(d => d[0] === 'b').length, x: 212.8, y: 49.8, ic: IC.shop, nm: 'Boulangerie des Aravis', km: '45', sub: T('Thônes · à 29 m de ta trace') },
+ { k: 'r', lb: T('Réparation'), n: DOTS.filter(d => d[0] === 'r').length, x: 102.3, y: 155.3, ic: IC.wrench, nm: T('Aire de service vélo de Duingt'), km: '10,5', sub: T('Gonflage et outils · à 6 m de ta trace') },
+ { k: 'w', lb: 'WC', n: DOTS.filter(d => d[0] === 'w').length, x: 111.4, y: 181.8, ic: IC.wc, nm: T('WC publics'), km: '13', sub: T('Bout du lac · à 14 m de ta trace') }
+];
+const WIND = { '6:00': 41, '7:00': 62, '8:00': 55, '9:00': 38 };
+const notifSupported = () => !!((window.SILLAGE_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging) || 'Notification' in window);
+const socShown = k => { // Apple : web et app iPhone ; Google : partout (mêmes règles que socInit de l'écran de connexion)
+  const b = document.querySelector(`#gate [data-soc="${k}"]`); if (!b) return false;
+  if (!b.hidden) return true;
+  const nat = window.SILLAGE_NATIVE; return k === 'google' ? true : (!nat || nat === 'ios');
+};
+const socIcon = k => { const i = document.querySelector(`#gate [data-soc="${k}"] svg`); return i ? i.outerHTML : ''; };
+
+const P = {
+  1: () => `<div class="ob-pg dk" style="padding-top:calc(env(safe-area-inset-top) + 56px)"><div style="flex-grow:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center">${logo(150)}<p style="font:800 54px/58px Archivo,var(--f-display);letter-spacing:-1.5px">Sillage<span style="color:#e0a21b">.cc</span></p><p style="font-size:18px;font-weight:600;color:#9aa8b3">${T('La météo sur ta trace.')}</p></div><p style="font-size:16px;line-height:24px;text-align:center">${T("Le vent, la pluie ou le soleil ?<br>Sillage te dit quand c'est le moment pour partir.")}</p><div style="display:flex;flex-direction:column;gap:8px"><button type="button" class="ob-cta" data-a="go" data-v="2">${T("C'est parti")}</button><button type="button" class="ob-lk" data-a="have">${T("J'ai déjà un compte")}</button></div></div>`,
+  2: () => disc(0, `<div class="ob-card" style="padding:0;gap:0;overflow:hidden"><div class="ob-sat" style="position:relative;line-height:0"><svg viewBox="0 20 276 258" width="100%" preserveAspectRatio="xMidYMid slice" style="display:block;aspect-ratio:276/258;height:auto;background:#2C3B31" role="img" aria-label="${esc(T('Boucle du col du Marais depuis Annecy, vue satellite, avec les flèches de vent'))}"><image href="img/onb-sortie-annecy.jpg" x="0" y="0" width="276" height="300" preserveAspectRatio="none"/><rect y="20" width="276" height="258" fill="#0B1410" opacity="0.12"/><path d="M33.7 51.1 L30.5 46.9 L26.9 43.3 L24.8 40.2 L26.0 37.4 L33.4 34.6 L41.4 31.9 L54.5 30.7 L58.0 31.7 L63.2 43.4 L69.0 50.9 L74.8 59.5 L77.6 64.1 L81.0 70.5 L85.9 79.6 L92.3 88.7 L99.2 93.2 L104.4 92.5 L111.3 88.2 L119.2 78.9 L122.5 75.5 L130.9 60.9 L133.7 53.5 L140.7 54.9 L152.4 53.9 L162.9 52.9 L172.9 49.6 L180.3 48.1 L194.0 42.3 L203.0 40.9 L214.2 47.0 L221.5 51.7 L230.6 61.8 L237.2 67.0 L240.9 67.1 L239.7 73.0 L237.8 81.9 L239.2 89.8 L241.9 96.9 L244.0 103.9 L244.3 114.3 L245.5 124.9 L247.6 139.5 L250.0 160.9 L251.6 177.6 L249.4 183.7 L250.5 189.3 L252.0 195.7 L251.5 203.3 L247.9 209.5 L242.8 214.6 L238.2 214.6 L234.0 214.6 L230.1 212.2 L230.9 218.3 L228.0 225.2 L224.8 229.7 L223.2 239.0 L219.6 249.2 L218.6 253.6 L210.4 259.9 L209.6 266.6 L201.9 269.1 L196.1 267.2 L188.8 262.2 L164.9 255.8 L147.3 241.4 L134.1 227.0 L134.5 222.1 L136.8 221.4 L130.4 221.8 L117.8 210.3 L113.4 181.8 L110.3 166.2 L111.4 156.0 L97.8 156.7 L80.0 150.9 L64.7 140.8 L53.2 127.4 L44.1 108.2 L40.1 102.1 L40.6 89.9 L41.0 79.8 L40.0 68.9 L40.8 55.0 L33.5 50.5" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><path d="M33.7 51.1 L30.5 46.9 L26.9 43.3 L24.8 40.2 L26.0 37.4 L33.4 34.6 L41.4 31.9 L54.5 30.7 L58.0 31.7 L63.2 43.4 L69.0 50.9 L74.8 59.5 L77.6 64.1 L81.0 70.5 L85.9 79.6 L92.3 88.7 L99.2 93.2 L104.4 92.5 L111.3 88.2 L119.2 78.9 L122.5 75.5 L130.9 60.9 L133.7 53.5 L140.7 54.9 L152.4 53.9 L162.9 52.9 L172.9 49.6 L180.3 48.1 L194.0 42.3 L203.0 40.9 L214.2 47.0 L221.5 51.7 L230.6 61.8 L237.2 67.0 L240.9 67.1 L239.7 73.0 L237.8 81.9 L239.2 89.8 L241.9 96.9 L244.0 103.9 L244.3 114.3 L245.5 124.9 L247.6 139.5 L250.0 160.9 L251.6 177.6 L249.4 183.7 L250.5 189.3 L252.0 195.7 L251.5 203.3 L247.9 209.5 L242.8 214.6 L238.2 214.6 L234.0 214.6 L230.1 212.2 L230.9 218.3 L228.0 225.2 L224.8 229.7 L223.2 239.0 L219.6 249.2 L218.6 253.6 L210.4 259.9 L209.6 266.6 L201.9 269.1 L196.1 267.2 L188.8 262.2 L164.9 255.8 L147.3 241.4 L134.1 227.0 L134.5 222.1 L136.8 221.4 L130.4 221.8 L117.8 210.3 L113.4 181.8 L110.3 166.2 L111.4 156.0 L97.8 156.7 L80.0 150.9 L64.7 140.8 L53.2 127.4 L44.1 108.2 L40.1 102.1 L40.6 89.9 L41.0 79.8 L40.0 68.9 L40.8 55.0 L33.5 50.5" fill="none" stroke="#3E86C0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(69 51) rotate(200)"><circle r="10" fill="#FFFFFF"/><path d="M0 -5.5V5.5M-3.5 2L0 5.5L3.5 2" stroke="#b8432f" stroke-width="2" fill="none" stroke-linecap="round"/></g><g transform="translate(158 53) rotate(110)"><circle r="10" fill="#FFFFFF"/><path d="M0 -5.5V5.5M-3.5 2L0 5.5L3.5 2" stroke="#8A5A00" stroke-width="2" fill="none" stroke-linecap="round"/></g><g transform="translate(244 104) rotate(200)"><circle r="10" fill="#FFFFFF"/><path d="M0 -5.5V5.5M-3.5 2L0 5.5L3.5 2" stroke="#b8432f" stroke-width="2" fill="none" stroke-linecap="round"/></g><g transform="translate(238 214) rotate(110)"><circle r="10" fill="#FFFFFF"/><path d="M0 -5.5V5.5M-3.5 2L0 5.5L3.5 2" stroke="#8A5A00" stroke-width="2" fill="none" stroke-linecap="round"/></g><g transform="translate(192 265) rotate(20)"><circle r="10" fill="#FFFFFF"/><path d="M0 -5.5V5.5M-3.5 2L0 5.5L3.5 2" stroke="#0f7a56" stroke-width="2" fill="none" stroke-linecap="round"/></g><g transform="translate(65 141) rotate(20)"><circle r="10" fill="#FFFFFF"/><path d="M0 -5.5V5.5M-3.5 2L0 5.5L3.5 2" stroke="#0f7a56" stroke-width="2" fill="none" stroke-linecap="round"/></g><circle cx="34" cy="51" r="5" fill="#0e1a24" stroke="#FFFFFF" stroke-width="2"/><g font-family="Archivo, sans-serif" font-weight="700" font-size="10" fill="#FFFFFF" stroke="#0B1410" stroke-width="3" stroke-opacity="0.75" paint-order="stroke"><text x="8" y="66">Annecy</text><text x="196" y="98">Thônes</text><text x="168" y="176">Col du Marais</text><text x="140" y="274">Faverges</text></g></svg><span style="position:absolute;left:10px;bottom:10px;line-height:normal;font-size:12px;font-weight:700;background:#FFFFFF;color:#0e1a24;border-radius:999px;padding:5px 10px">Col du Marais · 64,7 km</span><span style="position:absolute;right:8px;bottom:6px;line-height:normal;font-size:10px;color:#FFFFFF;text-shadow:0 0 3px #000">© IGN</span></div><div style="padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px"><b style="font-size:17px;line-height:22px">${T('Vent dans le dos le long du lac')}</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px" class="ob-mono">${[[T('Départ'), '13:00', '#f5b400'], [T('Rafales'), '32 km/h', '#F08A5D'], [T('Pluie'), '0 mm', '#8CC3EC']].map(x => `<div style="display:flex;flex-direction:column;gap:2px"><span class="ob-lab" style="font-size:11px;color:#9aa8b3">${x[0]}</span><span style="font-size:19px;color:${x[2]}">${x[1]}</span></div>`).join('')}</div></div></div>`, T('Mode Sortie'), T('Pars au bon moment.'), T("Importe ton GPX. Sillage te donne le vent, la pluie et la température sur ta trace, et l'heure de départ qui garde le vent dans le dos."), T('Suivant')),
+  3: () => disc(1, `<div style="display:flex;flex-direction:column;gap:12px"><div class="ob-card"><div class="ob-sm-hide" style="display:flex;justify-content:space-between"><span class="ob-lab" style="color:#f5b400">Ultra</span><span class="ob-mono" style="font-size:13px;color:#9aa8b3">1 128 km · 6 ${T('jours')}</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" class="ob-mono">${[['J1', IC.sun, '24°', '#f5b400'], ['J2', IC.cloud, '19°', '#ecf1f4'], ['J3', IC.wind, '45 km/h', '#F08A5D'], ['J4', IC.rain, '4 mm', '#8CC3EC']].map(x => `<div style="background:#24312B;border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;color:${x[3]};${x[0] === 'J3' ? 'outline:2px solid #D9673A' : ''}"><span style="font-size:12px;color:#9aa8b3">${T(x[0])}</span>${svg(x[1])}<span style="font-size:${x[2].length > 4 ? 11 : 14}px">${x[2]}</span></div>`).join('')}</div><span class="ob-sm-hide" style="font-size:14px;color:#F08A5D">${T('Rafales à 45 km/h au km 512, sur le plateau.')}</span></div><div class="ob-notif" style="background:#24312B;border-radius:20px;padding:14px 16px;display:flex;gap:12px"><div style="width:36px;height:36px;flex-shrink:0;border-radius:9px;background:#0e1a24;display:flex;align-items:center;justify-content:center;color:#f5b400">${svg(IC.sun)}</div><div style="display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">Sillage.cc · Commute</b><span style="font-size:13px;color:#9aa8b3">20:30</span></div><span style="font-size:14px;line-height:20px">${T("Demain à l'aller : vent de dos, 12 km/h, sec. Pense à la veste pour le retour.")}</span></div></div></div>`, 'Ultra · Commute', T('De 10 à 1 200 km et + si affinités.'), T("Sur un ultra, tu auras la météo jour après jour.<br>Pour te rendre au travail, on te prévient la veille pour ton trajet aller et pour le retour 2 h avant."), T('Suivant')),
+  4: () => { const f = POI4[S.poi4]; return disc(2, `<div class="ob-card" style="padding:0;gap:0;overflow:hidden"><div class="ob-sat" style="position:relative;line-height:0"><svg viewBox="0 26 276 168" width="100%" preserveAspectRatio="xMidYMid slice" style="display:block;aspect-ratio:276/168;height:auto;background:#2C3B31" role="img" aria-label="${esc(T('Points utiles le long de la boucle du col du Marais, vue satellite'))}"><image href="img/onb-sortie-annecy.jpg" x="0" y="0" width="276" height="300" preserveAspectRatio="none"/><rect y="18" width="276" height="190" fill="#0B1410" opacity="0.3"/><path d="${MARAIS}" fill="none" stroke="#3E86C0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>${DOTS.map(d => `<circle cx="${d[1]}" cy="${d[2]}" r="${d[0] === f.k ? 2.6 : 1.8}" fill="${POI4C[d[0]]}" stroke="#0B1410" stroke-width="0.6" opacity="${d[0] === f.k ? 1 : 0.28}"/>`).join('')}<g transform="translate(${f.x} ${f.y})"><circle r="9" fill="${POI4C[f.k]}" stroke="#FFFFFF" stroke-width="2"/><svg x="-6" y="-6" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0e1a24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${f.ic}</svg></g></svg><span style="position:absolute;right:8px;bottom:6px;line-height:normal;font-size:10px;color:#FFFFFF;text-shadow:0 0 3px #000">OSM · © IGN</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 10px 0">${POI4.map((q, k) => `<button type="button" data-a="poi4" data-v="${k}" aria-pressed="${S.poi4 === k}" style="min-height:44px;padding:4px 2px;border-radius:12px;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;${S.poi4 === k ? 'background:#ecf1f4;color:#0e1a24;border:0' : 'background:#24312B;color:#ecf1f4;border:0'}"><span class="ob-mono" style="display:flex;align-items:center;gap:4px;font-size:13px;font-weight:500"><i style="width:8px;height:8px;border-radius:9px;background:${POI4C[q.k]}"></i>${q.n}</span>${q.lb}</button>`).join('')}</div><div style="padding:10px 16px 14px;display:flex;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:16px">${f.nm}</b><span class="ob-mono" style="font-size:12px;color:#9aa8b3;flex-shrink:0">KM ${f.km}</span></div><span style="font-size:13px;color:#6FCF97">${f.sub}</span></div></div>`, T('Mode Carte'), T("De l'eau ? Une boulangerie ? Un magasin de réparation ?"), T("Où sont les prochains WC pour une pause hygiène ? Retrouve sur la carte Sillage plus de 8 millions de points dans plus de 150 pays, venus d'OpenStreetMap et complétés par les cyclistes de la communauté Sillage."), T('Régler mon Sillage'), 1); },
+  5: () => `<div class="ob-pg lt">${prog(1)}${head(T('Quel cycliste es-tu ?'), T('Tu pourras changer tes préférences dans ton espace personnel.'))}<div style="display:flex;flex-direction:column;gap:8px"><span class="ob-lab ob-sm-hide" style="color:#56636e">${T('Tes sorties · plusieurs choix')}</span>${MODES.map(([k, t, h]) => `<button type="button" class="ob-mode" data-a="mode" data-v="${k}" aria-pressed="${!!S.m[k]}"><span style="display:flex;flex-direction:column;gap:2px;flex-grow:1"><span style="font-size:16px;font-weight:700">${t}</span><span style="font-size:14px;color:#56636e">${h}</span></span><span class="ck">${S.m[k] ? svg(IC.check, ' style="width:16px;height:16px;stroke-width:3"') : ''}</span></button>`).join('')}${S.err ? `<span class="ob-err" role="alert">${S.err}</span>` : ''}</div><div style="display:grid;gap:12px"><div class="ob-box" style="padding:12px"><span class="ob-lab" style="color:#56636e">${T('Vitesse Sortie')}</span><div style="display:flex;align-items:center;justify-content:space-between"><button type="button" class="ob-round" data-a="sp" data-v="-1" aria-label="${T('Moins vite')}">−</button><span class="ob-mono" style="font-size:20px;color:#0e1a24" aria-live="polite">${S.sp}</span><button type="button" class="ob-round" data-a="sp" data-v="1" aria-label="${T('Plus vite')}">+</button></div><span class="ob-sm-hide" style="font-size:12px;color:#56636e;text-align:center">km/h</span></div></div><div style="flex-grow:1"></div><button type="button" class="ob-cta" data-a="modes">${T('Continuer')}</button></div>`,
+  6: () => { const perm = (k, ic, t, s, lb, st) => `<div class="ob-box ob-perm" style="gap:12px"><div style="display:flex;gap:14px;color:#0e1a24"><div style="width:44px;height:44px;flex-shrink:0;border-radius:12px;background:#e9eef1;display:flex;align-items:center;justify-content:center">${svg(ic)}</div><div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:17px">${t}</b><span style="font-size:14px;line-height:20px;color:#56636e">${s}</span></div></div>${st === 1 ? `<div class="ob-done">✓ ${k === 'loc' ? T('Position autorisée') : T('Alertes autorisées')}</div>` : st === 2 ? `<div class="ob-done no">${T('Refusé : tu peux changer ça dans les réglages du téléphone.')}</div>` : st === 3 ? `<div class="ob-done no">${T('Pas disponible sur ce navigateur.')}</div>` : `<button type="button" class="ob-btn" data-a="ask" data-v="${k}">${lb}</button>`}</div>`;
+    return `<div class="ob-pg lt">${prog(2)}${head(T('Deux autorisations, pas plus.'), T("Sillage s'en sert seulement pour ce qui est écrit ici."))}<div style="display:flex;flex-direction:column;gap:12px">${perm('loc', IC.pin, T('Ta position'), T("Pour te situer sur la carte et voir les points d'eau autour. Jamais en arrière-plan."), T('Autoriser la position'), S.loc)}${perm('nt', IC.bell, T('Les alertes météo'), T('Pluie ou rafales sur une sortie prévue, météo de ton Commute. Jamais de pub.'), T('Autoriser les alertes'), S.nt)}</div><div style="flex-grow:1"></div><button type="button" class="ob-cta" data-a="go" data-v="7">${T('Continuer')}</button>${S.loc && S.nt ? '' : `<button type="button" class="ob-lk" data-a="go" data-v="7" style="margin-top:-10px">${T('Plus tard, dans Réglages')}</button>`}</div>`; },
+  7: () => { const logged = !gated();
+    const soc = [socShown('apple') ? `<button type="button" class="ob-acct blk" data-a="acct" data-v="apple">${socIcon('apple')}${T('Continuer avec Apple')}</button>` : '', socShown('google') ? `<button type="button" class="ob-acct" data-a="acct" data-v="google">${socIcon('google')}${T('Continuer avec Google')}</button>` : ''].join('');
+    const prev = logged ? `<p style="font-size:13px;line-height:18px;color:#56636e;background:#e9eef1;border-radius:12px;padding:10px 12px">${T('Aperçu : tu es déjà connecté·e. Ces boutons ne changent pas ton compte, ils passent à l\'écran suivant.')}</p>` : '';
+    return `<div class="ob-pg lt">${prog(3)}${head(T('Garde tes traces.'), T('Un compte gratuit pour importer tes GPX et retrouver tes parcours.'))}${prev}<div style="display:flex;flex-direction:column;gap:10px">${soc}<button type="button" class="ob-acct" data-a="acct" data-v="email" style="background:transparent">${T('Continuer avec un e-mail')}</button></div><div style="flex-grow:1"></div></div>`; },
+  8: () => { const ch = [...MODES.filter(m => S.m[m[0]]).map(m => m[1]), S.sp + ' km/h'];
+    return `<div class="ob-pg lt" style="padding-top:calc(env(safe-area-inset-top) + 40px)"><div style="display:flex;flex-direction:column;gap:14px"><div style="width:64px;height:64px;border-radius:99px;background:#f5b400;color:#0e1a24;display:flex;align-items:center;justify-content:center">${svg(IC.check, ' style="width:30px;height:30px"')}</div><h1>${T("C'est prêt.")}</h1><div style="display:flex;flex-wrap:wrap;gap:6px;color:#0e1a24">${ch.map(c => `<span class="ob-chip">${esc(c)}</span>`).join('')}</div></div><div style="display:flex;flex-direction:column;gap:10px"><span class="ob-lab" style="color:#56636e">${T('Par quoi tu commences ?')}</span><button type="button" class="ob-opt blk" data-a="end" data-v="import"><span style="color:#f5b400">${svg(IC.down)}</span><span><b>${T('Importer un GPX')}</b><span>${T('Depuis Fichiers, WhatsApp, un e-mail…')}</span></span></button><button type="button" class="ob-opt" data-a="end" data-v="app">${svg(IC.map)}<span><b>${T("Découvrir l'app")}</b><span>${T('Tes modes, ta carte, tes réglages')}</span></span></button></div></div>`; }
+};
+
+function save(extra) {
+  const o = { v: 1, at: new Date().toISOString(), modes: Object.keys(S.m).filter(k => S.m[k]), speed: S.sp, loc: S.loc, notif: S.nt, ...extra };
+  try { localStorage.setItem('pmr-onb', JSON.stringify(o)); } catch (e) {}
+}
+function applyPrefs() { // vitesse Sortie et premier mode choisi
+  if (S.sp !== SPEED0) {
+    const sp = document.getElementById('speed');
+    if (body.dataset.mode === 'ride' && sp && !gated()) { sp.value = S.sp; sp.dispatchEvent(new Event('input', { bubbles: true })); sp.dispatchEvent(new Event('change', { bubbles: true })); }
+    else { try { const o = JSON.parse(localStorage.getItem('pmr-opt') || '{}') || {}; o.speed = S.sp; localStorage.setItem('pmr-opt', JSON.stringify(o)); } catch (e) {} }
+  }
+  if (!gated()) { const m = ['ride', 'ultra', 'taf'].find(k => S.m[k]); if (m && body.dataset.mode !== m) { const t = document.querySelector(`.tabbar [data-mode="${m}"]`); if (t) t.click(); } }
+}
+function close() { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } dlg.hidden = true; }
+function render(keepFocus) {
+  ph.innerHTML = P[S.i]();
+  { const h = ph.querySelector('h1,p'); if (h && !keepFocus) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} } }
+}
+function go(n) { if (n === S.i) return; S.hist.push(S.i); S.i = n; S.err = ''; render(); }
+async function ask(k) {
+  if (k === 'loc') {
+    if (!navigator.geolocation) { S.loc = 3; render(); return; }
+    navigator.geolocation.getCurrentPosition(() => { S.loc = 1; render(); }, e => { S.loc = e && e.code === 1 ? 2 : 1; render(); }, { timeout: 15000, maximumAge: 600000 });
+    return;
+  }
+  try {
+    const FM = window.SILLAGE_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging;
+    if (FM) { const r = await FM.requestPermissions(); S.nt = r && r.receive === 'granted' ? 1 : 2; }
+    else if ('Notification' in window) { const r = await Notification.requestPermission(); S.nt = r === 'granted' ? 1 : 2; }
+    else S.nt = 3;
+  } catch (e) { S.nt = 3; }
+  render();
+}
+ph.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || !ph.contains(b)) return;
+  const a = b.dataset.a, v = b.dataset.v;
+  if (a === 'go') go(+v);
+  else if (a === 'next') go(S.i === 4 ? 5 : S.i + 1);
+  else if (a === 'back') { S.i = S.hist.length ? S.hist.pop() : 4; S.err = ''; render(); }
+  else if (a === 'poi4') { S.poi4 = +v; render(true); }
+  else if (a === 'mode') { S.m[v] = S.m[v] ? 0 : 1; S.err = ''; render(true); }
+  else if (a === 'modes') { if (!S.m.ride && !S.m.ultra && !S.m.taf) { S.err = T('Choisis au moins un mode.'); render(true); } else go(6); }
+  else if (a === 'sp') { S.sp = Math.max(10, Math.min(45, S.sp + +v)); render(true); }
+  else if (a === 'ask') ask(v);
+  else if (a === 'have') { save({ skip: 'déjà un compte' }); close(); }
+  else if (a === 'acct') {
+    if (!gated()) { go(8); return; } // aperçu, déjà connecté·e
+    save(); applyPrefs(); close();
+    if (v === 'email') { const g = document.getElementById('gateEmailGo'); if (g) g.click(); }
+    else { const g = document.querySelector(`#gate [data-soc="${v}"]`); if (g) g.click(); }
+  }
+  else if (a === 'end') {
+    save(); applyPrefs(); close();
+    if (v === 'import') { const f = document.getElementById('file'); if (f) f.click(); }
+  }
+});
+let x0 = null, y0 = null;
+ph.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+ph.addEventListener('touchend', e => { if (x0 == null || S.i < 2 || S.i > 4) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return; if (dx < 0) go(S.i === 4 ? 5 : S.i + 1); else if (S.i > 2) go(S.i - 1); });
+dlg.addEventListener('cancel', e => e.preventDefault()); // Échap ne ferme pas l'onboarding en plein milieu
+dlg.hidden = false; dlg.setAttribute('open', ''); render();
 })();
 </script>
 </body>
