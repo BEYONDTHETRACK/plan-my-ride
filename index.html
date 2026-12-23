@@ -12117,8 +12117,14 @@ function applyPrefs() { // vitesse Sortie et premier mode choisi
   if (!gated()) { const m = ['ride', 'ultra', 'taf'].find(k => S.m[k]); if (m && body.dataset.mode !== m) { const t = document.querySelector(`.tabbar [data-mode="${m}"]`); if (t) t.click(); } }
 }
 function close() { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } dlg.hidden = true; }
+let shown = 0; // écran affiché : l'animation d'entrée ne joue qu'en changeant d'écran, pas à chaque choix (sinon flash du fond noir)
 function render(keepFocus) {
+  const old = shown === S.i ? ph.querySelector('.ob-pg') : null, top = old ? old.scrollTop : 0;
   ph.innerHTML = P[S.i]();
+  const pg = ph.querySelector('.ob-pg');
+  if (old) { pg.style.animation = 'none'; pg.scrollTop = top; }
+  ph.style.background = pg.classList.contains('lt') ? '#f3f5f6' : ''; // même fond que l'écran : pas de noir entre deux écrans clairs
+  shown = S.i;
   { const h = ph.querySelector('h1,p'); if (h && !keepFocus) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} } }
 }
 function go(n) { if (n === S.i) return; S.hist.push(S.i); S.i = n; S.err = ''; render(); }
