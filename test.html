@@ -14040,8 +14040,14 @@ function pickList() {
 function pickSheet() {
   return `<div class="ob-pick" role="dialog" aria-modal="true" aria-label="${esc(T('Pays des POI'))}"><div style="display:flex;align-items:center;gap:8px;min-height:44px"><button type="button" class="ob-back" data-a="pickx" aria-label="${T('Fermer')}">${svg(IC.back)}</button><h2 style="margin:0;font:800 22px/28px var(--f-display);color:#0e1a24">${T('Pays des POI')}</h2></div><p style="font-size:14px;line-height:20px;color:#56636e">${T('{0} pays et territoires couverts. Le compte gratuit inclut les points d\'un pays.').replace('{0}', CTRY.length)}</p><input id="onbQ" type="search" value="${esc(S.q)}" placeholder="${esc(T('Chercher un pays'))}" aria-label="${esc(T('Chercher un pays'))}" autocomplete="off" style="padding:0 12px;width:100%;box-sizing:border-box"><div class="ob-conts" role="group" aria-label="${esc(T('Continent'))}">${CONTS.map(c => `<button type="button" data-a="cont" data-v="${c[0]}" aria-pressed="${S.cont === c[0]}">${c[1]}</button>`).join('')}</div><div id="onbList" class="ob-clist" role="radiogroup" aria-label="${esc(T('Pays'))}">${pickList()}</div></div>`;
 }
+let shown = 0; // écran affiché : l'animation d'entrée ne joue qu'en changeant d'écran, pas à chaque choix (sinon flash du fond noir)
 function render(keepFocus) {
+  const old = shown === S.i ? ph.querySelector('.ob-pg') : null, top = old ? old.scrollTop : 0;
   ph.innerHTML = P[S.i]() + (S.pick && S.i === 5 ? pickSheet() : '');
+  const pg = ph.querySelector('.ob-pg');
+  if (old) { pg.style.animation = 'none'; pg.scrollTop = top; }
+  ph.style.background = pg.classList.contains('lt') ? '#f3f5f6' : ''; // même fond que l'écran : pas de noir entre deux écrans clairs
+  shown = S.i;
   const q = document.getElementById('onbQ'); if (q) { q.oninput = e => { S.q = e.target.value; document.getElementById('onbList').innerHTML = pickList(); ph.querySelectorAll('.ob-conts button').forEach(x => x.setAttribute('aria-pressed', !S.q.trim() && x.dataset.v === S.cont)); }; if (!keepFocus) { const h = ph.querySelector('.ob-pick h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } } }
   const inp = document.getElementById('onbCode'); if (inp) inp.oninput = e => { const v = e.target.value.toUpperCase().replace(/\s+/g, ''); S.code = v; if (S.err || S.ok) { S.err = ''; S.ok = 0; render(true); } else e.target.value = v; };
   if (keepFocus && inp) { const n = document.getElementById('onbCode'); n.focus(); n.setSelectionRange(S.code.length, S.code.length); }
