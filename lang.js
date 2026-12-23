@@ -1226,6 +1226,12 @@ window.PMR_I18N = {
     /* pluie animée et radar de pluie (11/12/2026) */
     "Pluie animée": "Animated rain",
     "Radar de pluie": "Rain radar",
+    "Soleil animé": "Animated sun",
+    "Météo à": "Weather at",
+    "Ciel à": "Sky at",
+    "chargement du ciel…": "loading the sky…",
+    "soleil animé indisponible": "animated sun unavailable",
+    "Soleil animé : soleils là où il est prévu à l'heure du curseur, plus petits dans les éclaircies · la nuit, une lune = ciel dégagé": "Animated sun: suns where sunshine is forecast at the slider time, smaller in sunny spells · at night, a moon = clear sky",
     "Vent et pluie à": "Wind and rain at",
     "Pluie à": "Rain at",
     "chargement de la pluie…": "loading the rain…",
