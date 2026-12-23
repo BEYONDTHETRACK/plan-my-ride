@@ -293,5 +293,6 @@ Reporté dans `index.html` par fusion à trois voies (`git merge-file`, base = t
 
 ### Carte : toutes les pastilles de points (23/12/2026)
 - Ajout de `commerce` (boucherie, traiteur, kiosque), `hebergement`, `pharmacie`, et de `atm` hors test : 15 types. Données déjà dans les packs et la base ; `PM_NEWT` les lit dans les packs même là où la base couvre. Cache Overpass passé de `pm1|` à `pm2|`.
-- Les trois premiers ne sont pas proposés dans « Ajouter » (`PM_ADD`) : la contrainte `poi_type_check` de la table `poi` ne les accepte pas.
+- Build 27, même jour, choix d'Antoine : pastille `commerce` (« Traiteur ») retirée, 14 types. `pmType()` range boucheries et traiteurs avec `epicerie`, renommé « Alimentation » (« Food » en anglais), biergarten avec Café ; les kiosques ne sont plus affichés sur la Carte (journaux ou nourriture : les données ne le disent pas). La page Ultra et la base ne changent pas. Cache Overpass : `pm3|`. Badge « Pain » renommé « Boulangerie », avec un croissant. Sur téléphone, la largeur d'un badge suit son nom (`min-width:12.5%`).
+- `hebergement` et `pharmacie` ne sont pas proposés dans « Ajouter » (`PM_ADD`) : la contrainte `poi_type_check` de la table `poi` ne les accepte pas.
 - Logos validés par Antoine le 23/12/2026, en ligne dans `index.html` et dans l'app (builds iOS 26, Android 20).

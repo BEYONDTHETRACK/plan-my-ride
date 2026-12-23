@@ -1164,8 +1164,8 @@ $('noAdm').addEventListener('change', e => { S.noAdm = e.target.checked; renderA
    l'admin choisit le bon, compose le point fusionné champ par champ, puis poi_merge : le point Sillage validé remplace le point OSM. */
 const PT = {
   fontaine: ['Eau potable', '#1c87d6', 'M12 3C9 8 6 11 6 15a6 6 0 0 0 12 0c0-4-3-7-6-12z'],
-  boulangerie: ['Boulangerie', '#b87a0e', 'M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v7H4zM8.5 11v3M12 11v3M15.5 11v3'],
-  epicerie: ['Épicerie', '#2f9e5a', 'M4 9h16l-2 10H6zM8 9l3-5M16 9l-3-5M10 13v3M14 13v3'],
+  boulangerie: ['Boulangerie', '#b87a0e', 'M8.5 6.5Q12 4 15.5 6.5L14.3 13.5Q12 12.5 9.7 13.5zM8.5 6.5Q4.5 7.5 3.5 12L7 15.5Q8 14 9.7 13.5M15.5 6.5Q19.5 7.5 20.5 12L17 15.5Q16 14 14.3 13.5M3.5 12Q2 15 3 18.5Q5.5 18 7 15.5M20.5 12Q22 15 21 18.5Q18.5 18 17 15.5'],
+  epicerie: ['Alimentation', '#2f9e5a', 'M4 9h16l-2 10H6zM8 9l3-5M16 9l-3-5M10 13v3M14 13v3'],
   bivouac: ['Bivouac', '#7048c8', 'M3 20 12 4l9 16zM12 4v16M9 20l3-6 3 6'],
   abri: ['Abri', '#8a6a3e', 'M3 11l9-7 9 7M6 9v11h12V9M10 20v-5h4v5'],
   cafe: ['Café · resto', '#e2602a', 'M5 9h11v5a5 5 0 0 1-11 0zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3'],
@@ -1202,7 +1202,8 @@ function pClassify(t) {
   if (a === 'fuel') return 'carburant';
   if (/^(hotel|motel|hostel|guest_house|chalet)$/.test(tr)) return 'hebergement';
   if (a === 'pharmacy') return 'pharmacie';
-  if (/^(butcher|deli|kiosk)$/.test(s) || a === 'biergarten') return 'commerce';
+  if (s === 'butcher' || s === 'deli') return 'epicerie';
+  if (a === 'biergarten') return 'cafe';
   return null;
 }
 function pKind(t) {
