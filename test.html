@@ -9492,7 +9492,7 @@ $('#pwForm').addEventListener('submit', async e => {
 // retour du lien « Mot de passe oublié ? » : le client Supabase lit le jeton dans l'adresse et demande le nouveau mot de passe
 if (/type=recovery/.test(location.hash)) sbClient().catch(() => {});
 $('#logoutLink').addEventListener('click', async e => {
-  e.preventDefault();
+  e.preventDefault(); await wgClear();
   try { const sb = await sbClient(); await sb.auth.signOut({ scope: 'local' }); } catch (err) {}
   try { localStorage.removeItem(SB_TOKEN_KEY); } catch (err) {}
   location.reload();
@@ -10448,8 +10448,37 @@ async function rwSync(id, w) {
     await sb.from('ride_plans').upsert({ user_id: SB_UID, route_id: id, date: w.date, time: w.time, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris',
       lang: LANG, dist: UNITS.mi ? 'mi' : 'km', temp: UNITS.f ? 'f' : 'c', page: location.origin + location.pathname,
       speed: +o.speed || null, vam: +o.vam || null, notified_at: null, updated_at: new Date().toISOString() }, { onConflict: 'user_id,route_id' });
+    wgReload();
   } catch (e) {}
 }
+/* Widgets iPhone « Prochaine sortie » et « Commute » (23/12/2026, demande d'Antoine). Ils lisent la météo eux-mêmes auprès de la
+   fonction `widget`, avec une clé propre au téléphone (window.sillageWidget, native.js, app iPhone seulement) rangée dans son
+   trousseau. pmr-wg garde le compte et la clé pour la supprimer à la déconnexion ; clé refaite tous les 30 jours. */
+const wgGet = () => { try { return JSON.parse(localStorage.getItem('pmr-wg') || 'null'); } catch (e) { return null; } };
+const wgCall = (body, headers) => fetch(SB_URL + '/functions/v1/widget', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, ...headers }, body: JSON.stringify(body) });
+function wgReload() { if (window.sillageWidget) window.sillageWidget.reload().catch(() => {}); }
+async function wgSync() {
+  if (!window.sillageWidget) return;
+  const w = wgGet();
+  if (GUEST || !hasSbToken()) return wgClear();
+  try {
+    const sb = await sbIfLogged(); if (!sb || !SB_UID) return;
+    if (w && w.uid === SB_UID && Date.now() - w.at < 30 * 864e5) return wgReload();
+    if (w) await wgClear();
+    const { data } = await sb.auth.getSession(), jwt = data?.session?.access_token; if (!jwt) return;
+    const r = await wgCall({ action: 'token' }, { Authorization: 'Bearer ' + jwt }); if (!r.ok) return;
+    const { token } = await r.json(); if (!token) return;
+    await window.sillageWidget.save(token);
+    localStorage.setItem('pmr-wg', JSON.stringify({ uid: SB_UID, token, at: Date.now() }));
+  } catch (e) {}
+}
+async function wgClear() { // déconnexion : la clé quitte le téléphone et le serveur, les widgets se vident
+  const w = wgGet(); if (!w || !window.sillageWidget) return;
+  try { localStorage.removeItem('pmr-wg'); } catch (e) {}
+  try { await window.sillageWidget.clear(); } catch (e) {}
+  try { await wgCall({ action: 'revoke' }, { 'x-widget-token': w.token }); } catch (e) {}
+}
+setTimeout(wgSync, 6000);
 function rwApply(id) { // avant le calcul : remet la date et l'heure gardées pour cette trace, et son km de départ (0 sinon)
   const w0 = rwAll()[id]; fromSet(w0 && !window.PMR_ALERT_LINK ? w0.from : 0);
   if (S.mode === 'taf' || window.PMR_ALERT_LINK) return false;
@@ -11236,14 +11265,14 @@ async function tafSyncNow() {
   try {
     const sb = await sbIfLogged(); if (!sb || !SB_UID) return;
     const fx = tafFixed(), go = fx && LIB.list.find(x => x.id === fx.go && x.remote), ret = fx && fx.ret && LIB.list.find(x => x.id === fx.ret && x.remote);
-    if (!go) { await sb.from('commute_alerts').update({ enabled: false, updated_at: new Date().toISOString() }).eq('user_id', SB_UID); return; }
+    if (!go) { await sb.from('commute_alerts').update({ enabled: false, route_go: null, updated_at: new Date().toISOString() }).eq('user_id', SB_UID); return; }
     let o = {}; try { o = JSON.parse(localStorage.getItem('pmr-opt-taf') || '{}') || {}; } catch (e) {}
     o = { ...MODE_DEF.taf, ...o };
     const row = { user_id: SB_UID, enabled: tafAlOn(), route_go: go.id, route_ret: ret ? ret.id : null, go_time: o.time || '07:45', go_mode: o.tafGoMode === 'arr' ? 'arr' : 'dep',
       margin: Math.round(+o.tafMargin || 0), back_time: o.tafBack || '17:30', per_day: !!o.tafPerDay, days: o.tafDays && typeof o.tafDays === 'object' ? o.tafDays : null,
       speed: +o.speed || null, vam: +o.vam || null, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris', lang: LANG,
       dist: UNITS.mi ? 'mi' : 'km', temp: UNITS.f ? 'f' : 'c', page: location.origin + location.pathname, updated_at: new Date().toISOString() };
-    await sb.from('commute_alerts').upsert(row, { onConflict: 'user_id' });
+    await sb.from('commute_alerts').upsert(row, { onConflict: 'user_id' }); wgReload();
   } catch (e) {}
 }
 setTimeout(() => { if (!GUEST) tafSync(); }, 10000); // à l'ouverture de l'app : le compte suit les réglages de ce téléphone
@@ -12623,6 +12652,21 @@ async function pmOpen() {
   }, 30);
 }
 $('#tabMap').addEventListener('click', pmOpen);
+// Widget iPhone « Ajouter un point ici » (23/12/2026) : native.js reçoit cc.sillage.app://poi et appelle cette fonction.
+// La Carte s'ouvre, se place sur la position du moment, puis l'ajout commence à l'étape « Où est ce point ? ».
+// Position introuvable ou refusée : l'ajout commence là où est la carte, on place le repère à la main.
+window.sillagePoi = async function () {
+  if (PM.placing) { pageOpen('mapPage', '#tabMap'); return; } // un ajout est déjà en cours : on le garde
+  await pmOpen(); if (!PM.map || $('#mapPage').hidden) return;
+  if (!pmCanWrite()) return pmGuestSheet();
+  await new Promise(r => setTimeout(r, 60)); // laisse pmOpen recadrer la carte
+  const pos = await new Promise(r => { if (!navigator.geolocation) return r(null);
+    navigator.geolocation.getCurrentPosition(r, () => r(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 }); });
+  if ($('#mapPage').hidden || PM.placing) return; // page quittée ou ajout lancé à la main pendant la recherche
+  if (pos) { pmLocStart(); pmLocFix(pos); PM.map.setView([pos.coords.latitude, pos.coords.longitude], Math.max(PM.map.getZoom(), 17), { animate: false }); }
+  else pmFlash(T("Position introuvable : déplace la carte pour placer le point"), 5000);
+  pmAddStart();
+};
 $('#mapSoonOk').addEventListener('click', () => $('#mapSoonDlg').close());
 $('#mapSoonX').addEventListener('click', () => $('#mapSoonDlg').close());
 $('#pmRoute').addEventListener('click', pmFitRoute);

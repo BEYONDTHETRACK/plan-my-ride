@@ -8,5 +8,10 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)cc.sillage.app</string>
+		<string>$(AppIdentifierPrefix)cc.sillage.app.shared</string>
+	</array>
 </dict>
 </plist>

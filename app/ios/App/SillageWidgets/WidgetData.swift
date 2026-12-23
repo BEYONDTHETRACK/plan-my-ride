@@ -1,0 +1,139 @@
+import Foundation
+import Security
+import WidgetKit
+
+// Données des widgets « Prochaine sortie » et « Commute » : réponse de la fonction Supabase `widget` (textes déjà prêts).
+// La clé du téléphone est rangée par l'app dans le trousseau partagé (SillageWidgetPlugin, SceneDelegate.swift).
+struct Weather: Decodable {
+    let lvl: Int
+    let txt: String
+    let short: String
+    let temp: String
+    let rain: String
+    let wind: String
+    let windKind: String
+    let sky: String
+
+    var skySymbol: String {
+        switch sky {
+        case "sun": return "sun.max.fill"
+        case "moon": return "moon.stars.fill"
+        case "rain": return "cloud.rain.fill"
+        case "snow": return "cloud.snow.fill"
+        default: return "cloud.fill"
+        }
+    }
+}
+
+struct RideInfo: Decodable {
+    let name: String
+    let when: String
+    let whenShort: String
+    let url: String
+    let note: String?
+    let wx: Weather?
+}
+
+struct RidePayload: Decodable {
+    let at: Double
+    let next: Double
+    let ride: RideInfo?
+}
+
+struct CommuteLeg: Decodable {
+    let label: String
+    let past: Bool
+    let wx: Weather?
+}
+
+struct CommuteInfo: Decodable {
+    let title: String
+    let day: String
+    let go: CommuteLeg
+    let back: CommuteLeg
+    let url: String
+}
+
+struct CommutePayload: Decodable {
+    let at: Double
+    let next: Double
+    let commute: CommuteInfo?
+}
+
+enum WidgetState<Payload> {
+    case ready(Payload, stale: Bool)
+    case signedOut
+    case offline
+}
+
+enum WidgetAPI {
+    private static let endpoint = URL(string: "https://bsypkdsnhiepvcnhmfsm.supabase.co/functions/v1/widget")!
+
+    // Prochaine demande à iOS : celle conseillée par le serveur, ou dans 30 min si la météo n'a pas pu être lue.
+    static func load<Payload: Decodable>(_ type: Payload.Type, kind: String) async -> WidgetState<Payload> {
+        guard let token = WidgetToken.read() else {
+            removeCache(kind)
+            return .signedOut
+        }
+        var request = URLRequest(url: endpoint, timeoutInterval: 25)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(token, forHTTPHeaderField: "x-widget-token")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["action": "data", "kind": kind])
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 401 {
+                removeCache(kind)
+                return .signedOut
+            }
+            if status == 200 {
+                let payload = try JSONDecoder().decode(Payload.self, from: data)
+                if let file = cacheFile(kind) { try? data.write(to: file, options: .atomic) }
+                return .ready(payload, stale: false)
+            }
+        } catch {
+            // hors réseau ou réponse illisible : dernière réponse gardée, ci-dessous
+        }
+        if let file = cacheFile(kind), let data = try? Data(contentsOf: file),
+           let payload = try? JSONDecoder().decode(Payload.self, from: data) {
+            return .ready(payload, stale: true)
+        }
+        return .offline
+    }
+
+    private static func cacheFile(_ kind: String) -> URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("widget-\(kind).json")
+    }
+
+    private static func removeCache(_ kind: String) {
+        if let file = cacheFile(kind) { try? FileManager.default.removeItem(at: file) }
+    }
+}
+
+enum WidgetToken {
+    static func read() -> String? {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "SillageKeychainGroup") as? String else { return nil }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "cc.sillage.app.widget",
+            kSecAttrAccount as String: "token",
+            kSecAttrAccessGroup as String: group,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+}
+
+// « Météo de 07:10 » quand la dernière mise à jour a échoué.
+func staleText(_ at: Double) -> String {
+    let time = Date(timeIntervalSince1970: at).formatted(date: .omitted, time: .shortened)
+    return tr("Météo de \(time)", "Weather from \(time)")
+}
+
+func nextDate(_ seconds: Double, stale: Bool) -> Date {
+    Date().addingTimeInterval(stale ? 1800 : max(900, seconds))
+}

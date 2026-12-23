@@ -1591,6 +1591,7 @@ window.PMR_I18N = {
     "Orienter la carte dans mon sens de déplacement": "Turn the map to my direction of travel",
     "Localisation refusée : autorise-la dans les réglages de ton navigateur ou de ton téléphone": "Location denied: allow it in your browser or phone settings",
     "Position introuvable pour l'instant, on continue d'essayer…": "Can't find your position yet, still trying…",
+    "Position introuvable : déplace la carte pour placer le point": "Position not found: move the map to place the point",
     "La carte ne peut pas tourner ici (connexion requise)": "The map can't rotate here (connection required)",
     "Carte orientée dans ton sens de déplacement": "Map turned to your direction of travel",
     "Nord en haut": "North up",

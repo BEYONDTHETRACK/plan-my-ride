@@ -292,10 +292,47 @@
       else if (++tries > 120) clearInterval(t);
     }, 250);
   }
+  // Widget iPhone « Ajouter un point ici » (23/12/2026) : cc.sillage.app://poi → window.sillagePoi (Carte à la position, ajout ouvert).
+  // La demande est gardée une minute : au retour après 1 h, la page se recharge et la perdrait sinon.
+  var poiAt = 0;
+  function openPoi(launch) {
+    if (Date.now() - poiAt < 3000) return; // même toucher annoncé deux fois (événement + adresse de lancement)
+    try { if (launch && sessionStorage.getItem('sillage-poi')) return; sessionStorage.setItem('sillage-poi', '1'); sessionStorage.setItem('sillage-poi-todo', String(Date.now())); } catch (e) {}
+    poiAt = Date.now(); runPoi();
+  }
+  function runPoi() {
+    var tries = 0, t = setInterval(function () {
+      tries++;
+      if (typeof window.sillagePoi === 'function' && !document.body.classList.contains('gated') && (window.SILLAGE_BOOTED || tries > 24)) {
+        clearInterval(t); try { sessionStorage.removeItem('sillage-poi-todo'); } catch (e) {}
+        window.sillagePoi();
+      } else if (tries > 240) clearInterval(t);
+    }, 250);
+  }
+  try { if (Date.now() - Number(sessionStorage.getItem('sillage-poi-todo') || 0) < 60000) { poiAt = Date.now(); runPoi(); } } catch (e) {}
+  // Widgets « Prochaine sortie » et « Commute » : cc.sillage.app://ride?route=…&date=…&time=… et cc.sillage.app://commute?open=taf
+  // → la page avec ces paramètres, comme un lien de notification. Sans paramètre : l'app s'ouvre, rien de plus.
+  var wlAt = 0;
+  function widgetLink(url, launch) {
+    if (Date.now() - wlAt < 3000) return;
+    try { if (launch && sessionStorage.getItem('sillage-wlink') === url) return; sessionStorage.setItem('sillage-wlink', url); } catch (e) {}
+    wlAt = Date.now();
+    var i = url.indexOf('?'); if (i > 0) location.replace(location.pathname + url.slice(i));
+  }
   function onUrl(url, launch) {
+    if (/^cc\.sillage\.app:\/\/(ride|commute)\b/i.test(url || '')) { widgetLink(url, launch); return true; }
+    if (/^cc\.sillage\.app:\/\/poi\b/i.test(url || '')) { openPoi(launch); return true; }
     if (/^(file|content):/i.test(url || '')) { openGpx(url, launch); return true; }
     if (/^cc\.sillage\.app:\/\/garmin\b/i.test(url || '')) { garminBack(url, launch); return true; }
     return false;
+  }
+  // Widgets iPhone (plugin SillageWidget, SceneDelegate.swift) : la page y range la clé des widgets et les fait rafraîchir.
+  if (platform === 'ios' && Cap.isPluginAvailable && Cap.isPluginAvailable('SillageWidget')) {
+    window.sillageWidget = {
+      save: function (token) { return Cap.nativePromise('SillageWidget', 'save', { token: token }); },
+      clear: function () { return Cap.nativePromise('SillageWidget', 'clear', {}); },
+      reload: function () { return Cap.nativePromise('SillageWidget', 'reload', {}); }
+    };
   }
   // iPhone : connexion Garmin dans la fenêtre du système (plugin SillageAuth, SceneDelegate.swift). iOS la referme dès que
   // garmin-callback.html renvoie vers cc.sillage.app:// : ni Safari, ni question « Ouvrir dans Sillage ? » au retour.

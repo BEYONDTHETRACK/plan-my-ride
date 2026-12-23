@@ -1,6 +1,8 @@
 import UIKit
 import Capacitor
 import AuthenticationServices
+import Security
+import WidgetKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -24,10 +26,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
-// Pont Capacitor avec, en plus, le plugin maison ci-dessous.
+// Pont Capacitor avec, en plus, les plugins maison ci-dessous.
 class SillageViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(SillageAuthPlugin())
+        bridge?.registerPluginInstance(SillageWidgetPlugin())
     }
 }
 
@@ -70,5 +73,56 @@ class SillageAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresent
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         return bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+}
+
+// Widgets (23/12/2026) : range la clé des widgets dans le trousseau partagé avec la cible SillageWidgets et leur demande
+// de se rafraîchir. Appelée par native.js (window.sillageWidget). Rien d'autre du compte n'est partagé.
+@objc(SillageWidgetPlugin)
+class SillageWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "SillageWidgetPlugin"
+    let jsName = "SillageWidget"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "reload", returnType: CAPPluginReturnPromise)
+    ]
+
+    private func item() -> [String: Any]? {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "SillageKeychainGroup") as? String else { return nil }
+        return [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "cc.sillage.app.widget",
+            kSecAttrAccount as String: "token",
+            kSecAttrAccessGroup as String: group
+        ]
+    }
+
+    @objc func save(_ call: CAPPluginCall) {
+        guard let token = call.getString("token"), let data = token.data(using: .utf8), var query = item() else {
+            call.reject("Clé absente", "INVALID")
+            return
+        }
+        SecItemDelete(query as CFDictionary)
+        query[kSecValueData as String] = data
+        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let status = SecItemAdd(query as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            call.reject("Trousseau : \(status)", "FAILED")
+            return
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
+
+    @objc func clear(_ call: CAPPluginCall) {
+        if let query = item() { SecItemDelete(query as CFDictionary) }
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
+
+    @objc func reload(_ call: CAPPluginCall) {
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
     }
 }
