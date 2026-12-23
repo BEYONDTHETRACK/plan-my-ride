@@ -1216,6 +1216,34 @@ body.pm-placing .pm-loc{bottom:16px}
 .pm-pin.pend{position:relative}
 .pm-pin.osm.ver{position:relative;border-style:solid;background:color-mix(in srgb,var(--c) 26%,rgba(255,255,255,.75))}
 .pm-pin.osm.ver::after{content:"";position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:999px;border:2px solid #fff;background:var(--tail) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/9px no-repeat}
+/* Un point OpenStreetMap confirmé par un·e cycliste devient un POI Sillage (15/12/2026, demande d'Antoine) : même
+   repère plein que les points des cyclistes (la coche verte reste), fiche « POI Sillage » avec la mention d'origine OpenStreetMap
+   (attribution demandée par la licence ODbL : à garder). */
+#pmMap .pm-pin.osm.ver{background:var(--c);border:2.5px solid #fff;box-shadow:0 0 0 1px var(--c),0 3px 8px rgba(14,26,36,.25)}
+#pmMap .pm-pin.osm.ver svg{width:19px;height:19px;stroke:#fff}
+.pm-src .src-sil{display:none}
+.pm-badges.sil .src-osm{display:none}
+.pm-badges.sil .src-sil{display:inline}
+.pm-badges.sil .src-sil b{color:var(--ink)}
+.pm-badges.sil .pm-tb.osm{background:var(--c);border:0;color:#fff}
+/* Carte allégée (15/12/2026, demande d'Antoine sur téléphone) : plus de bouton « Fermer » (les onglets suffisent),
+   recherche de ville dans l'en-tête à côté du titre, sources des points (OpenStreetMap / Par les cyclistes) derrière une pastille
+   #pmSrcBtn de la colonne de droite sur téléphone ; « Ajouter » reste en bas. */
+#mapPage .pg-x{display:none}
+#mapPage .pm-top{position:relative;z-index:7}
+#mapPage .pm-top .lp-head h2{white-space:nowrap}
+#mapPage .pm-top .lp-head{gap:8px}
+#mapPage .pm-hbtn:not(:has(#pmAll:not([hidden]))){display:none}
+@media (max-width:420px){#mapPage .pm-search input{font-size:15px}#mapPage .pm-search{padding:0 10px;gap:6px}}
+#mapPage .pm-search{position:relative;left:auto;right:auto;top:auto;bottom:auto;flex:1 1 0;min-width:0;width:auto;max-width:340px;margin-left:auto;height:42px;padding:0 12px;gap:8px;box-shadow:none}
+#mapPage .pm-qlist{top:calc(100% + 8px);bottom:auto;left:auto;right:0;width:min(320px,calc(100vw - 24px));z-index:20}
+.pm-srcb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.pm-swl{flex:none;color:var(--ink)}
+.pm-legend button[aria-pressed="false"] .pm-swl{opacity:.35}
+.pm-srcb.off{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+/* la pastille et sa légende dépliante valent aussi sur ordinateur (15/12/2026) : en mode tracé les sources sont masquées à l'ouverture, il faut pouvoir les rallumer partout */
+#mapPage .pm-legend{display:none;left:auto;right:66px;bottom:auto;top:var(--leg-top,120px);width:250px;flex-direction:column;z-index:6}
+#mapPage .pm-mapwrap.leg-open .pm-legend{display:flex}
 .pm-ver{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--tail-t)}
 .pm-ver svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .pm-pin.pend::after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:999px;background:var(--brand);border:2px solid #fff}
@@ -2217,7 +2245,9 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
 </section>
 <section class="libpage pm-page" id="mapPage" hidden aria-labelledby="pmTitle">
   <div class="pm-top">
-    <div class="lp-head"><h2 id="pmTitle">Points utiles</h2><span class="pm-hbtn"><button type="button" class="btn small pm-all" id="pmAll" hidden>Tout afficher</button><button type="button" class="btn small pg-x">Fermer</button></span></div>
+    <div class="lp-head"><h2 id="pmTitle">Points utiles</h2>
+      <div class="pm-search" id="pmSearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pmQ" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off" enterkeyhint="search"><ul class="pm-qlist" id="pmQList" hidden></ul></div>
+      <span class="pm-hbtn"><button type="button" class="btn small pm-all" id="pmAll" hidden>Tout afficher</button><button type="button" class="btn small pg-x">Fermer</button></span></div>
     <div class="pm-chips" id="pmChips" role="group" aria-label="Types de points"></div>
   </div>
   <div class="pm-mapwrap">
@@ -2227,13 +2257,13 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
       <button type="button" class="pm-round pm-cmp" id="pmCompass" aria-haspopup="menu" aria-expanded="false" aria-controls="pmOri" aria-label="Orientation de la carte : nord toujours en haut" title="Nord toujours en haut · toucher pour changer"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="n" d="M12 2.5l3.6 9.5H8.4z"/><path class="s" d="M12 21.5L8.4 12h7.2z"/></svg><span class="pm-cb" aria-hidden="true"></span></button>
       <button type="button" class="pm-round" id="pmRoute" aria-label="Recentrer sur mon parcours" title="Recentrer sur mon parcours" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h4"/><path d="M18 3.5a2.5 2.5 0 0 1 2.5 2.5c0 2-2.5 4.5-2.5 4.5S15.5 8 15.5 6A2.5 2.5 0 0 1 18 3.5z"/></svg></button>
     <button type="button" class="pm-round pm-loc" id="pmLocate" aria-label="Me localiser" title="Me localiser"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="pm-cross"><circle cx="12" cy="12" r="6.5"/><circle class="pm-dot" cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g><path class="pm-nav" d="M12 2.5l7 18-7-4-7 4z"/></svg></button>
+      <button type="button" class="pm-round pm-srcb" id="pmSrcBtn" aria-expanded="false" aria-controls="pmLegend" aria-label="Sources des points" title="Sources des points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button>
     </div>
     <div class="pm-ori" id="pmOri" role="menu" aria-label="Orientation de la carte" hidden></div>
-    <div class="pm-legend" role="group" aria-label="Sources des points">
+    <div class="pm-legend" id="pmLegend" role="group" aria-label="Sources des points">
       <button type="button" id="pmSrcOsm" aria-pressed="true"><span class="pm-sw osm" aria-hidden="true"></span><span><b>OpenStreetMap</b><small id="pmCntOsm"></small></span></button>
-      <button type="button" id="pmSrcUsr" aria-pressed="true"><span class="pm-sw usr" aria-hidden="true"></span><span><b>Par les cyclistes</b><small id="pmCntUsr"></small></span></button>
+      <button type="button" id="pmSrcUsr" aria-pressed="true"><svg class="mark pm-swl" width="32" height="29" viewBox="0 0 110 100" aria-hidden="true"><defs><mask id="mkSrc"><rect width="110" height="100" fill="#fff"/><circle cx="70" cy="48" r="31" fill="#000"/></mask></defs><g class="mk-ink" mask="url(#mkSrc)"><circle cx="44" cy="56" r="15"/><rect x="18" y="58" width="56" height="16" rx="8"/></g><circle class="mk-ring" cx="70" cy="48" r="26"/><path class="mk-ray" d="M82 48h5M78.5 56.5l3.5 3.5M70 60v5M61.5 56.5L58 60M58 48h-5M61.5 39.5L58 36M70 36v-5M78.5 39.5L82 36"/><circle class="mk-sun" cx="70" cy="48" r="8"/><path class="mk-rain" d="M28 82l-3 9M41 82l-3 9M54 82l-3 9"/></svg><span><b>POI Sillage</b><small id="pmCntUsr"></small></span></button>
     </div>
-    <div class="pm-search" id="pmSearch" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pmQ" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off" enterkeyhint="search"><ul class="pm-qlist" id="pmQList" hidden></ul></div>
     <button type="button" class="pm-add" id="pmAdd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
     <div class="pm-aim" id="pmAim" hidden aria-hidden="true"><span class="pm-aim-pin"></span><span class="pm-aim-stem"></span><span class="pm-aim-tip">Déplace la carte pour placer le repère</span></div>
     <div class="pm-sheet" id="pmSheet" hidden role="dialog" aria-labelledby="pmSheetTitle"><div id="pmSheetBody"></div></div>
@@ -11086,8 +11116,9 @@ function pmRender() {
     nU++;
   }
   pmDraw(draw);
-  $('#pmCntOsm').textContent = PM.map.getZoom() < PM_MINZ ? T("zoome pour les voir") : T("{0} points · données libres", [nO]);
-  $('#pmCntUsr').textContent = nV ? T("{0} points · dont {1} confirmé(s) ✓", [nU + nV, nV]) : T("{0} points · avis et photos", [nU]);
+  const nPts = n => (n > 1 ? T("{0} points", [n]) : T("{0} point", [n])); // « 1 point », pas « 1 points » (15/12/2026)
+  $('#pmCntOsm').textContent = PM.map.getZoom() < PM_MINZ ? T("zoome pour les voir") : nPts(nO) + ' · ' + T("données libres");
+  $('#pmCntUsr').textContent = nPts(nU + nV) + ' · ' + (nV ? (nV > 1 ? T("dont {0} confirmés", [nV]) : T("dont {0} confirmé", [nV])) + '\u00a0✓' : T("avis et photos"));
   const showCnt = PM.map.getZoom() >= PM_MINZ;
   for (const el of document.querySelectorAll('#pmChips [data-k]')) {
     const n = cnt[el.dataset.k] || 0; el.classList.toggle('pm-cnt', showCnt);
@@ -11692,8 +11723,8 @@ function pmShow(it) {
   const title = it.name || (u ? t.lbl : (pmKind(it.tags) || t.lbl));
   const own = u && p.user_id === SB_UID;
   pmSheet(`<div class="pm-sh"><div>
-      <div class="pm-badges"><span class="pm-tb${u ? '' : ' osm'}" style="--c:${t.col}">${pmSvg(t.d)}${escH(t.lbl)}</span>
-        <span class="pm-src">${u ? escH(T("Ajouté par un cycliste")) : escH(T("Source : © OpenStreetMap"))}</span>
+      <div class="pm-badges${!u && PM.ver.has(it.ref) ? ' sil' : ''}"><span class="pm-tb${u ? '' : ' osm'}" style="--c:${t.col}">${pmSvg(t.d)}${escH(t.lbl)}</span>
+        <span class="pm-src">${u ? escH(T("Ajouté par un cycliste")) : `<span class="src-osm">${escH(T("Source : © OpenStreetMap"))}</span><span class="src-sil"><b>${escH(T("POI Sillage"))}</b> · ${escH(T("données d'origine © OpenStreetMap"))}</span>`}</span>
         <span class="pm-ver" id="pmVer"${!u && PM.ver.has(it.ref) ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${escH(T("Vérifié par les cyclistes"))}</span></div>
       <h3 id="pmSheetTitle">${escH(title)}</h3>
       ${!u && it.name && pmKind(it.tags) ? `<span class="pm-src">${escH(pmKind(it.tags))}</span>` : ''}
@@ -11726,7 +11757,7 @@ async function pmLoadDetail(it) {
   if (it.src !== 'usr') { // même règle que poi_verified : « oui » + avis validés > « non »
     const ok = c.ok + revs.filter(r => r.status === 'valid').length, ver = ok > c.ko;
     if (ver !== PM.ver.has(it.ref)) { if (ver) PM.ver.set(it.ref, { poi_key: it.ref, ok, ko: c.ko }); else PM.ver.delete(it.ref); pmRender(); }
-    const vb = $('#pmVer'); if (vb) vb.hidden = !ver;
+    const vb = $('#pmVer'); if (vb) { vb.hidden = !ver; const bd = vb.closest('.pm-badges'); if (bd) bd.classList.toggle('sil', !!ver); } // confirmé : la fiche le présente comme POI Sillage
   }
   const yes = t.yes || T("Oui, toujours là"), no = t.no || T("Non, disparu");
   const state = c.last_ok ? T("Confirmé {0}", [pmAgo(c.last_ok)]) : T("Pas encore confirmé");
@@ -11964,6 +11995,16 @@ async function pmAddSend() {
   } catch (er) { btn.disabled = false; msg.className = 'pm-msg err'; msg.textContent = er.message; }
 }
 $('#pmAdd').addEventListener('click', pmAddStart);
+// Sources des points derrière une pastille sur téléphone (15/12/2026) : #pmSrcBtn ouvre la légende à côté de lui, un appui ailleurs la referme
+{ const sb = $('#pmSrcBtn'), wrap = $('#mapPage .pm-mapwrap'), leg = $('#pmLegend');
+  const srcUI = () => sb.classList.toggle('off', $('#pmSrcOsm').getAttribute('aria-pressed') !== 'true' || $('#pmSrcUsr').getAttribute('aria-pressed') !== 'true');
+  const legSet = on => { wrap.classList.toggle('leg-open', on); sb.setAttribute('aria-expanded', String(on));
+    if (on) { const r = sb.getBoundingClientRect(), w = wrap.getBoundingClientRect(); wrap.style.setProperty('--leg-top', Math.max(8, Math.min(r.top - w.top, w.height - 150)) + 'px'); } };
+  sb.addEventListener('click', e => { e.stopPropagation(); legSet(!wrap.classList.contains('leg-open')); });
+  leg.addEventListener('click', () => setTimeout(srcUI, 0));
+  document.addEventListener('click', e => { if (wrap.classList.contains('leg-open') && !e.target.closest('#pmLegend')) legSet(false); });
+  $('#tabMap').addEventListener('click', () => setTimeout(srcUI, 300));
+}
 addEventListener('resize', () => { if (PM.placing && PM.form && PM.form.step === 'place') pmAimPlace(); });
 // Échap (et retour Android) : ferme d'abord la feuille du bas, puis la page.
 addEventListener('keydown', e => {
