@@ -37,6 +37,14 @@ function facts(s: Stats, lang: string, u: Units) {
     rain: `${lang === 'en' ? n : n.replace('.', ',')} ${u.mi ? 'in' : 'mm'}`, wind: `${cv.v(u, s.wind)} ${u.mi ? 'mph' : 'km/h'}`,
     windKind: s.head >= 10 ? 'head' : s.head <= -10 ? 'tail' : 'side', sky: s.sky };
 }
+// « De {adresse} à {adresse} » : la ville seule, sinon le widget coupe le nom avant elle
+function place(name: string, lang: string) {
+  const loop = name.match(/^De (.+,.+) à \1$/), two = loop ? null : name.match(/^De (.+,.+?) à (.+,.+)$/);
+  const town = (a: string) => a.split(',').map((x) => x.trim()).filter((x) => x && !/\d/.test(x)).pop() || '';
+  const a = town((loop ?? two)?.[1] ?? ''), b = two ? town(two[2]) : a;
+  if (!a || !b) return name;
+  return a === b ? `${lang === 'en' ? 'Loop from' : 'Boucle depuis'} ${a}` : `${a} ${lang === 'en' ? 'to' : 'à'} ${b}`;
+}
 async function trace(db: Admin, uid: string, id: string) {
   const { data } = await db.from('routes').select('name,pts').eq('user_id', uid).eq('id', id).is('deleted_at', null).maybeSingle();
   return data && Array.isArray(data.pts) && data.pts.length > 1 ? { name: String(data.name || ''), pts: data.pts as number[][] } : null;
@@ -51,21 +59,25 @@ function nextIn(now: number, tz: string, ...at: number[]) {
 async function rideData(db: Admin, uid: string, now: number) {
   const { data } = await db.from('ride_plans').select(PLAN).eq('user_id', uid)
     .gte('date', new Date(now - 2 * 864e5).toISOString().slice(0, 10)).order('date', { ascending: true }).order('time', { ascending: true }).limit(20);
-  // la plus proche ; une sortie partie depuis moins de 2 h reste affichée
-  const plans = ((data ?? []) as Plan[]).map((p) => ({ p, at: zoned(p.date, hm(p.time, '09:00'), p.tz || 'Europe/Paris') })).filter((x) => x.at > now - 2 * 3600e3).sort((a, b) => a.at - b.at);
-  for (const { p, at } of plans) {
+  // celle en cours (la dernière partie, jusqu'à son arrivée prévue), sinon la plus proche
+  const plans = ((data ?? []) as Plan[]).map((p) => ({ p, at: zoned(p.date, hm(p.time, '09:00'), p.tz || 'Europe/Paris') })).filter((x) => x.at > now - 36 * 3600e3);
+  const list = [...plans.filter((x) => x.at <= now).sort((a, b) => b.at - a.at), ...plans.filter((x) => x.at > now).sort((a, b) => a.at - b.at)];
+  for (const { p, at } of list) {
     const r = await trace(db, uid, p.route_id); if (!r) continue;
+    const R = route(r.pts, 6), speed = clamp(p.speed, 25, 10, 45), vam = clamp(p.vam, 700, 250, 1500);
+    const end = at + R.segs.reduce((h, g) => h + g.km / speed + g.climb / vam, 0) * 3600e3;
+    if (end <= now) continue;
     const lang = langOf(p.lang), tz = p.tz || 'Europe/Paris', u = unitsOf(p), today = localParts(now, tz).date, time = hm(p.time, '09:00');
     const ahead = Math.round((Date.parse(p.date) - Date.parse(today)) / 864e5);
     const day = ahead === 0 ? (lang === 'en' ? 'Today' : "Aujourd'hui") : ahead === 1 ? (lang === 'en' ? 'Tomorrow' : 'Demain') : cap(dayFmt(p.date, lang, { weekday: 'long', day: 'numeric', month: 'short' }));
     const dayS = ahead === 0 || ahead === 1 ? day : cap(dayFmt(p.date, lang, { weekday: 'short', day: 'numeric' }));
-    const base = { name: r.name, when: `${day}, ${lang === 'en' ? 'start' : 'départ'} ${short(time)}`, whenShort: `${dayS}, ${short(time)}`,
+    const base = { name: place(r.name, lang), when: `${day}, ${lang === 'en' ? 'start' : 'départ'} ${short(time)}`, whenShort: `${dayS}, ${short(time)}`,
       url: `cc.sillage.app://ride?route=${encodeURIComponent(p.route_id)}&date=${p.date}&time=${time}` };
-    const next = nextIn(now, tz, at, at + 2 * 3600e3);
+    const next = nextIn(now, tz, at, end);
     const none = { ...base, wx: null, note: lang === 'en' ? 'The forecast will show up closer to the day.' : 'La prévision arrivera à l\'approche du jour.' };
     if (ahead > HORIZON) return { next, ride: none };
-    const R = route(r.pts, 6), wx = await weather(R.smp, addDays(p.date, -1), addDays(p.date, 1), ahead <= 2);
-    const s = ride(R, wx, at, clamp(p.speed, 25, 10, 45), clamp(p.vam, 700, 250, 1500));
+    const wx = await weather(R.smp, addDays(p.date, -1), addDays(p.date, 1), ahead <= 2);
+    const s = ride(R, wx, at, speed, vam);
     if (s.miss) return { next, ride: none };
     const v = verdict(s, lang, u);
     return { next, ride: { ...base, note: null, wx: { lvl: v.lvl, txt: v.txt, short: brief(s, lang), ...facts(s, lang, u) } } };
