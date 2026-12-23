@@ -696,8 +696,13 @@ dialog.login .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
 /* pluie animée (11/12/2026) : une petite image (1 point par case de 10 px) agrandie et lissée par le navigateur, sous les particules de vent */
 .radar-bar{justify-content:space-between}
 .radar-bar a{white-space:nowrap}
+.radar-leg{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 8px;flex-basis:100%;font-size:12px;color:var(--muted)}
+.radar-leg .rl-s{display:flex}
+.radar-leg .rl-s span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:32px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.radar-leg i{display:block;width:100%;height:8px}
+.radar-leg .rl-r{width:56px;margin-bottom:5px;background:linear-gradient(90deg,#bfffff,#7fbfff,#3f7fff,#0f4fff)}
 .leaflet-radar-pane{pointer-events:none}
-.leaflet-radar-pane img{image-rendering:auto}
+.leaflet-radar-pane img,.leaflet-radar-pane canvas{image-rendering:auto}
 .leaflet-flow-pane canvas.rain-cv{transform-origin:0 0;image-rendering:auto;transition:opacity .2s}
 html.demo-web body.lim #flowRainLbl{display:revert!important}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px 14px 4px}
@@ -2823,6 +2828,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
       <div class="flow-bar radar-bar no-lim" id="radarBar" hidden>
         <span class="flow-lbl">Radar · pluie observée à <b id="radarT">–</b> <span class="hint" id="radarInfo"></span></span>
         <a class="hint" href="https://www.rainviewer.com/" target="_blank" rel="noopener">Données météo RainViewer</a>
+        <div class="radar-leg" id="radarLeg"></div>
       </div>
       <div class="legend" id="legend"></div>
     </section>
@@ -5883,9 +5889,34 @@ function radarFetch() { // liste des images ; garde la précédente si le résea
   })();
   return RADAR.busy;
 }
+/* Couleurs (23/12/2026, demande d'Antoine) : la palette « Universal Blue » montre les échos très faibles (moins de 0,3 mm/h) en
+   beige translucide ; chaque tuile est redessinée avec ces points-là en bleu très clair, plus clair que le premier bleu.
+   Seuls les points translucides et plus rouges que bleus changent : jaune, orange et rouge sont opaques, la neige est bleutée.
+   Il faut lire les pixels, donc une image servie avec CORS ; sinon la tuile est montrée telle quelle. */
+const RADAR_FAINT = [186, 222, 250];
+function radarTint(d) { for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i + 3] < 250 && d[i] > d[i + 2]) { d[i] = RADAR_FAINT[0]; d[i + 1] = RADAR_FAINT[1]; d[i + 2] = RADAR_FAINT[2]; } }
+const RadarTiles = L.TileLayer.extend({
+  createTile(co, done) {
+    const cv = document.createElement('canvas'), url = this.getTileUrl(co);
+    const load = cors => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous';
+      im.onload = () => { cv.width = im.naturalWidth; cv.height = im.naturalHeight; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0);
+        if (cors) try { const px = c.getImageData(0, 0, cv.width, cv.height); radarTint(px.data); c.putImageData(px, 0, 0); } catch (e) {}
+        cv.complete = true; // Leaflet garde alors la tuile pendant un zoom, comme une image
+        done(null, cv); };
+      im.onerror = () => { if (cors) load(false); else done(new Error('radar'), cv); };
+      im.src = url; };
+    load(true); return cv;
+  }
+});
+// Légende : couleurs de la table RainViewer et intensité approchée (dBZ → mm/h, Z = 200 R^1,6)
+const RADAR_LEG = [['rgb(' + RADAR_FAINT + ')', 0], ['#88ddee', 0.3], ['#00a3e0', 0.6], ['#005588', 3], ['#ffee00', 6], ['#ffaa00', 12], ['#ff4400', 25], ['#c10000', 50], ['#ffaaff', 100]];
+function radarLegend() {
+  $('#radarLeg').innerHTML = `<span class="rl-t">${T("Pluie")} (${UL.mmh})</span><span class="rl-s">${RADAR_LEG.map(([c, v], i) => `<span><i style="background:${c}"></i>${i ? (v >= 3 && !UNITS.mi ? v : fR(v)) : '&lt; ' + fR(0.3)}${i === RADAR_LEG.length - 1 ? '+' : ''}</span>`).join('')}</span>`
+    + `<span class="rl-t">${T("Neige : faible")}</span><i class="rl-r"></i><span class="rl-t">${T("forte")}</span>`;
+}
 function radarLayer(f) {
   let l = RADAR.layers.get(f.path);
-  if (!l) { l = L.tileLayer(RADAR.host + f.path + '/512/{z}/{x}/{y}/2/1_1.png', { tileSize: 512, zoomOffset: -1, maxNativeZoom: 8, opacity: 0, pane: 'radarPane', keepBuffer: 1, updateWhenZooming: false,
+  if (!l) { l = new RadarTiles(RADAR.host + f.path + '/512/{z}/{x}/{y}/2/1_1.png', { tileSize: 512, zoomOffset: -1, maxNativeZoom: 8, opacity: 0, pane: 'radarPane', keepBuffer: 1, updateWhenZooming: false,
     attribution: '<a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>' }); RADAR.layers.set(f.path, l); }
   if (!map.hasLayer(l)) l.addTo(map);
   return l;
@@ -5912,7 +5943,7 @@ async function radarUpdate() {
   radarStop();
   if (!radarAllowed()) { $('#radarBar').hidden = true; for (const l of RADAR.layers.values()) l.remove(); return; }
   if (!map.getPane('radarPane')) { map.createPane('radarPane').style.zIndex = 340; map.getPane('radarPane').classList.add('leaflet-radar-pane'); }
-  $('#radarBar').hidden = false;
+  $('#radarBar').hidden = false; radarLegend();
   if (!RADAR.frames.length) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· chargement…"); }
   const ok = await radarFetch(); if (!radarAllowed()) return;
   if (!ok) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· radar indisponible (connexion requise)"); RADAR.timer = setTimeout(radarUpdate, 60e3); return; }
