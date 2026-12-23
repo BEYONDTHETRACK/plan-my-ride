@@ -182,6 +182,7 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:0}
 .me-card h3.gm-h{display:flex;align-items:center;gap:12px;margin-bottom:8px}.gm-h img{flex:none;width:40px;height:40px;display:block}
 .imp-gm-ic{width:22px;height:22px;border-radius:5px;display:block}
 #impGmList li{cursor:pointer}#impGmList li .m{display:block}
+.imp-dlg #impMain,.imp-dlg #impGm{margin-top:14px}
 .imp-dlg .ki svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 aside.settings .imp-btn{justify-content:center;text-align:center;width:100%}
 .route-card .tag.fwd{color:var(--panel);background:var(--tail-t);border-color:var(--tail)}
@@ -9811,6 +9812,13 @@ async function garminLoad() {
    (cc.sillage.app://garmin?garmin=ok, reçu par native.js → sillageGarmin). Garmin s'ouvre dans le navigateur du téléphone. */
 const garminBack = () => window.SILLAGE_NATIVE ? 'https://app.sillage-ride.eu/app-garmin' : location.origin + location.pathname;
 function garminGo(url) {
+  if (window.sillageAuth) { // iPhone : fenêtre de connexion du système, qui se referme seule sur l'app (23/12/2026)
+    window.sillageAuth(url).then(async res => {
+      await garminReturn(res);
+      if (!$('#impDlg').open || $('#impGm').hidden) return;
+      if (GARMIN.linked) impGmList(); else impGm(T("Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer."), true);
+    }); return;
+  }
   if (window.SILLAGE_NATIVE) { GARMIN.wait = Date.now(); setTimeout(() => { GARMIN.busy = false; garminRender(''); if ($('#impDlg').open && !$('#impGm').hidden) impGm(T("Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer."), true); }, 1500); }
   location.href = url;
 }
@@ -9827,6 +9835,7 @@ async function garminReturn(res) {
 window.sillageGarmin = garminReturn;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && GARMIN.wait && Date.now() - GARMIN.wait < 30 * 60e3) setTimeout(() => { if (GARMIN.wait) garminReturn(''); }, 1200); });
 if (GARMIN_ON) { $('#meGarminCard').hidden = false; $('#lpImp').lastChild.textContent = T("Importer"); }
+if (window.SILLAGE_NATIVE) $('#impDlg [data-src=file] span').textContent = T("Depuis les fichiers de ton téléphone");
 $('#meGarminGo')?.addEventListener('click', async () => {
   GARMIN.busy = true; garminRender(T("Ouverture de Garmin Connect…"));
   const r = await garminCall('start', { return_to: garminBack() });

@@ -289,3 +289,8 @@ Reporté dans `index.html` par fusion à trois voies (`git merge-file`, base = t
 - Restent en test : distributeurs de billets sur la Carte, radar, tracé et export, envoi vers Garmin, Sillage.cc + (achats, limites, démo).
 - Avant la sortie publique : signaler l'usage des noms et couleurs EuroVelo à la Fédération européenne des cyclistes.
 - Vérifié avec un compte, une météo et des points simulés (ordinateur, téléphone, petits écrans, français et anglais).
+
+### Carte : toutes les pastilles de points (23/12/2026)
+- Ajout de `commerce` (boucherie, traiteur, kiosque), `hebergement`, `pharmacie`, et de `atm` hors test : 15 types. Données déjà dans les packs et la base ; `PM_NEWT` les lit dans les packs même là où la base couvre. Cache Overpass passé de `pm1|` à `pm2|`.
+- Les trois premiers ne sont pas proposés dans « Ajouter » (`PM_ADD`) : la contrainte `poi_type_check` de la table `poi` ne les accepte pas.
+- D'abord dans `test.html` ; `index.html` après validation des logos par Antoine.

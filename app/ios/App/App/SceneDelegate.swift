@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import AuthenticationServices
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -8,7 +9,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = SillageViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
@@ -20,5 +21,54 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
+    }
+}
+
+// Pont Capacitor avec, en plus, le plugin maison ci-dessous.
+class SillageViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(SillageAuthPlugin())
+    }
+}
+
+// Liaison du compte Garmin dans la fenêtre de connexion d'iOS (23/12/2026).
+// Elle se referme seule quand la page de retour ouvre l'adresse de l'app, sans passer par Safari. Appelée par native.js (sillageAuth).
+@objc(SillageAuthPlugin)
+class SillageAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
+    let identifier = "SillageAuthPlugin"
+    let jsName = "SillageAuth"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise)
+    ]
+    private var session: ASWebAuthenticationSession?
+
+    @objc func start(_ call: CAPPluginCall) {
+        guard let text = call.getString("url"), let url = URL(string: text), url.scheme == "https",
+              let scheme = call.getString("scheme") else {
+            call.reject("Adresse invalide", "INVALID")
+            return
+        }
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] back, error in
+                self?.session = nil
+                if let back = back {
+                    call.resolve(["url": back.absoluteString])
+                } else if let authError = error as? ASWebAuthenticationSessionError, authError.code == .canceledLogin {
+                    call.reject("Annulé", "CANCELED")
+                } else {
+                    call.reject(error?.localizedDescription ?? "Échec", "FAILED")
+                }
+            }
+            session.presentationContextProvider = self
+            self.session = session
+            if !session.start() {
+                self.session = nil
+                call.reject("La fenêtre de connexion ne s'ouvre pas", "FAILED")
+            }
+        }
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        return bridge?.viewController?.view.window ?? ASPresentationAnchor()
     }
 }

@@ -297,6 +297,16 @@
     if (/^cc\.sillage\.app:\/\/garmin\b/i.test(url || '')) { garminBack(url, launch); return true; }
     return false;
   }
+  // iPhone : connexion Garmin dans la fenêtre du système (plugin SillageAuth, SceneDelegate.swift). iOS la referme dès que
+  // garmin-callback.html renvoie vers cc.sillage.app:// : ni Safari, ni question « Ouvrir dans Sillage ? » au retour.
+  // Android garde le navigateur et l'adresse cc.sillage.app://garmin.
+  if (platform === 'ios' && Cap.isPluginAvailable && Cap.isPluginAvailable('SillageAuth')) {
+    window.sillageAuth = function (url) {
+      return Cap.nativePromise('SillageAuth', 'start', { url: url, scheme: 'cc.sillage.app' }).then(function (r) {
+        return (/[?&]garmin=(ok|error|cancel)\b/.exec((r && r.url) || '') || [])[1] || 'error';
+      }, function (e) { return e && e.code === 'CANCELED' ? 'cancel' : 'error'; });
+    };
+  }
   if (P.App) P.App.addListener('appUrlOpen', function (ev) {
     if (onUrl(ev && ev.url)) return;
     try {
