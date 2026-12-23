@@ -33,6 +33,10 @@ enum Brand {
     static let rainDark = rgb(28, 120, 181)
     static let head = rgb(240, 105, 79)
     static let tail = rgb(47, 191, 143)
+    static let mapLand = rgb(233, 237, 228)
+    static let mapWood = rgb(207, 224, 195)
+    static let mapWater = rgb(169, 211, 234)
+    static let logoSun = rgb(224, 162, 27)
 
     private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color {
         Color(red: r / 255, green: g / 255, blue: b / 255)
