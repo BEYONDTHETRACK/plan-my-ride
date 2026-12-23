@@ -700,16 +700,6 @@ dialog.login .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
 .map-fs .flow-bar{background:var(--panel)}
 .leaflet-flow-pane canvas{pointer-events:none}
 /* pluie animée (11/12/2026) : une petite image (1 point par case de 10 px) agrandie et lissée par le navigateur, sous les particules de vent */
-.radar-bar{justify-content:space-between}
-.radar-bar a{white-space:nowrap}
-.radar-leg{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 8px;flex-basis:100%;font-size:12px;color:var(--muted)}
-.radar-leg .rl-s{display:flex}
-.radar-leg .rl-s span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:32px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.radar-leg i{display:block;width:100%;height:8px}
-.radar-leg .rl-m{display:inline-block;width:20px;margin-right:6px;background:#ffb6cc}
-.radar-leg .rl-r{width:56px;margin-bottom:5px;background:linear-gradient(90deg,#bfffff,#7fbfff,#3f7fff,#0f4fff)}
-.leaflet-radar-pane{pointer-events:none}
-.leaflet-radar-pane img,.leaflet-radar-pane canvas{image-rendering:auto}
 .leaflet-flow-pane canvas.sun-cv{z-index:-2;transform-origin:0 0;image-rendering:auto;transition:opacity .2s}
 .leaflet-flow-pane canvas.sky-cv{z-index:-1}
 .leaflet-flow-pane canvas.rain-cv{transform-origin:0 0;image-rendering:auto;transition:opacity .2s}
@@ -2828,7 +2818,6 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
         <label class="arrows-toggle no-lim" id="flowOnLbl"><input type="checkbox" id="flowOn"> Vent animé</label>
         <label class="arrows-toggle no-lim" id="flowRainLbl"><input type="checkbox" id="flowRain"> Pluie animée</label>
         <label class="arrows-toggle no-lim" id="flowSunLbl"><input type="checkbox" id="flowSun"> Soleil animé</label>
-        <label class="arrows-toggle no-lim" id="radarOnLbl"><input type="checkbox" id="radarOn"> Radar de pluie</label>
         <div class="seg trip-seg" role="group" aria-label="Trajet affiché sur la carte" id="tripSeg" hidden>
           <button type="button" data-trip="0" aria-pressed="true">Aller</button>
           <button type="button" data-trip="1" aria-pressed="false">Retour</button>
@@ -2846,11 +2835,6 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
         <input type="range" id="flowT" min="0" max="1" step="1" aria-label="Heure du vent animé">
         <button type="button" class="btn small" id="flowPlay" aria-pressed="false" title="Faire défiler le vent de ton départ à ton arrivée" aria-label="Faire défiler le vent de ton départ à ton arrivée">▶</button>
         <button type="button" class="btn small" id="flowDep" title="Revenir à l'heure de départ">Mon départ</button>
-      </div>
-      <div class="flow-bar radar-bar no-lim" id="radarBar" hidden>
-        <span class="flow-lbl">Radar · pluie observée à <b id="radarT">–</b> <span class="hint" id="radarInfo"></span></span>
-        <a class="hint" href="https://www.rainviewer.com/" target="_blank" rel="noopener">Données météo RainViewer</a>
-        <div class="radar-leg" id="radarLeg"></div>
       </div>
       <div class="legend" id="legend"></div>
     </section>
@@ -5951,7 +5935,6 @@ function flowLabel() {
   FLOW.rider.setLatLng([p.lat, p.lon]); if (!map.hasLayer(FLOW.rider)) FLOW.rider.addTo(map);
 }
 function flowUpdate(newRun) {
-  if (RADAR.on || !$('#radarBar').hidden) radarUpdate();
   if (map && !FLOW.main) { FLOW.main = flowEngine({ map: () => map, time: () => FLOW.t, span: flowSpan, allowed: flowAllowed, wind: () => FLOW.on, rain: () => FLOW.rain, sun: () => FLOW.sun, frozen: () => FLOW.frozen, status: s => { FLOW.status = s; if (S.tl && flowAllowed()) flowLabel(); } }); map.on('dragstart', flowPause); map.on('zoomstart', () => { if (FLOW.play && FLOW.pl && performance.now() - FLOW.pl.t0 > 1500) flowPause(); }); }
   if (!flowAllowed() || (newRun && S.tl && FLOW.start !== S.tl.start)) flowPause(); else flowPlayUI(); // nouvel horaire : pause ; simple changement d'onglet (Vent, Pluie…) : la lecture continue
   if (!flowAllowed()) { flowFreeze(false); $('#flowBar').hidden = true; if (FLOW.main) FLOW.main.off(); if (FLOW.rider && map && map.hasLayer(FLOW.rider)) FLOW.rider.remove(); return; }
@@ -5966,100 +5949,6 @@ function flowUpdate(newRun) {
   // nouvel horaire), la lecture ▶ part toute seule ; jamais si « Animation » est décochée ou si les mouvements sont réduits
   if (FLOW.auto) { FLOW.auto = 0; clearTimeout(FLOW.autoT); FLOW.autoT = setTimeout(() => { if (!FLOW.play && flowAllowed() && flowPlayable()) flowPlay(true); }, 500); }
 }
-/* Radar de pluie (11/12/2026, page de test, demande d'Antoine : « la version gratuite de RainViewer ») : la pluie OBSERVÉE
-   des 2 dernières heures (une image toutes les 10 minutes), pas une prévision : utile pour un départ maintenant.
-   - Source : https://api.rainviewer.com/public/weather-maps.json (liste des images, relue au plus toutes les 5 minutes),
-     tuiles `{host}{path}/512/{z}/{x}/{y}/2/1_1.png` (couleurs « Universal Blue », lissage, neige à part). Zoom natif 7 au
-     plus depuis le 01/01/2026 : au zoom d'une trace l'image est agrandie, donc floue. Aucune image là où il n'y a pas de radar.
-   - Case « Radar de pluie » (`pmr-radar`, décochée par défaut), carte de Sortie et d'Ultra, pas en démo ni en compte gratuit.
-     Dernière image affichée ; si « Animation » est cochée, les 2 heures défilent en boucle (pause sur la dernière).
-   - Mention « Données météo RainViewer » avec lien, demandée par RainViewer.
-   - ATTENTION : l'API gratuite est réservée à un usage personnel ou éducatif (« personal and educational use only »).
-     Avant toute mise en ligne dans une app payante, il faut l'accord de RainViewer (ils traitent au cas par cas). */
-const RADAR = { on: false, frames: [], host: '', layers: new Map(), i: -1, at: 0, timer: 0, tick: 0, busy: null };
-try { RADAR.on = !LIM && localStorage.getItem('pmr-radar') === '1'; } catch (e) {}
-$('#radarOn').checked = RADAR.on;
-const radarAllowed = () => !!map && !!S.tl && S.mode !== 'taf' && RADAR.on && !LIM;
-function radarFetch() { // liste des images ; garde la précédente si le réseau manque
-  if (RADAR.frames.length && Date.now() - RADAR.at < 5 * 60e3) return Promise.resolve(true);
-  if (RADAR.busy) return RADAR.busy;
-  RADAR.busy = (async () => {
-    try {
-      const r = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
-      const j = await r.json(), host = String(j.host || '');
-      const fr = ((j.radar && j.radar.past) || []).filter(f => f && Number.isFinite(f.time) && /^\/v2\/radar\/[\w\/-]+$/.test(String(f.path))).slice(-13);
-      if (!r.ok || !/^https:\/\/[a-z0-9.-]+\.rainviewer\.com$/.test(host) || !fr.length) throw new Error('radar');
-      RADAR.host = host; RADAR.frames = fr; RADAR.at = Date.now();
-      // les images sorties de la liste sont retirées de la carte
-      for (const [k, l] of RADAR.layers) if (!fr.some(f => f.path === k)) { l.remove(); RADAR.layers.delete(k); }
-      return true;
-    } catch (e) { return RADAR.frames.length > 0; } finally { RADAR.busy = null; }
-  })();
-  return RADAR.busy;
-}
-/* Couleurs (23/12/2026, demande d'Antoine) : la palette « Universal Blue » montre les échos très faibles (moins de 0,3 mm/h) en
-   beige translucide ; chaque tuile est redessinée avec ces points-là en bleu très clair, plus clair que le premier bleu.
-   Seuls les points translucides et beiges (rouge et vert au-dessus du bleu) changent : le rose reste, jaune, orange et rouge sont opaques, la neige est bleutée.
-   Il faut lire les pixels, donc une image servie avec CORS ; sinon la tuile est montrée telle quelle. */
-const RADAR_FAINT = [186, 222, 250];
-function radarTint(d) { for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i + 3] < 250 && d[i] > d[i + 2] && d[i + 1] > d[i + 2]) { d[i] = RADAR_FAINT[0]; d[i + 1] = RADAR_FAINT[1]; d[i + 2] = RADAR_FAINT[2]; } }
-const RadarTiles = L.TileLayer.extend({
-  createTile(co, done) {
-    const cv = document.createElement('canvas'), url = this.getTileUrl(co);
-    const load = cors => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous';
-      im.onload = () => { cv.width = im.naturalWidth; cv.height = im.naturalHeight; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0);
-        if (cors) try { const px = c.getImageData(0, 0, cv.width, cv.height); radarTint(px.data); c.putImageData(px, 0, 0); } catch (e) {}
-        cv.complete = true; // Leaflet garde alors la tuile pendant un zoom, comme une image
-        done(null, cv); };
-      im.onerror = () => { if (cors) load(false); else done(new Error('radar'), cv); };
-      im.src = url; };
-    load(true); return cv;
-  }
-});
-// Légende : couleurs de la table RainViewer et intensité approchée (dBZ → mm/h, Z = 200 R^1,6)
-const RADAR_LEG = [['rgb(' + RADAR_FAINT + ')', 0], ['#88ddee', 0.3], ['#00a3e0', 0.6], ['#005588', 3], ['#ffee00', 6], ['#ffaa00', 12], ['#ff4400', 25], ['#c10000', 50], ['#ffaaff', 100]];
-function radarLegend() {
-  $('#radarLeg').innerHTML = `<span class="rl-t">${T("Pluie")} (${UL.mmh})</span><span class="rl-s">${RADAR_LEG.map(([c, v], i) => `<span><i style="background:${c}"></i>${i ? (v >= 3 && !UNITS.mi ? v : fR(v)) : '&lt; ' + fR(0.3)}${i === RADAR_LEG.length - 1 ? '+' : ''}</span>`).join('')}</span>`
-    + `<span class="rl-t">${T("Neige : faible")}</span><i class="rl-r"></i><span class="rl-t">${T("forte")}</span><span class="rl-t"><i class="rl-m"></i>${T("Grésil ou pluie verglaçante")}</span>`;
-}
-function radarLayer(f) {
-  let l = RADAR.layers.get(f.path);
-  if (!l) { l = new RadarTiles(RADAR.host + f.path + '/512/{z}/{x}/{y}/2/1_1.png', { tileSize: 512, zoomOffset: -1, maxNativeZoom: 8, opacity: 0, pane: 'radarPane', keepBuffer: 1, updateWhenZooming: false,
-    attribution: '<a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>' }); RADAR.layers.set(f.path, l); }
-  if (!map.hasLayer(l)) l.addTo(map);
-  return l;
-}
-function radarShow(i) { // une seule image visible ; les autres restent chargées, transparentes
-  const fr = RADAR.frames; if (!fr.length) return; i = clamp(i, 0, fr.length - 1); RADAR.i = i;
-  radarLayer(fr[i]); fr.forEach((f, k) => { const l = RADAR.layers.get(f.path); if (l) l.setOpacity(k === i ? 0.72 : 0); });
-  const t = fr[i].time * 1000, ago = Math.max(0, Math.round((Date.now() - t) / 60e3));
-  $('#radarT').textContent = new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
-  $('#radarInfo').textContent = ago < 1 ? T("· à l'instant") : ago < 60 ? T("· il y a {0} min", [ago]) : T("· il y a {0} h {1}", [Math.floor(ago / 60), String(ago % 60).padStart(2, '0')]);
-}
-function radarStop() { clearTimeout(RADAR.timer); RADAR.timer = 0; }
-function radarLoop() { // défilement des 2 heures, puis pause sur la dernière image
-  radarStop(); if (!radarAllowed() || !RADAR.frames.length) return;
-  const n = RADAR.frames.length, anim = $('#animOn').checked && !reducedMotion();
-  if (!anim || document.hidden) { radarShow(n - 1); RADAR.timer = setTimeout(radarUpdate, 60e3); return; }
-  if (FLOW.frozen) { radarShow(RADAR.i); return; } // pause : l'image affichée reste
-  const next = RADAR.i >= n - 1 ? 0 : RADAR.i + 1; radarShow(next);
-  if (next === 0) RADAR.frames.forEach(radarLayer); // les autres images se chargent pendant la boucle
-  if (next === n - 1 && ++RADAR.tick % 6 === 0) { RADAR.timer = setTimeout(radarUpdate, 2500); return; } // toutes les 6 boucles : nouvelle image ?
-  RADAR.timer = setTimeout(radarLoop, next === n - 1 ? 2500 : 450);
-}
-async function radarUpdate() {
-  radarStop();
-  if (!radarAllowed()) { $('#radarBar').hidden = true; for (const l of RADAR.layers.values()) l.remove(); return; }
-  if (!map.getPane('radarPane')) { map.createPane('radarPane').style.zIndex = 340; map.getPane('radarPane').classList.add('leaflet-radar-pane'); }
-  $('#radarBar').hidden = false; radarLegend();
-  if (!RADAR.frames.length) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· chargement…"); }
-  const ok = await radarFetch(); if (!radarAllowed()) return;
-  if (!ok) { $('#radarT').textContent = '–'; $('#radarInfo').textContent = T("· radar indisponible (connexion requise)"); RADAR.timer = setTimeout(radarUpdate, 60e3); return; }
-  if (RADAR.i < 0 || RADAR.i >= RADAR.frames.length) RADAR.i = RADAR.frames.length - (FLOW.frozen ? 1 : 2);
-  radarLoop();
-}
-$('#radarOn').addEventListener('change', () => { RADAR.on = $('#radarOn').checked; RADAR.i = -1; try { localStorage.setItem('pmr-radar', RADAR.on ? '1' : '0'); } catch (e) {} radarUpdate(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && radarAllowed()) radarUpdate(); });
 function flowSetOn(on) {
   FLOW.on = on; $('#flowOn').checked = on; $('#flowOn2').checked = on;
   try { localStorage.setItem('pmr-flow', on ? '1' : '0'); } catch (e) {}
@@ -6107,13 +5996,12 @@ function flowPlayFrame(now) {
   if (FLOW.main && now - (P.wind || 0) > 250) { P.wind = now; FLOW.main.load(); }
   FLOW.play = requestAnimationFrame(flowPlayFrame);
 }
-// ❚❚ fige aussi le vent, la pluie, le radar et les flèches ; ▶ (ou un nouveau calcul, ou la case « Animation ») relance tout.
+// ❚❚ fige aussi le vent, la pluie et les flèches ; ▶ (ou un nouveau calcul, ou la case « Animation ») relance tout.
 // Le curseur, « Mon départ » et un déplacement de la carte arrêtent l'heure sans figer (et ne lèvent pas la pause).
 function flowFreeze(on) {
   if (!!FLOW.frozen === on) return;
   FLOW.frozen = on; $('#map').classList.toggle('frozen', on);
   if (FLOW.main) { if (on) FLOW.main.freeze(); else FLOW.main.wake(); }
-  if (radarAllowed()) { if (on) radarStop(); else radarUpdate(); }
 }
 function flowPlay(auto) {
   if (FLOW.play || FLOW.sus) { flowPause(); flowFreeze(true); return; }
@@ -13580,7 +13468,7 @@ function rpDraw() {
    - Prévisions : `fetchOM` (Open-Meteo, par le relais du compte comme le reste de l'app, donc comptées dans le quota du jour),
      25 points au plus (`rpwSamples`), demandées 0,9 s après le dernier changement et seulement si les points ou les jours changent
      (`RPW.key`) : changer l'heure ou la vitesse dans la même journée ne refait pas d'appel.
-   - Réglages gardés dans `localStorage` `pmr-rp-wx`. Ce n'est pas le radar de pluie observée (RainViewer, page Sortie). */
+   - Réglages gardés dans `localStorage` `pmr-rp-wx`. */
 const RPW = { on: false, d: '', t: '08:00', v: 22, lists: null, smp: null, key: '', tm: 0, seq: 0, busy: false, err: '', layer: null };
 const RPW_ARROW = 'M12 1.5 L17.6 9.2 L14.24 9.2 L14.24 22.5 L9.76 22.5 L9.76 9.2 L6.4 9.2 Z';
 function rpwLoad() {
