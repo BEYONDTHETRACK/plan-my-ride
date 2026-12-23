@@ -10,6 +10,8 @@ window.PMR_I18N = {
     "Import de la sortie…": "Importing the ride…",
     "Cette sortie n'a pas pu être importée.": "This ride could not be imported.",
     "Envoyer sur mon Garmin": "Send to my Garmin",
+    "Envoyer sur Garmin Connect": "Send to Garmin Connect",
+    "envoyé": "sent",
     "Envoi…": "Sending…",
     "Ce parcours n'est pas encore enregistré dans ton compte. Réessaie dans un instant.": "This route is not saved to your account yet. Try again in a moment.",
     "Parcours envoyé sur Garmin Connect. Il arrivera sur ton compteur ou ta montre à la prochaine synchronisation.": "Route sent to Garmin Connect. It will reach your bike computer or watch at the next sync.",

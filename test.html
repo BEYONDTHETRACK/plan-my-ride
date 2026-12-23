@@ -419,6 +419,7 @@ dialog.exp-dlg::backdrop{background:rgba(0,0,0,.4)}
 .toast.on{opacity:1}
 @media (max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
 .kind-dlg{position:relative}
+.lp-dacts .lp-gm-ic{width:22px;height:22px;border-radius:5px;flex:none}
 .route-src{display:flex;align-items:center;gap:6px;font-weight:600}
 .gm-attr{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-sans,inherit);color:var(--ink)}
 .gm-attr img{height:16px;width:auto;display:block}.gm-attr .gm-w{display:none}
@@ -2380,6 +2381,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
       <button type="button" data-act="ren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16zM13 7l4 4"/></svg>Renommer</button>
       <button type="button" data-act="rev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10M7 17h10M4 4l3 3-3 3M20 14l-3 3 3 3"/></svg>Inverser le sens<span class="r" id="lpDlgRev"></span></button>
       <button type="button" data-act="oc" id="lpDlgOc" class="app-only"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg><span class="ocl">Garder la carte hors ligne</span><span class="r"></span></button>
+      <button type="button" data-act="gm" class="web-only" id="lpDlgGm"><img class="lp-gm-ic" src="img/garmin-connect-tile.png" alt=""><span class="gml">Envoyer sur Garmin Connect</span><span class="r"></span></button>
       <button type="button" data-act="gpx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exporter le GPX</button>
       <button type="button" data-act="del" class="danger" id="lpDlgDel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Supprimer<span class="r">deux appuis</span></button>
     </div>
@@ -2585,7 +2587,6 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
       <span class="hint route-src" id="routeSrc" hidden></span>
       <span class="hint mono" id="routeMeta">Importez un fichier .gpx pour commencer</span>
       <button type="button" class="btn small rev-btn" id="revBtn" aria-pressed="false" title="Rouler la trace dans l'autre sens (départ et arrivée échangés)" hidden>⇄ Inverser le sens</button>
-      <button type="button" class="btn small rev-btn no-guest web-only" id="gmSend" hidden>Envoyer sur mon Garmin</button>
     </div>
     <div class="field" id="libBox" hidden>
       <label class="label" for="libQ">Mes parcours</label>
@@ -10716,6 +10717,7 @@ function lpSheetFill() {
   $('#lpDlgKind').innerHTML = KINDS.map(x => `<button type="button" data-k="${x}" aria-pressed="${k === x}">${kindIco(x)}${kindName(x)}</button>`).join('');
   $('#lpDlgRev').textContent = revGet(r.id) ? T("sens inverse") : T("sens du GPX");
   $('#lpDlgRen').hidden = LP.ren !== r.id; if (LP.ren === r.id) { const i = $('#lpRenIn'); i.value = r.name; i.focus(); i.select(); }
+  { const g = $('#lpDlgGm'); if (g && !g.disabled) g.querySelector('.r').textContent = ''; }
   const del = $('#lpDlgDel'); del.classList.toggle('arm', LP.del === r.id); del.querySelector('.r').textContent = LP.del === r.id ? T("Confirmer") : T("deux appuis");
 }
 $('#lpDlgX').addEventListener('click', () => $('#lpDlg').close());
@@ -10730,6 +10732,7 @@ $('#lpDlg').addEventListener('click', async e => {
   if (act === 'ren') { LP.ren = id; lpSheetFill(); return; }
   if (act === 'rev') { const rev = !revGet(id); revSet(id, rev); if (id === LIB.current && S.fwd) { try { fromSet(0); loadRoute(S.fwd, S.baseName, rev); rwSave(); } catch (err) { setStatus(err.message, 'err'); } } lpSheetFill(); return; }
   if (act === 'gpx') { lpGpx(id); return; }
+  if (act === 'gm') { gmSend(id, b); return; }
   if (act === 'oc') { ocAction(id); return; }
   if (act === 'del') {
     if (LP.del !== id) { LP.del = id; clearTimeout(LP.delT); LP.delT = setTimeout(() => { LP.del = ''; if ($('#lpDlg').open) lpSheetFill(); }, 4000); lpSheetFill(); return; }
@@ -11038,20 +11041,20 @@ function gmSrcShow(raw) {
   if (GM_PENDING && Date.now() - GM_PENDING.at < 5 * 60e3) { m[id] = GM_PENDING.device || 'Garmin'; GM_PENDING = null; try { localStorage.setItem('pmr-gsrc', JSON.stringify(m)); } catch (e) {} }
   const lm = LIB.list.find(x => x.id === id), src = lm && lm.src ? lm.src : m[id] ? 'garmin:' + (m[id] === 'Garmin' ? '' : m[id]) : '', el = $('#routeSrc');
   el.hidden = !src; el.innerHTML = gmAttr(src);
-  const gs = $('#gmSend'); if (gs) gs.hidden = !!window.SILLAGE_NATIVE || GUEST;
 }
-$('#gmSend').addEventListener('click', async () => {
-  const id = LIB.current; if (!id) return;
+/* « Envoyer sur Garmin Connect » dans le menu ⋯ de Mes parcours (23/12/2026) : Courses API, web seulement, pas encore validé pour la prod */
+async function gmSend(id, b) {
+  if (!id || b.disabled) return;
   if (!LIB.list.some(x => x.id === id && x.remote)) { toast(T("Ce parcours n'est pas encore enregistré dans ton compte. Réessaie dans un instant.")); return; }
-  const b = $('#gmSend'); b.disabled = true; b.textContent = T("Envoi…");
+  const lab = b.querySelector('.r'); b.disabled = true; lab.textContent = T("Envoi…");
   const r = await garminCall('course', { route_id: id, kind: (LIB.list.find(x => x.id === id) || {}).kind || '' });
-  b.disabled = false; b.textContent = T("Envoyer sur mon Garmin");
+  b.disabled = false; lab.textContent = r.ok ? T("envoyé") : '';
   toast(r.ok ? T("Parcours envoyé sur Garmin Connect. Il arrivera sur ton compteur ou ta montre à la prochaine synchronisation.")
     : r.error === 'not_linked' ? T("Relie d'abord ton compte Garmin dans Moi → Garmin Connect.")
     : r.error === 'permission' ? T("Garmin refuse l'envoi : autorise les parcours (Courses) pour Sillage dans Garmin Connect, ou relie à nouveau ton compte.")
     : r.error === 'rate' ? T("Trop d'envois vers Garmin aujourd'hui. Réessaie plus tard.")
     : T("Garmin ne répond pas. Réessaie dans un moment."));
-});
+}
 $('#impGmLink').addEventListener('click', async () => {
   impGm(T("Ouverture de Garmin Connect…"), false);
   const r = await garminCall('start', { return_to: location.origin + location.pathname });
