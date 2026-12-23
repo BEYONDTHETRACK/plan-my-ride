@@ -174,6 +174,14 @@ aside.settings{background:var(--panel);border:1px solid var(--line);border-radiu
 .route-card .tag{align-self:flex-start;font-size:11.5px;font-family:var(--f-body);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--muted)}
 hr.sep{border:0;border-top:1px solid var(--line);margin:0}
 .route-card .rev-btn{align-self:flex-start;margin-top:4px}
+/* Import Garmin (23/12/2026) : logo et modèle sur un parcours importé, fenêtre « Importer un parcours » */
+.gm-attr{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-sans,inherit);color:var(--ink)}
+.gm-attr img{height:16px;width:auto;display:block}.gm-attr .gm-w{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-attr .gm-b{display:none}:root:not([data-theme="light"]) .gm-attr .gm-w{display:block}}
+:root[data-theme="dark"] .gm-attr .gm-b{display:none}:root[data-theme="dark"] .gm-attr .gm-w{display:block}
+.imp-gm-ic{width:22px;height:22px;border-radius:5px;display:block}
+#impGmList li{cursor:pointer}#impGmList li .m{display:block}
+.imp-dlg .ki svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 aside.settings .imp-btn{justify-content:center;text-align:center;width:100%}
 .route-card .tag.fwd{color:var(--panel);background:var(--tail-t);border-color:var(--tail)}
 .route-card .tag.rev{color:var(--panel);background:var(--head-t);border-color:var(--head)}
@@ -2006,7 +2014,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <div class="lp-bar"><span class="lp-n" id="lpShown"></span><label class="lp-sortl"><span>Tri</span><select id="lpSort" aria-label="Trier les parcours"><option value="recent">Récents</option><option value="km">Distance</option><option value="name">Nom</option></select></label></div>
   </div>
   <ul class="lp-list" id="lpList"></ul>
-  <label class="btn primary lp-imp no-guest" for="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer un GPX</label>
+  <button type="button" class="btn primary lp-imp no-guest" id="lpImp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Importer un GPX</button>
   <dialog class="exp-dlg lp-dlg" id="lpDlg" aria-labelledby="lpDlgT">
     <span class="lp-grab" aria-hidden="true"></span>
     <div class="lp-dhead"><span class="lp-dth" id="lpDlgTh"></span><div class="lp-dtxt"><h2 id="lpDlgT"></h2><span class="lp-dnum" id="lpDlgNum"></span><span class="hint" id="lpDlgWhen"></span></div><button type="button" class="tt-x" id="lpDlgX" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -2068,6 +2076,10 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <div class="off-add" id="meOffAdd"><select id="meOffSel" class="me-sel" aria-label="Pays à ajouter"></select><button type="button" class="btn small primary" id="meOffGo">Télécharger</button></div>
     <p class="me-btns"><button type="button" class="linkbtn" id="meOffAll" hidden>Tout supprimer</button></p>
     <p class="hint al-msg" id="meOffMsg" aria-live="polite"></p></div>
+  <div class="me-card no-guest" id="meGarminCard" hidden><h3>Garmin Connect</h3>
+    <p class="hint" id="meGarminSub">Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.</p>
+    <p class="me-btns"><button type="button" class="btn small primary" id="meGarminGo">Relier mon compte Garmin</button> <button type="button" class="linkbtn" id="meGarminOff" hidden>Couper le lien</button></p>
+    <p class="hint al-msg" id="meGarminMsg" aria-live="polite"></p></div>
   <p class="me-gl">Affichage</p>
   <div class="me-list">
     <details class="me-li" id="meLiTheme"><summary><span class="me-lt"><b>Thème</b></span><span class="me-lv" id="meVTheme"></span><svg class="me-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="me-lb"><div class="seg2 me-theme" id="meTheme" role="group" aria-label="Thème"><button type="button" data-t="light">Clair</button><button type="button" data-t="auto">Automatique</button><button type="button" data-t="dark">Sombre</button></div></div></details>
@@ -2169,6 +2181,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <div class="route-card" id="routeCard">
       <span class="tag" id="routeTag">Aucune trace</span>
       <strong id="routeName">Pas encore de parcours</strong>
+      <span class="hint route-src" id="routeSrc" hidden></span>
       <span class="hint mono" id="routeMeta">Importez un fichier .gpx pour commencer</span>
       <button type="button" class="btn small rev-btn" id="revBtn" aria-pressed="false" title="Rouler la trace dans l'autre sens (départ et arrivée échangés)" hidden>⇄ Inverser le sens</button>
     </div>
@@ -2556,6 +2569,20 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <button type="button" data-kind="taf" aria-pressed="false"><i class="ki" aria-hidden="true"></i><b>Commute</b><span>Mes trajets maison ⇄ travail</span></button>
   </div>
   <div class="exp-foot"><button type="button" class="btn primary" id="kindOk" disabled>Valider</button></div>
+</dialog>
+<dialog class="exp-dlg kind-dlg imp-dlg" id="impDlg" aria-labelledby="impTitle">
+  <button type="button" class="kd-x" id="impX" aria-label="Fermer" title="Fermer">×</button>
+  <h2 id="impTitle">Importer un parcours</h2>
+  <div id="impMain"><div class="exp-opts kind-opts">
+    <button type="button" data-src="file"><i class="ki" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg></i><b>Un fichier GPX</b><span>Depuis ton ordinateur ou les fichiers de ton téléphone</span></button>
+    <button type="button" data-src="garmin"><i class="ki" aria-hidden="true"><img class="imp-gm-ic" src="img/garmin-connect-tile.png" alt=""></i><b>Garmin Connect</b><span>Tes sorties enregistrées avec ton compteur ou ta montre</span></button>
+  </div></div>
+  <div id="impGm" hidden>
+    <p class="hint" id="impGmMsg" aria-live="polite"></p>
+    <p class="me-btns"><button type="button" class="btn primary" id="impGmLink" hidden>Relier mon compte Garmin</button></p>
+    <ul class="tt-list" id="impGmList"></ul>
+    <p class="me-btns"><button type="button" class="linkbtn" id="impBack">← Autres façons d'importer</button></p>
+  </div>
 </dialog>
 <dialog class="exp-dlg kind-dlg pk-dlg" id="pkDlg" aria-labelledby="pkTitle">
   <button type="button" class="kd-x" id="pkX" aria-label="Fermer" title="Fermer">×</button>
@@ -6336,6 +6363,7 @@ function loadRoute(raw, name, rev) {
   // Les lieux déjà trouvés pour cette trace restent valables : on les rattache à la trace dans le nouveau sens.
   if (POI.list.length && POI.key.startsWith(routeSig() + '|')) attachToRoute(POI.list);
   $('#routeName').textContent = name || T("Trace sans nom");
+  try { gmSrcShow(raw); } catch (e) {}
   $('#routeTag').textContent = rev ? T("Sens inverse") : T("Votre trace");
   $('#routeTag').classList.toggle('rev', !!rev); $('#routeTag').classList.toggle('fwd', !rev); // rouge = sens inverse, vert = sens du GPX
   const rb = $('#revBtn'); rb.hidden = false; rb.setAttribute('aria-pressed', String(!!rev));
@@ -6344,7 +6372,13 @@ function loadRoute(raw, name, rev) {
   $('#routeMeta').textContent = `${fD(P.total)} ${UL.km} · D+ ${fE(P.up)} ${UL.m} · ${n0(P.n)} points`;
   run();
 }
-function handleFile(file) {
+// Tout ce script est dans une fonction : rien n'y est visible de l'extérieur. native.js (app) a besoin de l'import, du message
+// passager et des traductions : on les lui tend ici. (Jusqu'au 03/12/2026 native.js attendait un `window.handleFile` qui n'existait
+// pas : « Ouvrir avec Sillage » n'importait rien, sans message.)
+window.handleFile = (file, ext) => handleFile(file, ext); window.sillageToast = (m, ms) => toast(m, ms); window.sillageT = (k, a) => T(k, a);
+// ext = true : fichier ouvert avec Sillage depuis une autre appli (native.js, « Ouvrir avec », 03/12/2026) ; la trace s'ouvre alors
+// dans le mode de son dossier (règle du 06/11/2026), l'app démarrant toujours en Sortie.
+function handleFile(file, ext) {
   if (!file) return;
   const rd = new FileReader();
   rd.onload = async () => {
@@ -6360,8 +6394,13 @@ function handleFile(file) {
       revSet(LIB.current, false); // un GPX importé repart dans le sens du fichier
       track('gpx', { km: Math.round(S.lapBase.total) });
       logAct('gpx', { detail: String(name).slice(0, 120), km: Math.round(S.lapBase.total * 10) / 10, route_id: LIB.current || null });
+      if (ext && kind !== S.mode && !(kind === 'taf' && tafFixed())) {
+        // on attend que le parcours soit dans la liste (libSave l'y range après l'écriture locale), sinon modeRoute ouvrirait un autre parcours du dossier
+        const id = LIB.current; for (let i = 0; i < 40 && !LIB.list.some(x => x.id === id && x.kind === kind); i++) await new Promise(r => setTimeout(r, 50));
+        if (LIB.current === id && LIB.list.some(x => x.id === id && x.kind === kind)) modeGo(kind);
+      }
     }
-    catch (e) { setStatus(e.message, 'err'); }
+    catch (e) { setStatus(e.message, 'err'); if (ext) toast(e.message); }
   };
   rd.readAsText(file);
 }
@@ -8784,6 +8823,7 @@ async function libSave(raw, name, P = S.lapBase || S.P, setCurrent = true, kind 
     const prev = LIB.list.find(x => x.id === id);
     const meta = { id, name: name || T("Trace sans nom"), km: +P.total.toFixed(2), dplus: Math.round(P.up), used_at: now, kind: KINDS.includes(kind) ? kind : (prev && prev.kind) || '' };
     if (!meta.kind) meta.kind = kindOf({ id, name: meta.name, km: meta.km }); // toujours rangé dans un dossier (06/11/2026)
+    { const g = gmSrcMap()[id]; if (g) meta.src = 'garmin:' + (g === 'Garmin' ? '' : g); else if (prev && prev.src) meta.src = prev.src; } // sortie importée de Garmin : attribution gardée avec le parcours
     if (setCurrent) { LIB.current = id; try { localStorage.setItem('pmr-last-route', id); } catch (e) {} }
     try { await idbRun('pts', 'readwrite', st => st.put({ id, pts })); await idbRun('meta', 'readwrite', st => st.put(meta)); } catch (e) {}
     libUpsert({ ...meta, local: true });
@@ -8903,10 +8943,11 @@ async function libInit() {
   await kindFix();
   libRender(); tafFixedRet();
   if (last && !S.P) { LIB.keepMode = true; try { await libOpen(last); } finally { LIB.keepMode = false; } }
+  window.SILLAGE_BOOTED = true; // parcours de départ rouvert : native.js peut maintenant importer un GPX reçu d'une autre appli sans se le faire remplacer
   // Compte : récupère la liste, et envoie les parcours qui ne sont que sur ce navigateur.
   const sb = await sbIfLogged(); if (!sb) return;
   const [{ data, error }, { data: gone }] = await Promise.all([
-    sb.from('routes').select('id,name,km,dplus,used_at,kind').eq('user_id', SB_UID).is('deleted_at', null).order('used_at', { ascending: false }).limit(200),
+    sb.from('routes').select('id,name,km,dplus,used_at,kind,src').eq('user_id', SB_UID).is('deleted_at', null).order('used_at', { ascending: false }).limit(200),
     sb.from('routes').select('id').eq('user_id', SB_UID).not('deleted_at', 'is', null).limit(2000)]);
   if (error) return;
   // parcours supprimés (sur un autre appareil, ou par un admin) : retirés de celui-ci au lieu d'être renvoyés au compte
@@ -9038,7 +9079,7 @@ function lpRender() {
     const pic = mp ? `<img src="${mp}" alt="" loading="lazy">` : `<svg class="lp-thumb" viewBox="0 0 64 64" aria-hidden="true">${svg}</svg>`;
     return `<li class="lp-item${cur ? ' cur' : ''}" data-id="${r.id}">
       <button type="button" class="lp-open" data-open="${r.id}"><span class="lp-map">${pic}${tag(r)}</span>
-        <span class="lp-txt"><b>${escH(r.name)}</b><span class="lp-km">${fD(r.km || 0)} ${UL.km} · D+ ${fE(r.dplus || 0)} ${UL.m}</span><span>${cur ? T("<span class=\"lp-cur\">Parcours ouvert</span>") : escH(agoTxt(r.used_at))}</span></span></button>
+        <span class="lp-txt"><b>${escH(r.name)}</b><span class="lp-km">${fD(r.km || 0)} ${UL.km} · D+ ${fE(r.dplus || 0)} ${UL.m}</span>${gmAttr(r.src)}<span>${cur ? T("<span class=\"lp-cur\">Parcours ouvert</span>") : escH(agoTxt(r.used_at))}</span></span></button>
       <button type="button" class="lp-more" data-more="${r.id}" aria-haspopup="dialog" aria-label="${escH(T("Actions pour {0}", [r.name]))}">⋯</button>
     </li>`; }).join('');
   lpFillThumbs(); lpFillMaps(items);
@@ -9491,7 +9532,139 @@ function meRender() {
   $('#meVMotion').textContent = seg('meMotion'); $('#meVFont').textContent = seg('meFont').replace(/\s*\(.*\)/, '');
   meTafSel();
 }
-function meOpen() { pageOpen('mePage', '#tabMe'); ME.mode = S.mode; meRender(); alRender(); alLoad(); offRender(); ocMeRender(); ntfLoad(); tafSync(); }
+function meOpen() { pageOpen('mePage', '#tabMe'); ME.mode = S.mode; meRender(); alRender(); alLoad(); offRender(); ocMeRender(); ntfLoad(); tafSync(); garminLoad(); }
+// ===== Garmin Connect (22/12/2026) : liaison OAuth par la fonction garmin, retour par garmin-callback.html =====
+// Réglage de l'import Garmin. index.html : `!!window.SILLAGE_NATIVE` = seulement dans l'app (testeurs) ; `false` = coupé partout.
+// À couper avant la sortie publique tant que le préavis de 30 jours à Garmin n'est pas passé (docs/notes/app-mobile-et-alertes.md).
+const GARMIN_ON = !!window.SILLAGE_NATIVE;
+const GARMIN = { linked: false, busy: false, wait: 0 };
+async function garminCall(action, extra) {
+  const sb = await sbIfLogged(), tok = sb && (await sb.auth.getSession()).data.session?.access_token;
+  if (!tok) return { ok: false, error: 'auth' };
+  try {
+    const r = await fetch(SB_URL + '/functions/v1/garmin', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...(extra || {}) }) });
+    return (await r.json()) || { ok: false, error: 'garmin' };
+  } catch (e) { return { ok: false, error: 'garmin' }; }
+}
+function garminRender(msg) {
+  if (!$('#meGarminCard')) return;
+  $('#meGarminSub').textContent = GARMIN.linked ? T("Ton compte Garmin est relié à Sillage. Ses données ne sont visibles que par toi.")
+    : T("Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.");
+  $('#meGarminGo').hidden = GARMIN.linked; $('#meGarminOff').hidden = !GARMIN.linked;
+  $('#meGarminGo').disabled = $('#meGarminOff').disabled = GARMIN.busy;
+  if (msg !== undefined) $('#meGarminMsg').textContent = msg;
+}
+async function garminLoad() {
+  if (!GARMIN_ON || !$('#meGarminCard')) return;
+  const r = await garminCall('status');
+  if (r.ok) { GARMIN.linked = !!r.linked; garminRender(r.configured ? undefined : T("La liaison Garmin n'est pas encore disponible.")); }
+}
+/* Adresse de retour : la page elle-même sur le web ; dans l'app, un repère que garmin-callback.html reconnaît pour rouvrir l'app
+   (cc.sillage.app://garmin?garmin=ok, reçu par native.js → sillageGarmin). Garmin s'ouvre dans le navigateur du téléphone. */
+const garminBack = () => window.SILLAGE_NATIVE ? 'https://app.sillage-ride.eu/app-garmin' : location.origin + location.pathname;
+function garminGo(url) {
+  if (window.SILLAGE_NATIVE) { GARMIN.wait = Date.now(); setTimeout(() => { GARMIN.busy = false; garminRender(''); if ($('#impDlg').open && !$('#impGm').hidden) impGm(T("Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer."), true); }, 1500); }
+  location.href = url;
+}
+// Retour dans l'app après Garmin : par l'adresse de l'app (res = ok | error | cancel) ou en y revenant à la main (res vide)
+async function garminReturn(res) {
+  if (!GARMIN_ON) return;
+  const r = await garminCall('status'), was = GARMIN.linked; if (r.ok) GARMIN.linked = !!r.linked;
+  if (res || GARMIN.linked) GARMIN.wait = 0;
+  GARMIN.busy = false; garminRender('');
+  if (GARMIN.linked && (!was || res === 'ok')) toast(T("Compte Garmin relié."));
+  else if (res) toast(res === 'cancel' ? T("Liaison Garmin annulée.") : T("La liaison Garmin a échoué. Réessaie depuis Moi → Garmin."));
+  if (GARMIN.linked && $('#impDlg').open && !$('#impGm').hidden && !$('#impGmLink').hidden) impGmList();
+}
+window.sillageGarmin = garminReturn;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && GARMIN.wait && Date.now() - GARMIN.wait < 30 * 60e3) setTimeout(() => { if (GARMIN.wait) garminReturn(''); }, 1200); });
+if (GARMIN_ON) { $('#meGarminCard').hidden = false; $('#lpImp').lastChild.textContent = T("Importer"); }
+$('#meGarminGo')?.addEventListener('click', async () => {
+  GARMIN.busy = true; garminRender(T("Ouverture de Garmin Connect…"));
+  const r = await garminCall('start', { return_to: garminBack() });
+  if (r.ok && r.url) { garminGo(r.url); return; }
+  GARMIN.busy = false; garminRender(r.error === 'not_configured' ? T("La liaison Garmin n'est pas encore disponible.") : T("Garmin ne répond pas. Réessaie dans un moment."));
+});
+$('#meGarminOff')?.addEventListener('click', async () => {
+  GARMIN.busy = true; garminRender('');
+  const r = await garminCall('unlink');
+  GARMIN.busy = false; if (r.ok) GARMIN.linked = false;
+  garminRender(r.ok ? T("Le lien avec Garmin est coupé et ses clés sont effacées.") : T("Garmin ne répond pas. Réessaie dans un moment."));
+});
+// Fenêtre « Importer un parcours » de Mes parcours (22/12/2026) : fichier GPX ou Garmin Connect.
+function impGm(msg, linkBtn) { $('#impGmMsg').textContent = msg; $('#impGmLink').hidden = !linkBtn; }
+function impView(gm) { $('#impMain').hidden = gm; $('#impGm').hidden = !gm; if (!gm) $('#impGmList').innerHTML = ''; }
+$('#lpImp').addEventListener('click', () => {
+  if (!GARMIN_ON) { $('#file').click(); return; } // pas de choix à faire : import direct du fichier
+  impView(false); $('#impDlg').showModal();
+});
+$('#impX').addEventListener('click', () => $('#impDlg').close());
+$('#impBack').addEventListener('click', () => impView(false));
+$('#impDlg').addEventListener('click', async e => {
+  const b = e.target.closest('[data-src]'); if (!b) return;
+  if (b.dataset.src === 'file') { $('#impDlg').close(); $('#file').click(); return; }
+  impView(true); impGm(T("Un instant…"), false);
+  const r = await garminCall('status');
+  if (!r.ok) return impGm(T("Garmin ne répond pas. Réessaie dans un moment."), false);
+  if (!r.configured) return impGm(T("La liaison Garmin n'est pas encore disponible."), false);
+  GARMIN.linked = !!r.linked;
+  if (!r.linked) return impGm(T("Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer."), true);
+  impGmList();
+});
+async function impGmList() {
+  impGm(T("Chargement de tes sorties Garmin…"), false);
+  const r = await garminCall('activities');
+  if (!r.ok) return impGm(T("Garmin ne répond pas. Réessaie dans un moment."), false);
+  if (!r.linked) return impGm(T("Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer."), true);
+  if (!r.list.length) return impGm(T("Aucune sortie Garmin pour l'instant. Seules les sorties enregistrées après la liaison de ton compte apparaissent ici, quelques minutes après la synchronisation de ton compteur ou de ta montre."), false);
+  impGm(T("Choisis la sortie à importer."), false);
+  $('#impGmList').innerHTML = r.list.map(a => {
+    const d = a.start_at ? new Date(Date.parse(a.start_at) + (a.tz_offset || 0) * 1000) : null;
+    const when = d ? d.toLocaleDateString(LANG, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    return `<li data-gid="${escH(a.id)}"><b>${escH(a.name || T("Sortie Garmin"))}</b><span class="m">${escH(when)}${a.km != null ? ' · ' + fD(a.km, 1) + ' ' + UL.km : ''}${a.gain != null ? ' · D+ ' + fE(a.gain) + ' ' + UL.m : ''}</span><span class="m">${escH('Garmin' + (a.device ? ' ' + a.device.replace(/^Garmin\s+/i, '') : ''))}</span></li>`;
+  }).join('');
+}
+$('#impGmList').addEventListener('click', async e => {
+  const li = e.target.closest('[data-gid]'); if (!li) return;
+  impGm(T("Import de la sortie…"), false);
+  const r = await garminCall('activity', { id: li.dataset.gid });
+  if (!r.ok || !Array.isArray(r.pts) || r.pts.length < 2) return impGm(T("Cette sortie n'a pas pu être importée."), false);
+  const name = r.name || T("Sortie Garmin"), x = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Sillage"><trk><name>${x(name)}</name><trkseg>` +
+    r.pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('') + '</trkseg></trk></gpx>';
+  GM_PENDING = { device: r.device || '', at: Date.now() };
+  $('#impDlg').close(); lpClose(); window.scrollTo(0, 0);
+  handleFile(new File([gpx], name + '.gpx', { type: 'application/gpx+xml' }), true);
+});
+/* Attribution Garmin (règles de marque Garmin, 22/12/2026) : un parcours importé de Garmin affiche « Garmin [modèle] » sous son nom.
+   Source gardée dans ce navigateur (pmr-gsrc : id du parcours → modèle). */
+let GM_PENDING = null;
+function gmModel(src) { const d = String(src || '').replace(/^garmin:/, '').replace(/^Garmin\s+/i, '').trim(); return /^(unknown|inconnu)?$/i.test(d) ? '' : d; }
+function gmAttr(src) { // logo Garmin (kit officiel, non modifié) + modèle de l'appareil, seulement pour une sortie venue de Garmin
+  if (!src || !/^garmin:/.test(src)) return '';
+  const d = gmModel(src);
+  return `<span class="gm-attr" title="Garmin${d ? ' ' + escH(d) : ''}"><img class="gm-b" src="img/garmin-tag-black.png" alt="Garmin"><img class="gm-w" src="img/garmin-tag-white.png" alt="Garmin">${d ? escH(d) : ''}</span>`;
+}
+function gmSrcMap() { try { return JSON.parse(localStorage.getItem('pmr-gsrc') || '{}') || {}; } catch (e) { return {}; } }
+function gmSrcShow(raw) {
+  const id = routeId(packPts(raw)), m = gmSrcMap();
+  if (GM_PENDING && Date.now() - GM_PENDING.at < 5 * 60e3) { m[id] = GM_PENDING.device || 'Garmin'; GM_PENDING = null; try { localStorage.setItem('pmr-gsrc', JSON.stringify(m)); } catch (e) {} }
+  const lm = LIB.list.find(x => x.id === id), src = lm && lm.src ? lm.src : m[id] ? 'garmin:' + (m[id] === 'Garmin' ? '' : m[id]) : '', el = $('#routeSrc');
+  el.hidden = !src; el.innerHTML = gmAttr(src);
+}
+$('#impGmLink').addEventListener('click', async () => {
+  impGm(T("Ouverture de Garmin Connect…"), false);
+  const r = await garminCall('start', { return_to: garminBack() });
+  if (r.ok && r.url) { garminGo(r.url); return; }
+  impGm(T("Garmin ne répond pas. Réessaie dans un moment."), true);
+});
+// Retour de garmin-callback.html (?garmin=ok|error|cancel) : message, puis page Moi
+(() => { try {
+  const q = new URLSearchParams(location.search), g = q.get('garmin'); if (!g) return;
+  q.delete('garmin'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  setTimeout(() => toast(g === 'ok' ? T("Compte Garmin relié.") : g === 'cancel' ? T("Liaison Garmin annulée.") : T("La liaison Garmin a échoué. Réessaie depuis Moi → Garmin.")), 800);
+} catch (e) {} })();
 const ME_STEP = { speed: [12, 40, 0.5], vam: [0, 1400, 50], pmin: [0, 30, 1] };
 function meModesRender() {
   const m = ME.mode, g = meGet(m), fmt = { speed: v => fV(+v, 1) + ' ' + UL.kmh, vam: v => +v > 0 ? fE(+v) + ' ' + UL.mh : T("désactivée"), pmin: v => v + ' min' };

@@ -575,6 +575,7 @@ window.PMR_I18N = {
     "Importe la trace de ton ultra ou de ton voyage": "Import the track of your ultra or your trip",
     "Importe une trace GPX": "Import a GPX track",
     "Importe-le une fois et fais-en ton trajet de vélotaf dans Moi : il s'ouvre tout seul sur Vélotaf. Le retour se fait par la même trace dans l'autre sens, ou par un autre parcours (« Trace du retour »).": "Import it once and set it as your commute in Me: it opens automatically on Commute. The way back uses the same track in the other direction, or another route (“Return track”).",
+    "Importer": "Import",
     "Importer un GPX": "Import a GPX",
     "Importez un fichier .gpx pour commencer": "Import a .gpx file to get started",
     "Importe ta trace GPX": "Import your GPX track",

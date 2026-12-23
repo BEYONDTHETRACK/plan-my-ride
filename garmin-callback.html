@@ -20,14 +20,20 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 /* Retour de Garmin Connect (22/12/2026) : on passe code + state à la fonction garmin, qui garde le secret, puis on revient dans Sillage. */
 (async () => {
   const EN = !/^fr/i.test((localStorage.getItem('pmr-lang') || navigator.language || 'fr'));
-  const L = EN ? { wait: 'Linking your Garmin account…', ok: 'Garmin account linked', okm: 'You can now import your Garmin rides into Sillage.', ko: 'Garmin link failed', kom: 'Garmin did not confirm the link. Try again from Me → Garmin.', no: 'Link cancelled', nom: 'Your Garmin account was not linked.', back: 'Back to Sillage' }
-    : { wait: 'Liaison de ton compte Garmin…', ok: 'Compte Garmin relié', okm: 'Tu peux maintenant importer tes sorties Garmin dans Sillage.', ko: 'La liaison Garmin a échoué', kom: "Garmin n'a pas confirmé la liaison. Réessaie depuis Moi → Garmin.", no: 'Liaison annulée', nom: "Ton compte Garmin n'a pas été relié.", back: 'Revenir à Sillage' };
+  const L = EN ? { wait: 'Linking your Garmin account…', ok: 'Garmin account linked', okm: 'You can now import your Garmin rides into Sillage.', ko: 'Garmin link failed', kom: 'Garmin did not confirm the link. Try again from Me → Garmin.', no: 'Link cancelled', nom: 'Your Garmin account was not linked.', back: 'Back to Sillage', app: 'Back to the Sillage app' }
+    : { wait: 'Liaison de ton compte Garmin…', ok: 'Compte Garmin relié', okm: 'Tu peux maintenant importer tes sorties Garmin dans Sillage.', ko: 'La liaison Garmin a échoué', kom: "Garmin n'a pas confirmé la liaison. Réessaie depuis Moi → Garmin.", no: 'Liaison annulée', nom: "Ton compte Garmin n'a pas été relié.", back: 'Revenir à Sillage', app: "Revenir à l'app Sillage" };
   const $ = id => document.getElementById(id);
   const show = (t, m, url) => { $('t').textContent = t; $('m').textContent = m; const b = $('b'); b.textContent = L.back; b.href = url; b.hidden = false; };
   document.documentElement.lang = EN ? 'en' : 'fr'; $('t').textContent = L.wait;
   const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state');
-  const back = (u, r) => { const x = new URL(u && u.startsWith('https://app.sillage-ride.eu/') ? u : '/', location.origin); x.searchParams.set('garmin', r); return x.toString(); };
-  if (q.get('error') || !code || !state) return show(L.no, L.nom, back(null, 'cancel'));
+  // liaison lancée depuis l'app (23/12/2026) : retour par son adresse propre, sinon par la page web. Rien d'autre que ok / error / cancel n'y passe.
+  const APP = 'cc.sillage.app://garmin?garmin=';
+  const back = (u, r) => { if (u === 'https://app.sillage-ride.eu/app-garmin') return APP + r; const x = new URL(u && u.startsWith('https://app.sillage-ride.eu/') ? u : '/', location.origin); x.searchParams.set('garmin', r); return x.toString(); };
+  if (q.get('error') || !code || !state) { // annulé : Garmin ne dit pas d'où venait la demande ; sur téléphone, on propose aussi l'app
+    show(L.no, L.nom, back(null, 'cancel'));
+    if (/iPhone|iPad|Android/i.test(navigator.userAgent)) { const a = $('b').cloneNode(); a.id = 'b2'; a.href = APP + 'cancel'; a.textContent = L.app; a.style.margin = '0 0 12px'; $('b').before(a); }
+    return;
+  }
   const SB_URL = 'https://bsypkdsnhiepvcnhmfsm.supabase.co';
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzeXBrZHNuaGllcHZjbmhtZnNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4MDMwOTMsImV4cCI6MjEwODM3OTA5M30.tzanguKC0_oEOqfnrhJEzzNRbdDCxVUzhkLfqO5zthQ';
   let r = null;

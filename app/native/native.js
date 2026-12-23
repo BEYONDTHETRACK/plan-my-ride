@@ -281,8 +281,20 @@
       }, 250);
     }).catch(function (e) { note(TT("« {0} » n'a pas pu être lu : {1}", [name, why(e)])); });
   }
+  // Retour de garmin-callback.html (23/12/2026) : cc.sillage.app://garmin?garmin=ok|error|cancel → la page relit l'état de la liaison
+  var gmAt = 0;
+  function garminBack(url, launch) {
+    if (Date.now() - gmAt < 5000) return; // même retour annoncé deux fois
+    try { if (launch && sessionStorage.getItem('sillage-garmin')) return; sessionStorage.setItem('sillage-garmin', '1'); } catch (e) {}
+    gmAt = Date.now();
+    var res = (/[?&]garmin=(ok|error|cancel)\b/.exec(url) || [])[1] || '', tries = 0, t = setInterval(function () {
+      if (typeof window.sillageGarmin === 'function' && !document.body.classList.contains('gated')) { clearInterval(t); window.sillageGarmin(res); }
+      else if (++tries > 120) clearInterval(t);
+    }, 250);
+  }
   function onUrl(url, launch) {
     if (/^(file|content):/i.test(url || '')) { openGpx(url, launch); return true; }
+    if (/^cc\.sillage\.app:\/\/garmin\b/i.test(url || '')) { garminBack(url, launch); return true; }
     return false;
   }
   if (P.App) P.App.addListener('appUrlOpen', function (ev) {

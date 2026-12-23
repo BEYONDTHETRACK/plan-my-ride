@@ -68,6 +68,14 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
+			<string>cc.sillage.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>cc.sillage.app</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
 			<string>google</string>
 			<key>CFBundleURLSchemes</key>
 			<array>

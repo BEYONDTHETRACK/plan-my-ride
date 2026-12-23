@@ -2447,7 +2447,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <div class="off-add" id="meOffAdd"><select id="meOffSel" class="me-sel" aria-label="Pays à ajouter"></select><button type="button" class="btn small primary" id="meOffGo">Télécharger</button></div>
     <p class="me-btns"><button type="button" class="linkbtn" id="meOffAll" hidden>Tout supprimer</button></p>
     <p class="hint al-msg" id="meOffMsg" aria-live="polite"></p></div>
-  <div class="me-card no-guest web-only" id="meGarminCard"><h3>Garmin Connect</h3>
+  <div class="me-card no-guest" id="meGarminCard" hidden><h3>Garmin Connect</h3>
     <p class="hint" id="meGarminSub">Relie ton compte Garmin pour importer les sorties enregistrées avec ton compteur ou ta montre.</p>
     <p class="me-btns"><button type="button" class="btn small primary" id="meGarminGo">Relier mon compte Garmin</button> <button type="button" class="linkbtn" id="meGarminOff" hidden>Couper le lien</button></p>
     <p class="hint al-msg" id="meGarminMsg" aria-live="polite"></p></div>
@@ -10962,8 +10962,11 @@ function meRender() {
   meTafSel();
 }
 function meOpen() { pageOpen('mePage', '#tabMe'); ME.mode = S.mode; meRender(); alRender(); alLoad(); offRender(); ocMeRender(); ntfLoad(); tafSync(); garminLoad(); }
-// ===== Garmin Connect (22/12/2026, page de test, web seulement) : liaison OAuth par la fonction garmin, retour par garmin-callback.html =====
-const GARMIN = { linked: false, busy: false };
+// ===== Garmin Connect (22/12/2026) : liaison OAuth par la fonction garmin, retour par garmin-callback.html =====
+// Réglage de l'import Garmin. index.html : `!!window.SILLAGE_NATIVE` = seulement dans l'app (testeurs) ; `false` = coupé partout.
+// À couper avant la sortie publique tant que le préavis de 30 jours à Garmin n'est pas passé (docs/notes/app-mobile-et-alertes.md).
+const GARMIN_ON = true;
+const GARMIN = { linked: false, busy: false, wait: 0 };
 async function garminCall(action, extra) {
   const sb = await sbIfLogged(), tok = sb && (await sb.auth.getSession()).data.session?.access_token;
   if (!tok) return { ok: false, error: 'auth' };
@@ -10982,14 +10985,34 @@ function garminRender(msg) {
   if (msg !== undefined) $('#meGarminMsg').textContent = msg;
 }
 async function garminLoad() {
-  if (window.SILLAGE_NATIVE || !$('#meGarminCard')) return;
+  if (!GARMIN_ON || !$('#meGarminCard')) return;
   const r = await garminCall('status');
   if (r.ok) { GARMIN.linked = !!r.linked; garminRender(r.configured ? undefined : T("La liaison Garmin n'est pas encore disponible.")); }
 }
+/* Adresse de retour : la page elle-même sur le web ; dans l'app, un repère que garmin-callback.html reconnaît pour rouvrir l'app
+   (cc.sillage.app://garmin?garmin=ok, reçu par native.js → sillageGarmin). Garmin s'ouvre dans le navigateur du téléphone. */
+const garminBack = () => window.SILLAGE_NATIVE ? 'https://app.sillage-ride.eu/app-garmin' : location.origin + location.pathname;
+function garminGo(url) {
+  if (window.SILLAGE_NATIVE) { GARMIN.wait = Date.now(); setTimeout(() => { GARMIN.busy = false; garminRender(''); if ($('#impDlg').open && !$('#impGm').hidden) impGm(T("Relie d'abord ton compte Garmin : tu choisiras ensuite la sortie à importer."), true); }, 1500); }
+  location.href = url;
+}
+// Retour dans l'app après Garmin : par l'adresse de l'app (res = ok | error | cancel) ou en y revenant à la main (res vide)
+async function garminReturn(res) {
+  if (!GARMIN_ON) return;
+  const r = await garminCall('status'), was = GARMIN.linked; if (r.ok) GARMIN.linked = !!r.linked;
+  if (res || GARMIN.linked) GARMIN.wait = 0;
+  GARMIN.busy = false; garminRender('');
+  if (GARMIN.linked && (!was || res === 'ok')) toast(T("Compte Garmin relié."));
+  else if (res) toast(res === 'cancel' ? T("Liaison Garmin annulée.") : T("La liaison Garmin a échoué. Réessaie depuis Moi → Garmin."));
+  if (GARMIN.linked && $('#impDlg').open && !$('#impGm').hidden && !$('#impGmLink').hidden) impGmList();
+}
+window.sillageGarmin = garminReturn;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && GARMIN.wait && Date.now() - GARMIN.wait < 30 * 60e3) setTimeout(() => { if (GARMIN.wait) garminReturn(''); }, 1200); });
+if (GARMIN_ON) { $('#meGarminCard').hidden = false; $('#lpImp').lastChild.textContent = T("Importer"); }
 $('#meGarminGo')?.addEventListener('click', async () => {
   GARMIN.busy = true; garminRender(T("Ouverture de Garmin Connect…"));
-  const r = await garminCall('start', { return_to: location.origin + location.pathname });
-  if (r.ok && r.url) { location.href = r.url; return; }
+  const r = await garminCall('start', { return_to: garminBack() });
+  if (r.ok && r.url) { garminGo(r.url); return; }
   GARMIN.busy = false; garminRender(r.error === 'not_configured' ? T("La liaison Garmin n'est pas encore disponible.") : T("Garmin ne répond pas. Réessaie dans un moment."));
 });
 $('#meGarminOff')?.addEventListener('click', async () => {
@@ -10998,11 +11021,11 @@ $('#meGarminOff')?.addEventListener('click', async () => {
   GARMIN.busy = false; if (r.ok) GARMIN.linked = false;
   garminRender(r.ok ? T("Le lien avec Garmin est coupé et ses clés sont effacées.") : T("Garmin ne répond pas. Réessaie dans un moment."));
 });
-// Fenêtre « Importer un parcours » de Mes parcours (22/12/2026) : fichier GPX ou Garmin Connect (web seulement pour l'instant).
+// Fenêtre « Importer un parcours » de Mes parcours (22/12/2026) : fichier GPX ou Garmin Connect.
 function impGm(msg, linkBtn) { $('#impGmMsg').textContent = msg; $('#impGmLink').hidden = !linkBtn; }
 function impView(gm) { $('#impMain').hidden = gm; $('#impGm').hidden = !gm; if (!gm) $('#impGmList').innerHTML = ''; }
 $('#lpImp').addEventListener('click', () => {
-  if (window.SILLAGE_NATIVE) { $('#file').click(); return; } // Garmin pas encore dans l'app : import direct du fichier
+  if (!GARMIN_ON) { $('#file').click(); return; } // pas de choix à faire : import direct du fichier
   impView(false); $('#impDlg').showModal();
 });
 $('#impX').addEventListener('click', () => $('#impDlg').close());
@@ -11074,8 +11097,8 @@ async function gmSend(id, b) {
 }
 $('#impGmLink').addEventListener('click', async () => {
   impGm(T("Ouverture de Garmin Connect…"), false);
-  const r = await garminCall('start', { return_to: location.origin + location.pathname });
-  if (r.ok && r.url) { location.href = r.url; return; }
+  const r = await garminCall('start', { return_to: garminBack() });
+  if (r.ok && r.url) { garminGo(r.url); return; }
   impGm(T("Garmin ne répond pas. Réessaie dans un moment."), true);
 });
 // Retour de garmin-callback.html (?garmin=ok|error|cancel) : message, puis page Moi
