@@ -35,10 +35,9 @@ cp(path.join(ML, 'maplibre-gl.mjs'), path.join(WWW, 'vendor', 'maplibre', 'mapli
 cp(path.join(ML, 'maplibre-gl-worker.mjs'), path.join(WWW, 'vendor', 'maplibre', 'maplibre-gl-worker.js'));
 cp(path.join(ML, 'maplibre-gl.css'), path.join(WWW, 'vendor', 'maplibre', 'maplibre-gl.css'));
 
-// test.html : nouvelle charte (22/12/2026), Sora et Inter, Archivo seulement pour le mot « Sillage » ; index.html : Archivo et IBM Plex Mono
-const FONTS = TEST ? [['archivo', [800]], ['inter', [400, 500, 600, 700]], ['sora', [500, 600, 700, 800]]]
-  : [['archivo', [400, 500, 600, 700, 800]], ['ibm-plex-mono', [400, 500]]];
-const FAMILIES = TEST ? ['Archivo', 'Inter', 'Sora'] : ['Archivo', 'IBM Plex Mono'];
+// Charte « nette et sportive » (en ligne depuis le 23/12/2026) : Sora et Inter, Archivo seulement pour le mot « Sillage »
+const FONTS = [['archivo', [800]], ['inter', [400, 500, 600, 700]], ['sora', [500, 600, 700, 800]]];
+const FAMILIES = ['Archivo', 'Inter', 'Sora'];
 let fontCss = `/* ${FAMILIES.join(', ')} (SIL Open Font License), alphabets latin et latin étendu */\n`;
 for (const [fam, weights] of FONTS) {
   for (const w of weights) {
