@@ -18,16 +18,55 @@
   // sous l'heure et l'îlot. On décale la page et on pose un bandeau de la couleur du fond
   // derrière la barre d'état, pour que rien ne défile dessous.
   var css = document.createElement('style');
+  // Marges de l'écran (heure et îlot en haut, barre d'accueil en bas). build-www.mjs remplace tous les
+  // env(safe-area-inset-top|bottom) de la page par ces deux variables.
   css.textContent =
-    'html.native body{padding-top:env(safe-area-inset-top,0px)}' +
+    ':root{--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px)}' +
+    // iPhone : iOS annonce parfois 0 pendant un moment ; on garde alors la dernière valeur connue (safeAreaKeep)
+    'html.native-ios{--sa-top:max(env(safe-area-inset-top,0px),var(--sa-top-last,0px));--sa-bottom:max(env(safe-area-inset-bottom,0px),var(--sa-bottom-last,0px))}' +
+    'html.native body{padding-top:var(--sa-top)}' +
     // pas de défilement de côté : la page et les panneaux ne bougent que de haut en bas
     'html.native,html.native body{overflow-x:hidden;overscroll-behavior-x:none}' +
     // pas d'effet élastique en haut et en bas : il faisait apparaître le fond sombre de l'app derrière la page
     'html.native{overscroll-behavior-y:none;background:var(--bg)}' +
-    'html.native body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:2147483000;pointer-events:none}' +
+    'html.native body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sa-top);background:var(--bg);z-index:2147483000;pointer-events:none}' +
     // carte en plein écran : elle passe aussi sous l'heure et l'îlot
     'html.native body.fs-lock::before{display:none}';
   document.head.appendChild(css);
+
+  // iPhone (23/12/2026) : les deux marges tombaient à 0 par moments, la barre du bas se tassait et le titre passait
+  // sous l'heure. Une sonde invisible a la hauteur de chaque marge ; on retient la dernière valeur non nulle, aussi
+  // d'un lancement à l'autre. L'app iPhone reste en portrait : ces marges ne changent pas en cours de route.
+  (function safeAreaKeep() {
+    if (platform !== 'ios') return;
+    var KEY = 'pmr-safe-area', id = screen.width + 'x' + screen.height, last = { id: id, top: 0, bottom: 0 };
+    var root = document.documentElement;
+    function put(side) { if (last[side] > 0) root.style.setProperty('--sa-' + side + '-last', last[side] + 'px'); }
+    try { var old = JSON.parse(localStorage.getItem(KEY)); if (old && old.id === id) last = { id: id, top: +old.top || 0, bottom: +old.bottom || 0 }; } catch (e) {}
+    put('top'); put('bottom');
+    function start() {
+      var probes = ['top', 'bottom'].map(function (side) {
+        var el = document.createElement('div');
+        el.setAttribute('aria-hidden', 'true');
+        el.style.cssText = 'position:fixed;left:0;top:0;width:1px;visibility:hidden;pointer-events:none;height:env(safe-area-inset-' + side + ',0px)';
+        root.appendChild(el);
+        return { side: side, el: el };
+      });
+      function read() {
+        var changed = false;
+        probes.forEach(function (p) {
+          var h = p.el.getBoundingClientRect().height;
+          if (h > 0 && h !== last[p.side]) { last[p.side] = h; put(p.side); changed = true; }
+        });
+        if (changed) try { localStorage.setItem(KEY, JSON.stringify(last)); } catch (e) {}
+      }
+      read();
+      if (window.ResizeObserver) { var ro = new ResizeObserver(read); probes.forEach(function (p) { ro.observe(p.el); }); }
+      window.addEventListener('resize', read);
+      document.addEventListener('visibilitychange', read);
+    }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  })();
   // et si quelque chose décale malgré tout la page de côté, on la remet en place
   window.addEventListener('scroll', function () { if (window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true });
 
@@ -56,7 +95,7 @@
     // le nom et le crédit apparaissent en fondu : l'écran natif ne montre que le logo
     '.app-splash-name{position:absolute;left:0;right:0;top:calc(50% + 10.9vmax);margin:0;text-align:center;font:800 4.6vmax/1 Archivo,system-ui,sans-serif;letter-spacing:-.03em;color:#eef1ec;animation:app-in .4s ease .15s both}' +
     '.app-splash-name b{font-weight:800;color:#e0a21b}' +
-    '.app-splash-credit{position:absolute;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;gap:10px;animation:app-in .4s ease .15s both}' +
+    '.app-splash-credit{position:absolute;left:0;right:0;bottom:calc(30px + var(--sa-bottom));display:flex;align-items:center;justify-content:center;gap:10px;animation:app-in .4s ease .15s both}' +
     '.app-splash-txt{font:700 13px/1 Archivo,system-ui,sans-serif;letter-spacing:.14em;color:#fff}' +
     '.app-splash-btt{height:30px;width:auto;display:block}' +
     '@keyframes app-in{from{opacity:0}to{opacity:1}}' +
@@ -245,7 +284,7 @@
     try {
       if (typeof window.sillageToast === 'function' && !document.body.classList.contains('gated')) { window.sillageToast(msg, 9000); return; }
       var b = document.createElement('div'); b.setAttribute('role', 'status'); b.textContent = msg;
-      b.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99999;background:#14201b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:15px/1.35 system-ui,sans-serif';
+      b.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(var(--sa-top) + 10px);z-index:99999;background:#14201b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:15px/1.35 system-ui,sans-serif';
       document.body.appendChild(b); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 9000);
     } catch (e) {}
   }
@@ -362,7 +401,7 @@
       if (window.SILLAGE_NATIVE !== 'android' || (!n.title && !n.body)) return; // iPhone : bannière native (presentationOptions)
       var b = document.createElement('div');
       b.setAttribute('role', 'status');
-      b.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99999;background:#14201b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:15px/1.35 system-ui,sans-serif;cursor:pointer';
+      b.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(var(--sa-top) + 10px);z-index:99999;background:#14201b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:15px/1.35 system-ui,sans-serif;cursor:pointer';
       var t = document.createElement('b'); t.textContent = n.title || 'Sillage'; t.style.display = 'block';
       var m = document.createElement('span'); m.textContent = n.body || '';
       b.appendChild(t); b.appendChild(m); document.body.appendChild(b);

@@ -81,6 +81,9 @@ swap('balise viewport', '<meta name="viewport"', '<script src="native.js"></scri
 // app : largeur d'affichage figée sur celle de l'écran, sans zoom de la page (sinon iOS élargit toute la zone
 // d'affichage dès qu'un élément dépasse, et les panneaux fixes se retrouvent coupés à droite)
 swapRe('contenu de la balise viewport', /<meta name="viewport" content="[^"]*">/, '<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">');
+// marges de l'écran : la page passe par les variables de native.js, qui tiennent quand iOS annonce 0 par moments
+swapRe('marges de sécurité', /env\(safe-area-inset-(?:top|bottom)/, m => m);
+h = h.replace(/env\(safe-area-inset-(top|bottom)(?:,\s*0px)?\)/g, 'var(--sa-$1)');
 // plus de manifeste ni de service worker web : l'app est déjà installée
 swapRe('lien du manifeste', /<link rel="manifest" href="[^"]+">\n?/, '');
 // polices et Leaflet en local
