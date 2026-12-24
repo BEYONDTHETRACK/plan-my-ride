@@ -13257,12 +13257,14 @@ function stopsWpt(list) { // points de repère GPX, à placer avant <trk>
 const RP_URL = 'https://brouter.de/brouter';
 const RP_PROFILES = { road: 'fastbike', trail: 'trekking' }; // profils d'origine du serveur BRouter
 const RP_MAX = 60; // points au plus
+const RP_PAR = 3; // demandes simultanées à BRouter
+const RP_SLOW = 5000; // ms sans réponse avant le message « service lent »
 const RP_LOOP_KM = 5; // arrivée à moins de 5 km du départ : toucher le départ propose « Fermer la boucle »
 // Repères du tracé (15/12/2026, demande d'Antoine) : départ = flèche verte vers la droite dans un cercle, arrivée = drapeau à damier,
 // points de passage numérotés 1, 2, 3… dans l'ordre du parcours ; les mêmes signes servent dans la liste des points.
 const RP_IC_A = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h11M12.5 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const RP_IC_Z = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 4h13v10H6z" fill="#fff" stroke="currentColor" stroke-width="1.6"/><path d="M6 4h4.33v3.33H6zM14.67 4H19v3.33h-4.33zM10.33 7.33h4.34v3.34h-4.34zM6 10.67h4.33V14H6zM14.67 10.67H19V14h-4.33z" fill="currentColor"/></svg>';
-const RP = { wps: [], segs: [], prof: 'road', undo: [], cache: new Map(), seq: 0, busy: false, layer: null, P: null, full: null, attr: false, naming: false };
+const RP = { wps: [], segs: [], prof: 'road', undo: [], cache: new Map(), seq: 0, busy: false, layer: null, P: null, full: null, attr: false, naming: false, pend: new Map(), run: 0, wait: [], slow: false, slowT: 0 };
 const rpKey = (a, b, prof) => `${prof}|${a.lat},${a.lon}>${b.lat},${b.lon}`;
 const rpR5 = v => Math.round(v * 1e5) / 1e5;
 function rpDraftSave() { try { if (RP.wps.length) localStorage.setItem('pmr-rp-draft', JSON.stringify({ p: RP.prof, w: RP.wps.map(w => w.n ? [w.lat, w.lon, w.n, w.t || ''] : [w.lat, w.lon]) })); else localStorage.removeItem('pmr-rp-draft'); } catch (e) {} }
@@ -13271,12 +13273,24 @@ function rpDraftLoad() {
     if (d && Array.isArray(d.w)) { RP.wps = d.w.filter(q => isFinite(q[0]) && isFinite(q[1])).slice(0, RP_MAX).map(q => (q[2] ? { lat: q[0], lon: q[1], n: String(q[2]).slice(0, 80), t: String(q[3] || '') } : { lat: q[0], lon: q[1] })); if (RP_PROFILES[d.p]) RP.prof = d.p; } } catch (e) {}
 }
 // Un tronçon : { pts: [[lat, lon, ele]…], straight, t }. Un échec donne une ligne droite, réessayée au changement suivant (après 30 s).
-async function rpSeg(a, b, prof) {
+// Une seule demande par tronçon : si le même est déjà en cours (point posé pendant le calcul), on attend cette réponse (24/12/2026).
+function rpSeg(a, b, prof) {
+  const k = rpKey(a, b, prof), p = RP.pend.get(k); if (p) return p.pr;
+  const e = { ac: new AbortController() };
+  e.pr = rpSegGet(a, b, prof, e.ac).finally(() => { if (RP.pend.get(k) === e) RP.pend.delete(k); });
+  RP.pend.set(k, e); return e.pr;
+}
+// Au plus RP_PAR demandes à la fois vers BRouter (serveur public) ; les suivantes attendent leur tour.
+async function rpSlot() { if (RP.run < RP_PAR) RP.run++; else await new Promise(ok => RP.wait.push(ok)); }
+function rpFree() { const n = RP.wait.shift(); if (n) n(); else RP.run--; }
+async function rpSegGet(a, b, prof, ac) {
   const k = rpKey(a, b, prof), c = RP.cache.get(k);
   if (c && !(c.straight && Date.now() - c.t > 30000)) return c;
-  let seg = null, why = '';
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+  let seg = null, why = '', late = false, tm = 0;
+  await rpSlot();
   try {
+    if (ac.signal.aborted) throw 0; // tronçon abandonné avant son tour
+    tm = setTimeout(() => { late = true; ac.abort(); }, 30000);
     // format GPX (15/12/2026) : réponse deux à trois fois plus légère que le GeoJSON (pas de tableau « messages » ni d'horaires par point),
     // ce qui compte sur un réseau mobile faible ; on n'y lit que les points <trkpt lon lat> et leur <ele>.
     const r = await fetch(`${RP_URL}?lonlats=${a.lon},${a.lat}%7C${b.lon},${b.lat}&profile=${RP_PROFILES[prof]}&alternativeidx=0&format=gpx`, { signal: ac.signal });
@@ -13287,10 +13301,11 @@ async function rpSeg(a, b, prof) {
       else why = 'none';
     } else why = 'none'; // BRouter répond 400 / 500 avec un texte quand il ne trouve pas (point hors réseau, zone sans données)
   } catch (e) { why = 'net'; }
-  clearTimeout(tm);
+  clearTimeout(tm); rpFree();
+  const drop = !seg && ac.signal.aborted && !late; // abandonné par rpSync : rien à garder
   if (!seg) { seg = { pts: [[a.lat, a.lon, null], [b.lat, b.lon, null]], straight: true, t: Date.now(), why }; }
   seg.km = 0; for (let q = 1; q < seg.pts.length; q++) seg.km += hav({ lat: seg.pts[q - 1][0], lon: seg.pts[q - 1][1] }, { lat: seg.pts[q][0], lon: seg.pts[q][1] });
-  RP.cache.set(k, seg);
+  if (!drop) RP.cache.set(k, seg);
   return seg;
 }
 /* Déplacer sans tout recalculer (17/12/2026, demande d'Antoine, vidéo) : quand on tire le tracé ou qu'on déplace un point, on garde
@@ -13320,8 +13335,8 @@ async function rpReshape(o, X, V, Lp, Rp, done) {
   if (pl || pr) { RP.busy = true; rpUI(); }
   const [l, r] = await Promise.all([pl, pr]);
   if (done) done();
+  if (my !== RP.seq || prof !== RP.prof) { rpUI(); return; } // le tracé a changé entre-temps : on abandonne (`busy` suit alors le calcul en cours)
   if (pl || pr) RP.busy = false;
-  if (my !== RP.seq || prof !== RP.prof) { rpUI(); return; } // le tracé a changé entre-temps : on abandonne
   const ins = o.at != null, A = ins ? RP.wps[o.at - 1] : RP.wps[o.j - 1], B = ins ? RP.wps[o.at] : RP.wps[o.j + 1];
   if (l && A) RP.cache.set(rpKey(A, V, prof), l);
   if (r && B) RP.cache.set(rpKey(V, B, prof), r);
@@ -13332,16 +13347,28 @@ function rpNearIdx(pts, X) { let bi = 0, bd = Infinity; for (let k = 0; k < pts.
 function rpRebuild() { // tronçons déjà connus repris du cache, les autres à calculer
   RP.segs = RP.wps.slice(1).map((b, i) => { const c = RP.cache.get(rpKey(RP.wps[i], b, RP.prof)); return c && !(c.straight && Date.now() - c.t > 30000) ? c : null; });
 }
+function rpSlowSet(on) { // rien reçu depuis RP_SLOW : le panneau dit que le service est lent
+  clearTimeout(RP.slowT); const was = RP.slow; RP.slow = false;
+  if (on) RP.slowT = setTimeout(() => { RP.slow = RP.busy; rpUI(); }, RP_SLOW); else if (was) rpUI();
+}
 async function rpSync() {
   const my = ++RP.seq; rpRebuild(); rpDraftSave();
-  RP.busy = RP.segs.some(s => !s); rpDraw();
+  const keys = new Set(RP.wps.slice(1).map((b, i) => rpKey(RP.wps[i], b, RP.prof)));
+  RP.pend.forEach((e, k) => { if (!keys.has(k)) { RP.pend.delete(k); e.ac.abort(); } }); // tronçons qui ne servent plus
+  const was = RP.busy; RP.busy = RP.segs.some(s => !s);
+  if (!was || !RP.busy) rpSlowSet(RP.busy); // un point posé pendant l'attente ne remet pas le compteur « service lent » à zéro
+  rpDraw();
   let failed = '';
-  for (let i = 0; i < RP.segs.length; i++) {
-    if (RP.segs[i]) continue;
+  // tronçons calculés en parallèle (24/12/2026), chacun affiché dès sa réponse
+  await Promise.all(RP.segs.map(async (c, i) => {
+    if (c) return;
     const s = await rpSeg(RP.wps[i], RP.wps[i + 1], RP.prof);
-    if (my !== RP.seq) return; // l'itinéraire a changé entre-temps : le calcul suivant reprend (ce tronçon est déjà dans le cache)
-    RP.segs[i] = s; if (s.straight) failed = s.why; rpDraw();
-  }
+    if (my !== RP.seq) return; // l'itinéraire a changé entre-temps : le calcul suivant attend la même réponse
+    RP.segs[i] = s; if (s.straight) failed = s.why;
+    if (RP.segs.some(q => !q)) { rpSlowSet(true); rpDraw(); }
+  }));
+  if (my !== RP.seq) return;
+  rpSlowSet(false);
   RP.busy = false; rpDraw();
   if (failed) toast(failed === 'net' ? T("Calcul d'itinéraire indisponible (connexion requise) : le tronçon est tracé en ligne droite.") : T("Pas d'itinéraire trouvé pour ce tronçon : il est tracé en ligne droite."));
 }
@@ -13622,14 +13649,15 @@ function rpUI() {
   const n = RP.wps.length, P = RP.P, ok = !!(P && P.total >= 0.2);
   if (P) RP.lastP = P; else if (!n || (n < 2 && !RP.busy)) RP.lastP = null;
   const Q = P || (RP.busy ? RP.lastP : null); // pendant un calcul : dernière distance connue, estompée (avant : « 0,0 km », comme si le tracé était perdu)
-  $('#rpKm').textContent = `${fD(Q ? Q.total : 0)} ${UL.km}`;
+  $('#rpKm').textContent = `${fD(Q ? Q.total : RP.segs.reduce((t, s) => t + (s && !s.straight ? s.km : 0), 0))} ${UL.km}`; // sans distance connue : les tronçons déjà reçus
   $('#rpUp').textContent = Q && Q.hasEle ? `D+ ${fE(Q.up)} ${UL.m}` : '';
   rpEle(P);
   const h = $('#rpHint');
   h.classList.toggle('busy', RP.busy);
-  h.hidden = RP.naming || n > 1; // le mode d'emploi ne reste que pour les deux premiers points
+  const slow = RP.busy && RP.slow;
+  h.hidden = RP.naming || (n > 1 && !slow); // le mode d'emploi ne reste que pour les deux premiers points
   $('#rpStats').classList.toggle('busy', RP.busy);
-  h.textContent = !n ? T("Touche la carte pour poser le départ.") : n === 1 ? T("Touche la carte pour poser le point suivant.")
+  h.textContent = slow ? T("Le service d'itinéraire est lent en ce moment : le tracé arrive.") : !n ? T("Touche la carte pour poser le départ.") : n === 1 ? T("Touche la carte pour poser le point suivant.")
     : T(MAP_TOUCH ? "Touche la carte pour continuer, déplace un point pour ajuster, appui long sur le tracé puis glisse pour le tirer." : "Clique sur la carte pour continuer, déplace un point pour ajuster, tire le tracé pour le faire passer ailleurs.");
   $('#rpUndo').disabled = !RP.undo.length; $('#rpClear').disabled = !n;
   const a = RP.wps[0], z = RP.wps[n - 1];

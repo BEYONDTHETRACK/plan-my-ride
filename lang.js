@@ -43,6 +43,7 @@ window.PMR_I18N = {
     "Régler le jour, l'heure et la vitesse": "Set the day, time and speed",
     "Pose le départ : le vent et la pluie à cette heure s'affichent tout de suite.": "Set the start: wind and rain at that time show right away.",
     "Calcul du tracé…": "Working out the route…",
+    "Le service d'itinéraire est lent en ce moment : le tracé arrive.": "The routing service is slow right now: your route is on its way.",
     "la météo suit.": "weather follows.",
     "vent de {0} {1} {2}": "wind from {0} {1} {2}",
     "▶ {0} · km {1}": "▶ {0} · km {1}",
