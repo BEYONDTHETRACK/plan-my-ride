@@ -2,6 +2,9 @@
    {0}, {1}… = valeurs insérées par le code. Ajouter une langue : un objet de plus, puis LANGS dans test.html. */
 window.PMR_I18N = {
   en: {
+    /* Réduire / développer le résumé (30/12/2026) */
+    "Développer": "Expand",
+    "Réduire": "Collapse",
     /* Garmin Connect (22/12/2026, page de test) */
     "Chargement de tes sorties Garmin…": "Loading your Garmin rides…",
     "Aucune sortie Garmin pour l'instant. Seules les sorties enregistrées après la liaison de ton compte apparaissent ici, quelques minutes après la synchronisation de ton compteur ou de ta montre.": "No Garmin rides yet. Only rides recorded after you linked your account show up here, a few minutes after your bike computer or watch syncs.",
