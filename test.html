@@ -2251,6 +2251,20 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
 .vkick.lv1{color:var(--lv1t)}.vkick.lv2{color:var(--lv2t)}
 .vlines .vk{font:500 13px var(--f-body)}
 @media (max-width:700px){.vlines .vk{flex-basis:92px}}
+/* Réduire / Développer le résumé : bouton en haut à droite du bloc, replié = niveau, phrase et meilleur créneau.
+   Sous 1100 px seulement : au-delà, le bloc est étiré à côté de la carte et contient la frise horaire. */
+.vfold{display:none}
+@media (max-width:1099px){
+  body:not([data-mode="taf"]) #results>#sumSec{position:relative}
+  .vfold:not([hidden]){position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 10px 5px 13px;border:0;border-radius:999px;
+    background:color-mix(in srgb,var(--hero-ink) 12%,var(--hero));color:var(--hero-ink);font:600 13px var(--f-body);cursor:pointer}
+  .vfold::after{content:"";position:absolute;inset:-6px} /* zone de toucher de 44 px */
+  .vfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+  .vfold[aria-expanded="false"] svg{transform:rotate(180deg)}
+  .vkick{padding-right:118px}
+  #sumSec.folded .verdict-more{display:none}
+  #sumSec.folded .verdict{margin-bottom:4px} /* sinon grand vide sous la phrase */
+}
 .verdict-go,body:not([data-mode="taf"]) .verdict-go{background:var(--bg)}
 .verdict-go .btn{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);border-radius:12px}
 /* Commute : le niveau se lit au texte et au fond coloré, sans pastille en plus (gardée en contraste élevé et dans les 3 jours) */
@@ -2802,6 +2816,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <section aria-label="Résumé" id="sumSec">
       <p class="vkick" id="verdictKick" hidden></p>
       <p class="verdict" id="verdict">Calcul en cours…</p>
+      <button type="button" class="vfold" id="verdictFold" aria-expanded="true" aria-controls="verdictMore" hidden><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       <div class="verdict-more" id="verdictMore" hidden></div>
       <div class="vhours" id="verdictHours" hidden></div>
       <div class="verdict-go" id="verdictGo" hidden></div>
@@ -4894,8 +4909,19 @@ function renderSummary(opt) {
   }
   $('#verdict').innerHTML = txt; try { chipsRender(); } catch (e) {}
   $('#verdictMore').innerHTML = tafSum ? '' : more; $('#verdictMore').hidden = !!tafSum || !more;
+  verdictFold();
   $('#tafWarn').hidden = !tafSum; // Vélotaf : avertissement sous les blocs Aller / Retour
   $('#verdict').parentElement.hidden = !!tafSum; // Vélotaf : pas de phrase de résumé (déjà dans les blocs)
+}
+
+// résumé réduit ou développé : choix gardé sur l'appareil (pmr-sum-fold), développé par défaut
+let SUM_FOLD = false; try { SUM_FOLD = localStorage.getItem('pmr-sum-fold') === '1'; } catch (e) {}
+function verdictFold() {
+  const b = $('#verdictFold');
+  b.hidden = $('#verdictMore').hidden;
+  b.setAttribute('aria-expanded', String(!SUM_FOLD));
+  b.firstElementChild.textContent = SUM_FOLD ? T("Développer") : T("Réduire");
+  $('#sumSec').classList.toggle('folded', SUM_FOLD);
 }
 
 /* carte */
@@ -10820,6 +10846,7 @@ document.querySelectorAll('.seg button[data-metric]').forEach(b => b.addEventLis
   if (S.tl) renderMap();
 }));
 $('#optList').addEventListener('click', e => { const b = e.target.closest('.opt, .opt-h'); if (!b) return; $('#time').value = b.dataset.time; run(); });
+$('#verdictFold').addEventListener('click', () => { SUM_FOLD = !SUM_FOLD; try { localStorage.setItem('pmr-sum-fold', SUM_FOLD ? '1' : '0'); } catch (e) {} verdictFold(); });
 $('#verdictGo').addEventListener('click', e => { const b = e.target.closest('[data-time]'); if (!b) return; $('#time').value = b.dataset.time; run(); });
 const cv = $('#chart');
 cv.addEventListener('pointermove', chartHover);
