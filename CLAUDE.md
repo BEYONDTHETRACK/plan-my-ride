@@ -6,7 +6,7 @@ Application de planification de sorties vélo : trace GPX + prévisions météo,
 
 ## Contraintes
 - Tout tient dans `index.html` (pas de build, pas de framework). Garder ce choix sauf demande contraire.
-- Déploiement : GitHub Pages depuis la branche `main`, racine du dépôt `BEYONDTHETRACK/plan-my-ride`, sur https://app.sillage-ride.eu/ (fichier `CNAME` à la racine, DNS OVH `app` CNAME → `beyondthetrack.github.io.`). Historique de la migration : `docs/notes/comptes-et-serveur.md`.
+- Déploiement : GitHub Pages depuis la branche `main`, racine du dépôt `BEYONDTHETRACK/plan-my-ride`, sur https://app.sillage-ride.eu/ (fichier `CNAME` à la racine, DNS OVH `app` CNAME → `beyondthetrack.github.io.`). Historique de la migration : `docs/notes/comptes-et-serveur.md`. Chaque publication passe par GitHub Actions (« pages build and deployment ») : si le site ne change pas après une fusion, regarder cette tâche et https://www.githubstatus.com/ (panne du 30/12/2026 : publications restées en file d'attente).
 - Interface en français et en anglais : tout texte affiché passe par `T('…')` (ou le HTML) et sa traduction va dans `lang.js`. Voir `docs/notes/interface.md`.
 - Unités : tout est calculé en km, m, km/h, °C, mm ; toute valeur affichée à côté d'une unité passe par `fD` / `fE` / `fV` / `fT` / `fR`. Voir `docs/notes/interface.md`.
 - Leaflet 1.9.4 via cdnjs. Fonds sans clé uniquement (CARTO exige désormais une clé) : OSM standard (seulement servi en http(s), il exige un Referer), CyclOSM, OpenTopoMap, Esri Topo/Satellite. En `file://`, le fond par défaut est Esri Topo.
