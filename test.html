@@ -2251,20 +2251,21 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
 .vkick.lv1{color:var(--lv1t)}.vkick.lv2{color:var(--lv2t)}
 .vlines .vk{font:500 13px var(--f-body)}
 @media (max-width:700px){.vlines .vk{flex-basis:92px}}
-/* Réduire / Développer le résumé : bouton en haut à droite du bloc, replié = niveau, phrase et meilleur créneau.
+/* Résumé réduit : une ligne de chiffres clés (#verdictKeys) ; un appui l'ouvre, « Réduire » (#verdictFold) sous le détail le referme.
    Sous 1100 px seulement : au-delà, le bloc est étiré à côté de la carte et contient la frise horaire. */
-.vfold{display:none}
+.vfold,.vkeys{display:none}
 @media (max-width:1099px){
-  body:not([data-mode="taf"]) #results>#sumSec{position:relative}
-  .vfold:not([hidden]){position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 10px 5px 13px;border:0;border-radius:999px;
-    background:color-mix(in srgb,var(--hero-ink) 12%,var(--hero));color:var(--hero-ink);font:600 13px var(--f-body);cursor:pointer}
-  .vfold::after{content:"";position:absolute;inset:-6px} /* zone de toucher de 44 px */
-  .vfold svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
-  .vfold[aria-expanded="false"] svg{transform:rotate(180deg)}
-  .vkick{padding-right:118px}
+  #sumSec{scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
+  #sumSec.foldable .verdict{margin-bottom:4px}
+  #sumSec.foldable .verdict-more{margin-top:0}
   #sumSec.folded .verdict-more{display:none}
-  #sumSec.folded .verdict{margin-bottom:4px} /* sinon grand vide sous la phrase */
+  #sumSec.folded .vkeys,#sumSec.foldable:not(.folded) .vfold{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;margin:0;padding:12px 0 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--hero-ink);font:600 14px var(--f-body);text-align:left;cursor:pointer}
+  #sumSec.folded .vkeys{margin-top:12px}
+  .vkeys b{display:block;font:700 16px var(--f-display);letter-spacing:-.02em;white-space:nowrap}
+  .vkeys small{display:block;margin-top:2px;font:500 12px var(--f-body);color:var(--muted);white-space:nowrap}
+  .vkeys svg,.vfold svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 }
+@media (max-width:360px){#sumSec.folded .vkeys{gap:5px}.vkeys b{font-size:14px}.vkeys small{font-size:11px}.vkeys svg{width:16px;height:16px}}
 .verdict-go,body:not([data-mode="taf"]) .verdict-go{background:var(--bg)}
 .verdict-go .btn{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);border-radius:12px}
 /* Commute : le niveau se lit au texte et au fond coloré, sans pastille en plus (gardée en contraste élevé et dans les 3 jours) */
@@ -2816,8 +2817,9 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <section aria-label="Résumé" id="sumSec">
       <p class="vkick" id="verdictKick" hidden></p>
       <p class="verdict" id="verdict">Calcul en cours…</p>
-      <button type="button" class="vfold" id="verdictFold" aria-expanded="true" aria-controls="verdictMore" hidden><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button type="button" class="vkeys" id="verdictKeys" aria-expanded="false" aria-controls="verdictMore"></button>
       <div class="verdict-more" id="verdictMore" hidden></div>
+      <button type="button" class="vfold" id="verdictFold" aria-expanded="true" aria-controls="verdictMore"><span>Réduire</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       <div class="vhours" id="verdictHours" hidden></div>
       <div class="verdict-go" id="verdictGo" hidden></div>
     </section>
@@ -4894,6 +4896,9 @@ function renderSummary(opt) {
     S.sumLines = S1.map(x => xPlain(x));
     { const k = $('#verdictKick'); if (k) { k.className = 'vkick lv' + S.sumLvl; k.textContent = [T("Conditions favorables"), T("Bien, avec quelques réserves"), T("Conditions difficiles")][S.sumLvl]; k.hidden = false; } }
     const VL = [T("Heures"), T("Pluie"), T("Vent"), T("Températures"), T("Ciel")];
+    $('#verdictKeys').innerHTML = [[hm.format(new Date(tl.end)), T("arrivée")], [`${fR(st.rain)} ${UL.mm}`, T("pluie")], [`${headP} %`, T("de face")],
+      [`${Math.round(st.amin) === Math.round(st.amax) ? deg(st.amin) : T("{0} à {1}", [deg(st.amin), deg(st.amax)])} ${UL.C}`, T("ressenti")]]
+      .map(x => `<span><b>${x[0]}</b><small>${x[1]}</small></span>`).join('') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     more = `<ul class="vlines">${S1.map((x, k) => `<li class="${keys[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${VI[keys[k]]}</svg><small class="vk">${VL[k]}</small><span>${x}</span></li>`).join('')}</ul>`;
   }
   if (tafSum) { // Vélotaf : une phrase par trajet
@@ -4908,14 +4913,17 @@ function renderSummary(opt) {
   $('#verdict').parentElement.hidden = !!tafSum; // Vélotaf : pas de phrase de résumé (déjà dans les blocs)
 }
 
-// résumé réduit ou développé : choix gardé sur l'appareil (pmr-sum-fold), développé par défaut
+// résumé réduit (chiffres clés) ou développé : choix gardé sur l'appareil (pmr-sum-fold), développé par défaut
 let SUM_FOLD = false; try { SUM_FOLD = localStorage.getItem('pmr-sum-fold') === '1'; } catch (e) {}
 function verdictFold() {
-  const b = $('#verdictFold');
-  b.hidden = $('#verdictMore').hidden;
-  b.setAttribute('aria-expanded', String(!SUM_FOLD));
-  b.firstElementChild.textContent = SUM_FOLD ? T("Développer") : T("Réduire");
-  $('#sumSec').classList.toggle('folded', SUM_FOLD);
+  const s = $('#sumSec'), ok = !$('#verdictMore').hidden;
+  s.classList.toggle('foldable', ok); s.classList.toggle('folded', ok && SUM_FOLD);
+}
+function verdictFoldSet(on) {
+  SUM_FOLD = on; try { localStorage.setItem('pmr-sum-fold', on ? '1' : '0'); } catch (e) {}
+  verdictFold();
+  $(on ? '#verdictKeys' : '#verdictFold').focus({ preventScroll: true }); // le bouton utilisé vient de disparaître
+  if (on && $('#sumSec').getBoundingClientRect().top < 0) $('#sumSec').scrollIntoView({ block: 'start' }); // « Réduire » est en bas du bloc
 }
 
 /* carte */
@@ -10835,7 +10843,8 @@ try { if (localStorage.getItem('pmr-anim') === '0') $('#animOn').checked = false
 $('#animOn').addEventListener('change', applyAnim);
 applyAnim();
 $('#optList').addEventListener('click', e => { const b = e.target.closest('.opt, .opt-h'); if (!b) return; $('#time').value = b.dataset.time; run(); });
-$('#verdictFold').addEventListener('click', () => { SUM_FOLD = !SUM_FOLD; try { localStorage.setItem('pmr-sum-fold', SUM_FOLD ? '1' : '0'); } catch (e) {} verdictFold(); });
+$('#verdictFold').addEventListener('click', () => verdictFoldSet(true));
+$('#verdictKeys').addEventListener('click', () => verdictFoldSet(false));
 $('#verdictGo').addEventListener('click', e => { const b = e.target.closest('[data-time]'); if (!b) return; $('#time').value = b.dataset.time; run(); });
 const cv = $('#chart');
 cv.addEventListener('pointermove', chartHover);
