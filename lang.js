@@ -2,8 +2,9 @@
    {0}, {1}… = valeurs insérées par le code. Ajouter une langue : un objet de plus, puis LANGS dans test.html. */
 window.PMR_I18N = {
   en: {
-    /* Réduire / développer le résumé (30/12/2026) */
-    "Développer": "Expand",
+    /* Résumé réduit, chiffres clés (31/12/2026) */
+    "de face": "headwind",
+    "ressenti": "feels like",
     "Réduire": "Collapse",
     /* Garmin Connect (22/12/2026, page de test) */
     "Chargement de tes sorties Garmin…": "Loading your Garmin rides…",
