@@ -1973,6 +1973,8 @@ window.PMR_I18N = {
     "Pastilles": "Badges",
     "Ciel, température et vent sous chaque flèche.": "Sky, temperature and wind under each arrow.",
     "Particules qui montrent le vent ; le curseur sous la carte change l’heure. « Mon départ » revient à ton heure.": "Particles showing the wind; the slider under the map changes the time. “My start” goes back to your time.",
+    "Animation": "Animation",
+    "Anime le vent, la pluie et le soleil ; le curseur sous la carte change l’heure. « Mon départ » revient à ton heure. Décochée, la carte ne montre plus que les flèches et le ciel.": "Animates wind, rain and sun; the slider under the map changes the time. “My start” goes back to your time. When unticked, the map only shows the arrows and the sky.",
     "Bouton qui range les cases (flèches, ciel, animation).": "Button that tucks away the checkboxes (arrows, sky, animation).",
     "La carte ne bouge pas quand je la fais défiler ?": "The map does not move when I scroll?",
     "C’est voulu sur téléphone : un doigt fait défiler la page. Pince à deux doigts pour zoomer, ou passe en <b>Plein écran</b> pour la déplacer à un doigt.": "This is intended on a phone: one finger scrolls the page. Pinch with two fingers to zoom, or go <b>Full screen</b> to move the map with one finger.",
