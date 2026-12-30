@@ -6,6 +6,7 @@ window.PMR_I18N = {
     "de face": "headwind",
     "ressenti": "feels like",
     "Réduire": "Collapse",
+    "Légende": "Legend",
     /* Garmin Connect (22/12/2026, page de test) */
     "Chargement de tes sorties Garmin…": "Loading your Garmin rides…",
     "Aucune sortie Garmin pour l'instant. Seules les sorties enregistrées après la liaison de ton compte apparaissent ici, quelques minutes après la synchronisation de ton compteur ou de ta montre.": "No Garmin rides yet. Only rides recorded after you linked your account show up here, a few minutes after your bike computer or watch syncs.",

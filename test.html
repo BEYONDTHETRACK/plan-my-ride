@@ -942,6 +942,9 @@ body:not(.admin) .me-btns .adm{display:none}
   body:not([data-mode="taf"]) #results>#chips{grid-row:1}
   body:not([data-mode="taf"]) .verdict{font-size:48px;line-height:1.02;letter-spacing:-.02em}
   body:not([data-mode="taf"]) #map{height:520px}
+  /* la carte s'allonge pour finir au même niveau que le résumé quand la légende est repliée */
+  body:not([data-mode="taf"]) #results>#mapCard{align-self:stretch;display:flex;flex-direction:column}
+  body:not([data-mode="taf"]) #mapCard:not(.map-fs)>#map{flex:1 0 520px}
 }
 #meLang,#meDist,#meTemp{grid-template-columns:1fr 1fr}
 /* réglages rapides en carte (maquette A, 26/10/2026) : parcours en titre, puis départ | vitesse | réglages ; rien ne déborde */
@@ -1600,7 +1603,13 @@ body.pm-planning #pmMap .leaflet-control-attribution{font-size:10px;line-height:
 #mapCard .seg{border:0;background:var(--surface-alt,var(--bg));border-radius:999px;padding:3px;gap:2px}
 #mapCard .seg button{border:0!important;border-radius:999px;padding:7px 13px;font-weight:600;color:var(--ink)}
 #mapCard .seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
-#mapCard .legend{padding:12px 18px}
+#mapCard .legend{padding:2px 18px 14px;border-top:0}
+/* Légende de la carte repliée (31/12/2026) : une ligne à toucher, flèche vers le bas, vers le haut une fois ouverte */
+.leg-box{border-top:1px solid var(--line)}
+.leg-box summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 18px;font:600 14px var(--f-body);color:var(--ink);cursor:pointer;list-style:none}
+.leg-box summary::-webkit-details-marker{display:none}
+.leg-box summary svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.leg-box[open] summary svg{transform:rotate(180deg)}
 #mapCard .flow-bar{padding:10px 18px}
 body:not([data-mode="taf"]) #results>#sumSec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;min-width:0}
 body:not([data-mode="taf"]) #results>#sumSec .vlines{background:transparent;border:0;border-radius:0;margin:14px 0 0;max-width:none}
@@ -2839,7 +2848,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
         <button type="button" class="btn small" id="flowPlay" aria-pressed="false" title="Faire défiler le vent de ton départ à ton arrivée" aria-label="Faire défiler le vent de ton départ à ton arrivée">▶</button>
         <button type="button" class="btn small" id="flowDep" title="Revenir à l'heure de départ">Mon départ</button>
       </div>
-      <div class="legend" id="legend"></div>
+      <details class="leg-box" id="legendBox"><summary><span>Légende</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="legend" id="legend"></div></details>
     </section>
 
     <section class="card plan2" id="planCard" hidden>
@@ -10821,9 +10830,13 @@ applyRows();
 $('#arrowsOn').addEventListener('change', () => { renderWindArrows(); renderLegend(); });
 $('#skyOn').addEventListener('change', () => { renderWindArrows(); renderLegend(); });
 $('#fsBtn').addEventListener('click', toggleMapFs);
+if (window.ResizeObserver) { let h0 = 0; new ResizeObserver(() => { const h = $('#map').offsetHeight; if (map && h && h !== h0) { h0 = h; map.invalidateSize(); renderWindArrows(); } }).observe($('#map')); }
 function applyAnim() { $('#map').classList.toggle('anim', $('#animOn').checked); try { localStorage.setItem('pmr-anim', $('#animOn').checked ? '1' : '0'); } catch (e) {} }
 applyAnim();
 $('#optList').addEventListener('click', e => { const b = e.target.closest('.opt, .opt-h'); if (!b) return; $('#time').value = b.dataset.time; run(); });
+// légende de la carte : repliée par défaut, choix gardé sur l'appareil
+try { $('#legendBox').open = localStorage.getItem('pmr-legend-open') === '1'; } catch (e) {}
+$('#legendBox').addEventListener('toggle', () => { try { localStorage.setItem('pmr-legend-open', $('#legendBox').open ? '1' : '0'); } catch (e) {} });
 $('#verdictFold').addEventListener('click', () => verdictFoldSet(true));
 $('#verdictKeys').addEventListener('click', () => verdictFoldSet(false));
 $('#verdictGo').addEventListener('click', e => { const b = e.target.closest('[data-time]'); if (!b) return; $('#time').value = b.dataset.time; run(); });
