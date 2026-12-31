@@ -14039,10 +14039,10 @@ const POI4 = [
 ];
 const WIND = { '6:00': 41, '7:00': 62, '8:00': 55, '9:00': 38 };
 const notifSupported = () => !!((window.SILLAGE_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging) || 'Notification' in window);
-const socShown = k => { // Apple : app iPhone (et web si APPLE_WEB) ; Google : partout (mêmes règles que socInit de l'écran de connexion)
+const socShown = k => { // Apple : app iPhone, et web quand l'écran de connexion l'affiche (APPLE_WEB) ; Google : partout (mêmes règles que socInit de l'écran de connexion)
   const b = document.querySelector(`#gate [data-soc="${k}"]`); if (!b) return false;
   if (!b.hidden) return true;
-  const nat = window.SILLAGE_NATIVE; return k === 'google' ? true : (nat ? nat === 'ios' : APPLE_WEB);
+  const nat = window.SILLAGE_NATIVE; return k === 'google' ? true : nat === 'ios';
 };
 const socIcon = k => { const i = document.querySelector(`#gate [data-soc="${k}"] svg`); return i ? i.outerHTML : ''; };
 
