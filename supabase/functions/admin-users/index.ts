@@ -1,4 +1,4 @@
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Gestion des comptes pour la page Admin (sup-k7q2x9.html), réservée aux administrateurs actifs (app_users.is_admin).
 // POST (jeton de session de l'admin) :
@@ -26,6 +26,12 @@ Deno.serve(async (req: Request) => {
   if (!who?.user) return json({ error: 'auth' }, 401);
   const { data: me } = await admin.from('app_users').select('is_admin,status').eq('user_id', who.user.id).maybeSingle();
   if (!me?.is_admin || me.status !== 'active') return json({ error: 'forbidden' }, 403);
+  // double authentification : is_admin() lue avec la session de l'appelant (aal2 exigé dès qu'un facteur est vérifié, 31/12/2026)
+  const mine = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: ok2 } = await mine.rpc('is_admin');
+  if (ok2 !== true) return json({ error: 'mfa' }, 403);
 
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch (_) { /* corps vide */ }

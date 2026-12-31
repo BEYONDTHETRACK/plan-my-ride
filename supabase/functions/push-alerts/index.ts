@@ -177,6 +177,11 @@ Deno.serve(async (req: Request) => {
   if (action === 'admin_reach' || action === 'admin_send') {
     const { data: ad } = await db.from('app_users').select('is_admin,status').eq('user_id', uid).maybeSingle();
     if (!ad?.is_admin || ad.status !== 'active') return json({ error: 'forbidden' }, 403);
+    // double authentification : is_admin() lue avec la session de l'appelant (aal2 exigé dès qu'un facteur est vérifié, 31/12/2026)
+    const ok2 = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/is_admin`, {
+      method: 'POST', body: '{}', headers: { Authorization: `Bearer ${jwt}`, apikey: Deno.env.get('SUPABASE_ANON_KEY')!, 'Content-Type': 'application/json' },
+    }).then((r) => r.ok ? r.json() : false).catch(() => false);
+    if (ok2 !== true) return json({ error: 'mfa' }, 403);
     if (action === 'admin_reach') {
       const { data: dv } = await db.from('push_devices').select('user_id,platform');
       const { data: ws } = await db.from('push_subs').select('user_id');
