@@ -9554,10 +9554,11 @@ $('#gateUp').addEventListener('submit', async e => {
 /* ---------- connexion Google, Apple et code par e-mail (04/11/2026) ----------
    Web : redirection Supabase (signInWithOAuth), jetons repris au retour par authReturn.
    App : fenêtre native (extension Capacitor SocialLogin), puis signInWithIdToken avec un nonce.
-   Apple : web et iPhone (pas sur Android). Boutons affichés seulement si le fournisseur est activé
+   Apple : iPhone seulement pour l'instant (web : voir APPLE_WEB ; pas sur Android). Boutons affichés seulement si le fournisseur est activé
    dans Supabase (/auth/v1/settings) et, dans l'app, si les identifiants Google sont renseignés.
    Après connexion : auth_welcome (compte en attente ouvert, lien testeur, prénom), puis rechargement. */
 const GOOGLE_IDS = { web: '710289641305-sosjj1lojuj2brrmm1fjosbumupab329.apps.googleusercontent.com', ios: '710289641305-hptmm9jvhqnfd3ijbe6kq1gqdmit24a2.apps.googleusercontent.com' }; // identifiants OAuth Google Cloud : « web » (aussi dans Supabase) et « iOS »
+const APPLE_WEB = false; // Apple sur le web : à passer à true une fois le Services ID (en premier dans « Client IDs ») et la clé secrète saisis dans Supabase ; l'app iPhone n'en a pas besoin
 const SOC = { init: false };
 const socPlug = () => { const C = window.Capacitor; return C && C.Plugins && C.Plugins.SocialLogin; };
 async function socSettings() {
@@ -9571,7 +9572,7 @@ async function socInit() {
   let set; try { set = await socSettings(); } catch (e) { return; }
   const nat = window.SILLAGE_NATIVE, plug = !!socPlug();
   const g = set.google && (!nat || (plug && !!GOOGLE_IDS.web && (nat !== 'ios' || !!GOOGLE_IDS.ios)));
-  const a = set.apple && (!nat || (nat === 'ios' && plug));
+  const a = set.apple && (nat ? nat === 'ios' && plug : APPLE_WEB);
   $('#gate [data-soc=google]').hidden = !g; $('#gate [data-soc=apple]').hidden = !a; $('#gateSoc').hidden = !g && !a;
 }
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -14038,10 +14039,10 @@ const POI4 = [
 ];
 const WIND = { '6:00': 41, '7:00': 62, '8:00': 55, '9:00': 38 };
 const notifSupported = () => !!((window.SILLAGE_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseMessaging) || 'Notification' in window);
-const socShown = k => { // Apple : web et app iPhone ; Google : partout (mêmes règles que socInit de l'écran de connexion)
+const socShown = k => { // Apple : app iPhone (et web si APPLE_WEB) ; Google : partout (mêmes règles que socInit de l'écran de connexion)
   const b = document.querySelector(`#gate [data-soc="${k}"]`); if (!b) return false;
   if (!b.hidden) return true;
-  const nat = window.SILLAGE_NATIVE; return k === 'google' ? true : (!nat || nat === 'ios');
+  const nat = window.SILLAGE_NATIVE; return k === 'google' ? true : (nat ? nat === 'ios' : APPLE_WEB);
 };
 const socIcon = k => { const i = document.querySelector(`#gate [data-soc="${k}"] svg`); return i ? i.outerHTML : ''; };
 
