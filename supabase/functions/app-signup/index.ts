@@ -1,16 +1,17 @@
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { confirmLink, confirmMail } from './mail.ts';
 
 // Création de compte Sillage (les inscriptions directes restent fermées dans Supabase).
-// POST { email, password, prenom?, code?, lang? } (clé anon) → { ok, status: 'active' | 'pending' }
-//   Avec un code de lien testeur actif (table tester_links), le compte a tout de suite accès à Sillage
-//   (le déclencheur handle_new_user lit user_metadata.invite).
-//   Sinon (inscription ouverte depuis le 29/10/2026) : compte « pending » jusqu'à la confirmation de l'adresse :
+// POST { email, password, prenom?, code?, lang? } (clé anon) → { ok, status: 'pending', mail }
+//   Compte « pending » jusqu'à la confirmation de l'adresse, aussi avec un code de lien testeur (depuis le 31/12/2026) :
+//   le code (table tester_links, lu par le déclencheur handle_new_user dans user_metadata.invite) donne l'offre complète,
+//   jamais l'ouverture sans preuve de l'adresse.
 //   e-mail « Confirme ton adresse » envoyé par Brevo avec un lien vers sillage-ride.eu/compte-confirme/?t=…
 //   (jeton aléatoire, gardé haché dans email_confirm, 48 h), que la fonction confirm-email valide.
 // POST { action: 'resend', email, lang? } → { ok: true } dans tous les cas (rien n'indique si l'adresse existe) ;
 //   renvoie l'e-mail si le compte attend sa confirmation, au plus une fois toutes les 2 minutes.
-// L'adresse est marquée confirmée côté Auth (connexion possible) ; c'est app_users.status qui ouvre l'accès.
+// L'adresse est marquée confirmée côté Auth (connexion possible) ; c'est app_users.status qui ouvre l'accès. Si la preuve
+// arrive par Google, Apple ou un code par e-mail, auth_welcome efface le mot de passe et les sessions posés avant.
 // Secret : BREVO_API_KEY.
 
 const CORS = {
@@ -88,7 +89,6 @@ Deno.serve(async (req: Request) => {
     if (/already|exists|registered/i.test(error.message)) return json({ error: 'exists' }, 409);
     return json({ error: 'create', detail: error.message.slice(0, 200) }, 500);
   }
-  if (valid) return json({ ok: true, status: 'active' });
   const mail = await sendConfirm(admin, made.user.id, email, prenom, lang);
   return json({ ok: true, status: 'pending', mail });
 });

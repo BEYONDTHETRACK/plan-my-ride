@@ -1333,7 +1333,7 @@ window.PMR_I18N = {
     "La veille à 20 h 30 pour l'aller, 2 h avant le départ du retour, du lundi au vendredi. Les notifications doivent être activées sur ce téléphone (Alertes météo, plus bas).": "The evening before at 8:30 pm for the ride to work, 2 hours before you head home, Monday to Friday. Notifications must be on for this phone (Weather alerts, below).",
     "Notifications activées : tu recevras les nouvelles de Sillage sur cet appareil.": "Notifications on: you will get Sillage news on this device.",
     "Choisis un parcours enregistré et reçois sa météo la veille au soir ou le matin même. En attendant, active les notifications pour recevoir les nouvelles de Sillage.": "Pick a saved route and get its weather the evening before or that morning. Meanwhile, turn on notifications to get Sillage news.",
-    "🎟️ Invitation testeur : ton accès sera ouvert tout de suite.": "🎟️ Tester invitation: your access will open straight away.",
+    "🎟️ Invitation testeur : confirme ton adresse avec le lien reçu par e-mail, et ton accès complet s'ouvre.": "🎟️ Tester invitation: confirm your address with the link we e-mail you and your full access opens.",
     "🔒 meteoblue verrouillé": "🔒 meteoblue locked",
     // export image, charte Sillage (26/10/2026)
     "Belles conditions": "Great conditions",

@@ -237,6 +237,17 @@ ol.geo li:first-child{border-top:0}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:22px 24px;width:min(520px,calc(100vw - 32px))}
 dialog::backdrop{background:rgba(10,16,22,.45)}
 dialog h2{margin-bottom:6px}
+/* double authentification */
+.mfa-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.mfa-row p{flex:1 1 280px;margin:0;font-size:14.5px}
+.mfa-row b{display:block;font-size:16px}
+#mfaBar.todo-mfa{border-color:var(--warn)}
+.mfa-qr{display:block;width:200px;height:200px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin:12px auto}
+.mfa-key{font-family:var(--f-mono);font-size:14px;overflow-wrap:anywhere;user-select:all;background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;display:block;margin:4px 0 0}
+input.mfa-code{font-family:var(--f-mono);font-size:24px;letter-spacing:.3em;text-align:center;width:100%;max-width:240px;min-height:52px}
+.mfa-list{list-style:none;margin:10px 0;padding:0}
+.mfa-list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line-2);font-size:14.5px}
+.mfa-list li span{flex:1;min-width:0}
 .form{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .form label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
 .form .in{width:100%}
@@ -366,6 +377,17 @@ dialog h2{margin-bottom:6px}
 
   <div id="denied" hidden><div class="card pad"><p class="empty" id="deniedTxt"></p><p style="margin:12px 0 0"><a class="b pri" href="index.html">Se connecter</a></p></div></div>
 
+  <div id="mfaGate" hidden><div class="card pad" style="max-width:460px">
+    <h2>Code de vérification</h2>
+    <p class="msg" style="margin:0 0 12px">Ouvre l'application de codes de ton téléphone et tape le code à 6 chiffres de Sillage.</p>
+    <form class="form" id="mfaForm" autocomplete="off">
+      <label class="f">Code à 6 chiffres<input class="in mfa-code" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
+      <p class="msg err" id="mfaErr" role="alert" hidden></p>
+      <div class="dbtns" style="justify-content:flex-start"><button class="b pri" id="mfaGo" type="submit">Ouvrir la supervision</button></div>
+    </form>
+    <p class="msg">Téléphone perdu ? Demande à Claude de retirer la double authentification, ou retire-la dans Supabase (table auth.mfa_factors).</p>
+  </div></div>
+
   <div id="app" hidden style="display:flex;flex-direction:column;gap:22px">
     <nav class="tabs" aria-label="Sections de la supervision">
       <a href="#" data-tab="over" aria-current="page">Vue d'ensemble</a>
@@ -373,6 +395,7 @@ dialog h2{margin-bottom:6px}
       <a href="#points" data-tab="poi">Points et avis<span class="cnt" id="poiCnt" hidden></span></a>
       <a href="#notifications" data-tab="ntf">Notifications</a>
     </nav>
+    <section class="card pad" id="mfaBar" aria-label="Double authentification" hidden><div class="mfa-row"><p><b id="mfaBarT"></b><span id="mfaBarS" class="muted"></span></p><button type="button" class="b" id="mfaOpen"></button></div></section>
 
     <!-- ===== Vue d'ensemble ===== -->
     <div id="over" style="display:flex;flex-direction:column;gap:22px">
@@ -529,9 +552,29 @@ dialog h2{margin-bottom:6px}
   </form>
 </dialog>
 
+<dialog id="dMfa" aria-labelledby="dMfaH">
+  <h2 id="dMfaH">Double authentification</h2>
+  <div id="mfaHave" hidden>
+    <p class="msg" style="margin:0">La supervision demande un code en plus de la connexion. Ajoute un deuxième appareil pour garder l'accès si tu perds le premier.</p>
+    <ul class="mfa-list" id="mfaList"></ul>
+    <p class="msg err" id="mfaListErr" role="alert" hidden></p>
+    <div class="dbtns"><button type="button" class="b sm" data-close>Fermer</button><button type="button" class="b sm pri" id="mfaAdd">Ajouter un appareil</button></div>
+  </div>
+  <form class="form" id="mfaNew" autocomplete="off" hidden>
+    <p class="msg" style="margin:0">1. Sur ton téléphone, ouvre une application de codes (Mots de passe d'Apple, Google Authenticator, 1Password…) et scanne ce QR code.</p>
+    <img class="mfa-qr" id="mfaQr" alt="QR code à scanner avec l'application de codes">
+    <p class="msg" style="margin:0">Pas de scan possible ? Tape cette clé dans l'application. Garde-la aussi dans ton gestionnaire de mots de passe : elle te rend l'accès si tu perds le téléphone.<code class="mfa-key" id="mfaKey"></code></p>
+    <label class="f">2. Tape le code à 6 chiffres affiché<input class="in mfa-code" id="mfaNewCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label>
+    <p class="msg">En validant, ton compte est déconnecté de l'app et des autres navigateurs : il suffira de te reconnecter, sans code dans l'app.</p>
+    <p class="msg err" id="mfaNewErr" role="alert" hidden></p>
+    <div class="dbtns"><button type="button" class="b sm" data-close>Annuler</button><button class="b sm pri" id="mfaNewGo" type="submit">Activer</button></div>
+  </form>
+  <p class="msg err" id="mfaStartErr" role="alert" hidden></p>
+</dialog>
+
 <dialog id="dLink" aria-labelledby="dLinkH">
   <h2 id="dLinkH">Nouveau lien testeur</h2>
-  <p class="msg" style="margin:0">Un compte créé avec un lien actif a tout de suite accès à Sillage. Tu pourras désactiver le lien quand il ne doit plus servir.</p>
+  <p class="msg" style="margin:0">Un compte créé avec un lien actif a l'offre complète dès que la personne a confirmé son adresse e-mail. Tu pourras désactiver le lien quand il ne doit plus servir.</p>
   <form class="form" id="newLink" autocomplete="off">
     <label class="f">Nom du lien<input class="in" id="newLabel" maxlength="60" placeholder="ex. Groupe WhatsApp testeurs"></label>
     <p class="msg err" id="nlErr" hidden></p>
@@ -883,7 +926,7 @@ $('newUser').addEventListener('submit', async e => {
 });
 $('newLink').addEventListener('submit', async e => {
   e.preventDefault(); $('nlErr').hidden = true;
-  const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+  const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   const label = $('newLabel').value.trim() || 'Lien testeur';
   $('newGo').disabled = true;
   const { error } = await sb.from('tester_links').insert({ code, label });
@@ -1537,6 +1580,67 @@ addEventListener('hashchange', () => setTab(hashTab()));
 document.querySelector('.tabs').addEventListener('click', e => { const a = e.target.closest('[data-tab]'); if (!a) return; e.preventDefault();
   history.replaceState(null, '', a.dataset.tab === 'ana' ? '#analytics' : a.dataset.tab === 'poi' ? '#points' : a.dataset.tab === 'ntf' ? '#notifications' : location.pathname + location.search); setTab(a.dataset.tab); });
 
+/* ---------- double authentification (31/12/2026) ----------
+   Code à 6 chiffres (TOTP, Supabase Auth). Le serveur l'exige dès qu'un appareil est vérifié : is_admin() en SQL,
+   fonctions admin-users et push-alerts. Sans appareil, la supervision marche comme avant et propose de l'activer. */
+const M = { all: [], ok: [], fid: '' };
+const mfaDigits = id => $(id).value.replace(/\D/g, '');
+const mfaMsg = e => { const m = String((e && e.message) || e);
+  return /invalid|expired/i.test(m) ? 'Code incorrect ou expiré. Attends le code suivant et réessaie.'
+    : /disabled/i.test(m) ? 'La double authentification est éteinte dans Supabase (Authentication, puis Multi-Factor) : active « TOTP ».'
+    : /rate|too many/i.test(m) ? 'Trop d\'essais. Attends une minute.' : 'Impossible : ' + m; };
+const mfaShow = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
+async function mfaRead(){
+  const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error;
+  M.all = data.all || []; M.ok = M.all.filter(f => f.factor_type === 'totp' && f.status === 'verified');
+}
+async function mfaLevel(){ const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (error) throw error; return data.currentLevel; }
+function mfaBar(){
+  const n = M.ok.length; $('mfaBar').hidden = false; $('mfaBar').classList.toggle('todo-mfa', !n);
+  $('mfaBarT').textContent = n ? 'Double authentification active' : 'Protège la supervision avec ton téléphone';
+  $('mfaBarS').textContent = n ? (n > 1 ? n + ' appareils enregistrés.' : 'Un seul appareil enregistré : ajoute-en un deuxième en secours.')
+    : 'Aujourd\'hui, ton mot de passe ou ton compte Google suffit pour tout ouvrir ici. Active un code à 6 chiffres en plus.';
+  $('mfaOpen').textContent = n ? 'Gérer' : 'Activer'; $('mfaOpen').classList.toggle('pri', !n);
+}
+function mfaList(){
+  $('mfaList').innerHTML = M.ok.map(f => '<li><span><b>' + esc(f.friendly_name || 'Appareil') + '</b><br><span class="muted">ajouté le ' + dFmt.format(new Date(f.created_at)) + '</span></span><button type="button" class="b xs bad" data-mfadel="' + esc(f.id) + '">Retirer</button></li>').join('');
+}
+async function mfaEnroll(){
+  $('mfaHave').hidden = true; $('mfaNew').hidden = true; mfaShow('mfaStartErr', ''); mfaShow('mfaNewErr', ''); $('mfaNewCode').value = '';
+  try {
+    for (const f of M.all) if (f.status !== 'verified') await sb.auth.mfa.unenroll({ factorId: f.id }); // essais abandonnés
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Sillage', friendlyName: 'Appareil du ' + dtFmt.format(new Date()) + ':' + String(new Date().getSeconds()).padStart(2, '0') });
+    if (error) throw error;
+    M.fid = data.id;
+    $('mfaQr').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data.totp.qr_code.replace(/^data:image\/svg\+xml;[^,]*,/, ''));
+    $('mfaKey').textContent = data.totp.secret;
+    $('mfaNew').hidden = false; $('mfaNewCode').focus();
+  } catch(e){ mfaShow('mfaStartErr', mfaMsg(e)); }
+}
+$('mfaOpen').addEventListener('click', () => { mfaShow('mfaStartErr', ''); mfaShow('mfaListErr', ''); $('mfaNew').hidden = true; $('mfaHave').hidden = !M.ok.length; mfaList(); $('dMfa').showModal(); if (!M.ok.length) mfaEnroll(); });
+$('mfaAdd').addEventListener('click', mfaEnroll);
+$('dMfa').addEventListener('close', () => { M.fid = ''; $('mfaKey').textContent = ''; $('mfaQr').removeAttribute('src'); mfaRead().then(mfaBar).catch(() => {}); });
+$('mfaNew').addEventListener('submit', async e => { e.preventDefault(); if (!M.fid) return;
+  mfaShow('mfaNewErr', ''); $('mfaNewGo').disabled = true;
+  try {
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: M.fid, code: mfaDigits('mfaNewCode') }); if (error) throw error;
+    await mfaRead(); mfaBar(); $('dMfa').close();
+  } catch(err){ mfaShow('mfaNewErr', mfaMsg(err)); }
+  $('mfaNewGo').disabled = false; });
+$('mfaList').addEventListener('click', async e => { const b = e.target.closest('[data-mfadel]'); if (!b) return;
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = M.ok.length > 1 ? 'Confirmer' : 'Confirmer : plus de code demandé'; return; }
+  b.disabled = true; mfaShow('mfaListErr', '');
+  try {
+    const { error } = await sb.auth.mfa.unenroll({ factorId: b.dataset.mfadel }); if (error) throw error;
+    await mfaRead(); mfaBar(); mfaList(); if (!M.ok.length) { await sb.auth.refreshSession(); $('dMfa').close(); }
+  } catch(err){ mfaShow('mfaListErr', mfaMsg(err)); mfaList(); } });
+$('mfaForm').addEventListener('submit', async e => { e.preventDefault(); mfaShow('mfaErr', ''); $('mfaGo').disabled = true;
+  let last = null, ok = false; // plusieurs appareils : chacun a son propre code
+  for (const f of M.ok) { const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: mfaDigits('mfaCode') }); if (!error) { ok = true; break; } last = error; }
+  $('mfaGo').disabled = false;
+  if (!ok) { mfaShow('mfaErr', mfaMsg(last)); $('mfaCode').select(); return; }
+  $('mfaGate').hidden = true; await mfaRead().catch(() => {}); start(); });
+
 async function init(){
   sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
   const { data: { session } } = await sb.auth.getSession();
@@ -1545,7 +1649,12 @@ async function init(){
   S.me = session.user;
   const { data: me } = await sb.from('app_users').select('is_admin,status').eq('user_id', S.me.id).maybeSingle();
   if (!me || !me.is_admin || me.status !== 'active'){ deny('Cette page est réservée aux administrateurs.'); return; }
-  $('app').hidden = false;
+  try { await mfaRead(); if (M.ok.length && await mfaLevel() !== 'aal2') { $('state').textContent = ''; $('mfaGate').hidden = false; $('mfaCode').focus(); return; } }
+  catch(e){ deny('Vérification de la double authentification impossible : ' + (e.message || e) + '. Recharge la page.'); return; }
+  await start();
+}
+async function start(){
+  $('app').hidden = false; mfaBar();
   setTab(hashTab());
   try { await load(); } catch(e){ $('users').innerHTML = '<tr><td colspan="7" class="msg err" style="padding:14px 20px">Lecture impossible : ' + esc(e.message || e) + '</td></tr>'; }
   gLoad().catch(e => { $('glist').innerHTML = '<li class="muted">Carte : ' + esc(e.message || e) + '</li>'; });

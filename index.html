@@ -8850,7 +8850,7 @@ function gateStep(s) {
   $('#gateWait').hidden = s !== 'wait'; $('#gateForms').hidden = s === 'wait';
   $('#gateErr').hidden = true;
   if (s === 'known') { $('#gateCode').hidden = true; $('#giCode').hidden = false; $('#gcTxt').textContent = T("On t'envoie un code à 6 chiffres par e-mail, tu le tapes ici."); $('#giPw').value = ''; }
-  if (s === 'new') { $('#guInvite').textContent = INVITE ? T("🎟️ Invitation testeur : ton accès sera ouvert tout de suite.") : T("Tu recevras un e-mail pour confirmer ton adresse : ton compte s'ouvre dès que tu touches le lien."); $('#guInvite').classList.toggle('ok', !!INVITE); }
+  if (s === 'new') { $('#guInvite').textContent = INVITE ? T("🎟️ Invitation testeur : confirme ton adresse avec le lien reçu par e-mail, et ton accès complet s'ouvre.") : T("Tu recevras un e-mail pour confirmer ton adresse : ton compte s'ouvre dès que tu touches le lien."); $('#guInvite').classList.toggle('ok', !!INVITE); }
   const f = { email: '#gmEmail', known: '#giPw', new: '#guName' }[s]; if (f) setTimeout(() => { try { $(f).focus({ preventScroll: true }); } catch (e) {} }, 60);
   window.scrollTo(0, 0);
 }
