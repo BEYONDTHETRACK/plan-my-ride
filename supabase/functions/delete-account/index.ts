@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { appleRevoke, signinReady } from '../_shared/apple-signin.ts';
 
 // Sillage : suppression du compte par son titulaire (page Moi → « Supprimer mon compte », depuis le 29/10/2026 ;
 // exigée par l'App Store et Google Play).
@@ -7,12 +8,18 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 //     (Apple, Google), { code: true } : le jeton doit sortir d'un code reçu par e-mail il y a moins de 10 minutes
 //     (amr « otp » / « magiclink » du jeton, déjà vérifié par Auth),
 //   → refuse si c'est le dernier administrateur actif,
-//   → retire le contact de Brevo (lettre d'info), s'il existe,
+//   → Brevo (compte Beyond The Track, partagé avec UltraRide et BTT, depuis le 24/11/2026) :
+//       contact seulement Sillage → supprimé ;
+//       contact aussi d'une autre marque → retiré des listes Sillage (50, 51) et « Sillage » enlevé de MARQUE,
+//       le reste de sa fiche est conservé,
 //   → efface les photos d'avis de la Carte (espace public `poi-photos/<user_id>/`, que la cascade ne touche pas),
 //   → supprime l'utilisateur Auth : la cascade efface app_users, routes, push_alerts, push_subs, usage_log, activity_log,
 //     poi, poi_review, poi_check, poi_report (points, avis, « toujours là », signalements).
-// Réponses : { ok: true } ; { error: 'auth' | 'password' | 'last_admin' | 'delete' }.
-// Secrets : BREVO_API_KEY (facultatif : sans lui, le contact Brevo n'est pas retiré).
+//   → compte lié à Apple : révoque la connexion Apple (jetons gardés par la fonction apple-link).
+//     apple: 'revoked' = fait ; 'manual' = impossible (aucun jeton gardé, Apple ne répond pas) : la page explique comment
+//     couper le lien dans les réglages Apple, comme le demande Apple (TN3194). Ne bloque jamais la suppression.
+// Réponses : { ok: true, apple?: 'revoked' | 'manual' } ; { error: 'auth' | 'password' | 'last_admin' | 'delete' }.
+// Secrets : BREVO_API_KEY (facultatif : sans lui, le contact Brevo n'est pas touché).
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -21,6 +28,39 @@ const CORS = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+const SILLAGE_LISTS = [50, 51];
+const MARQUE = 'Sillage';
+
+// Retire Sillage du contact Brevo sans toucher aux autres marques. Ne bloque jamais la suppression du compte.
+async function brevoForget(email: string) {
+  const key = (Deno.env.get('BREVO_API_KEY') || '').trim();
+  if (!key) return;
+  const hdr = { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' };
+  const url = `https://api.brevo.com/v3/contacts/${encodeURIComponent(email.toLowerCase())}?identifierType=email_id`;
+  try {
+    const g = await fetch(url, { headers: hdr });
+    if (g.status === 404) return;
+    if (!g.ok) { console.error('brevo get', g.status, (await g.text()).slice(0, 200)); return; }
+    const c = await g.json();
+    const marques = Array.isArray(c.attributes?.MARQUE) ? (c.attributes.MARQUE as string[]) : [];
+    const autres = marques.filter((m) => m !== MARQUE);
+    const autresListes = (c.listIds ?? []).filter((id: number) => !SILLAGE_LISTS.includes(id));
+    if (!autres.length && !autresListes.length) {
+      // Contact uniquement Sillage : suppression complète (promesse de la page Confidentialité).
+      const d = await fetch(url, { method: 'DELETE', headers: hdr });
+      if (!d.ok && d.status !== 404) console.error('brevo delete', d.status, (await d.text()).slice(0, 200));
+      return;
+    }
+    // Contact partagé avec une autre marque : on ne retire que la partie Sillage.
+    const unlink = (c.listIds ?? []).filter((id: number) => SILLAGE_LISTS.includes(id));
+    const u = await fetch(url, {
+      method: 'PUT', headers: hdr,
+      body: JSON.stringify({ attributes: { MARQUE: autres }, ...(unlink.length ? { unlinkListIds: unlink } : {}) }),
+    });
+    if (!u.ok) console.error('brevo update', u.status, (await u.text()).slice(0, 200));
+  } catch (e) { console.error('brevo', String(e)); }
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -65,16 +105,8 @@ Deno.serve(async (req: Request) => {
     if (!count) return json({ error: 'last_admin' }, 409);
   }
 
-  // Lettre d'info : retirer le contact (404 = pas inscrit).
-  const key = (Deno.env.get('BREVO_API_KEY') || '').trim();
-  if (key) {
-    try {
-      const r = await fetch(`https://api.brevo.com/v3/contacts/${encodeURIComponent(user.email.toLowerCase())}?identifierType=email_id`, {
-        method: 'DELETE', headers: { 'api-key': key, accept: 'application/json' },
-      });
-      if (!r.ok && r.status !== 404) console.error('brevo', r.status, (await r.text()).slice(0, 200));
-    } catch (e) { console.error('brevo', String(e)); }
-  }
+  // Lettre d'info Sillage (compte Brevo partagé).
+  await brevoForget(user.email);
 
   // Photos des avis de la Carte : le fichier public resterait joignable par son adresse après la suppression des lignes.
   try {
@@ -86,7 +118,15 @@ Deno.serve(async (req: Request) => {
     }
   } catch (e) { console.error('photos', String(e)); return json({ error: 'delete', detail: 'photos' }, 500); }
 
+  // Jetons Apple : lus avant la suppression (la cascade les efface), révoqués après (un échec plus haut laisse le compte intact).
+  const hasApple = (user.identities ?? []).some((i) => i.provider === 'apple');
+  const { data: toks, error: tokErr } = await db.from('apple_tokens').select('client_id, refresh_token').eq('user_id', user.id);
+  if (tokErr) console.error('apple_tokens', tokErr.message);
+
   const { error } = await db.auth.admin.deleteUser(user.id);
   if (error) return json({ error: 'delete', detail: error.message.slice(0, 200) }, 500);
-  return json({ ok: true });
+
+  if (!hasApple && !toks?.length) return json({ ok: true });
+  const done = signinReady() && toks?.length ? await Promise.all(toks.map((t) => appleRevoke(t.client_id, t.refresh_token))) : [];
+  return json({ ok: true, apple: done.length && done.every(Boolean) ? 'revoked' : 'manual' });
 });
