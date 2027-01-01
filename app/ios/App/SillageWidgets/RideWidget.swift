@@ -415,7 +415,8 @@ struct RideEmpty: View {
 
     private var wide: Bool { family == .systemMedium }
     private var title: String { wide ? tr("Aucune sortie prévue", "No ride planned") : tr("Aucune sortie", "No ride") }
-    private var hint: String { tr("Planifie un parcours dans Sillage.", "Plan a route in Sillage.") }
+    // En petit, la phrase entière ne tient pas sur une ligne : formule courte (demande d'Antoine du 01/01/2027).
+    private var hint: String { wide ? tr("Planifie un parcours dans Sillage.", "Plan a route in Sillage.") : tr("Planifie un parcours", "Plan a route") }
     private var tap: String { tr("Faire traverser le cycliste", "Send the cyclist across") }
 
     var body: some View {
@@ -452,9 +453,7 @@ struct RideEmpty: View {
             .padding(.bottom, -margins.bottom)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(Brand.title(16)).lineLimit(1).minimumScaleFactor(0.8)
-                if wide {
-                    Text(hint).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.8)
-                }
+                Text(hint).font(.system(size: wide ? 14 : 12)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(Color.white)
             .shadow(color: Color.black.opacity(0.5), radius: 3, x: 0, y: 1)
@@ -464,9 +463,7 @@ struct RideEmpty: View {
     private var drawn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(Brand.title(16)).lineLimit(1).minimumScaleFactor(0.8)
-            if wide {
-                Text(hint).font(.system(size: 14)).foregroundStyle(Brand.heroMuted).lineLimit(1).minimumScaleFactor(0.8)
-            }
+            Text(hint).font(.system(size: wide ? 14 : 12)).foregroundStyle(Brand.heroMuted).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
             Button(intent: CrossIntent()) {
                 ZStack {
