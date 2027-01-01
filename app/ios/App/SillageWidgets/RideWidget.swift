@@ -247,7 +247,11 @@ struct RideView: View {
             .foregroundStyle(Brand.heroInk)
             .containerBackground(for: .widget) {
                 if let scene = scene {
-                    Image(scene).resizable().aspectRatio(contentMode: .fill)
+                    ZStack {
+                        Image(scene).resizable().aspectRatio(contentMode: .fill)
+                        // voile sombre en haut à gauche : le texte blanc reste lisible sur un ciel clair
+                        LinearGradient(colors: [Color.black.opacity(0.42), Color.black.opacity(0)], startPoint: .topLeading, endPoint: .center)
+                    }
                 } else {
                     Brand.hero
                 }
@@ -255,7 +259,7 @@ struct RideView: View {
             .widgetURL(link)
     }
 
-    // Aucune sortie prévue, en couleurs : le paysage du moment en fond (images de Scene.xcassets, calculées à l'avance en 3D).
+    // Aucune sortie prévue, en couleurs : le paysage du moment en fond (illustrations de Scene.xcassets, préparées à l'avance).
     private var scene: String? {
         guard mode == .fullColor, case .ready(let payload, _) = entry.state, payload.list.isEmpty else { return nil }
         return "empty-bg-\(entry.phase.rawValue)-\(family == .systemMedium ? "m" : "s")"
@@ -397,8 +401,9 @@ struct RideView: View {
 
 // Aucune sortie prévue : un cycliste attend sur la route. Le toucher le fait traverser en 2 secondes, durée maximale d'une animation
 // de widget ; iOS n'en permet pas en boucle. Toucher le texte ouvre Sillage.
-// En couleurs : paysage et cycliste en 3D, calculés à l'avance (un widget ne peut pas faire tourner de la 3D), avec montagne enneigée
-// et lumière du moment ; le fond est posé par RideView, ici l'image du cycliste seul, de la même taille, qui glisse le long de la route.
+// En couleurs : paysage de montagne et cycliste illustrés, préparés à l'avance (un widget ne peut pas faire tourner de la 3D), le même
+// paysage à la lumière du moment ; le fond est posé par RideView, ici l'image du cycliste seul, de la même taille, qui glisse le long
+// de la route, horizontale dans l'image. Sources et fabrication des images : docs/notes/app-mobile-et-alertes.md.
 // En mode teinté ou en veille, iOS aplatit les couleurs : cycliste dessiné au trait.
 struct RideEmpty: View {
     @Environment(\.widgetFamily) private var family
@@ -424,13 +429,13 @@ struct RideEmpty: View {
     private var scene: some View {
         ZStack(alignment: .topLeading) {
             GeometryReader { geo in
-                let go = geo.size.width // le long de la route, qui descend un peu vers la droite
+                let go = geo.size.width
                 ZStack(alignment: .bottom) {
                     Image("empty-rider-\(phase.rawValue)-\(wide ? "m" : "s")")
                         .resizable().aspectRatio(contentMode: .fill)
                         .frame(width: geo.size.width, height: geo.size.height)
                         .id(crossing) // un nouveau cycliste entre à gauche pendant que l'autre sort à droite
-                        .transition(.asymmetric(insertion: .offset(x: -go, y: -go * 0.048), removal: .offset(x: go, y: go * 0.048)))
+                        .transition(.asymmetric(insertion: .offset(x: -go, y: 0), removal: .offset(x: go, y: 0)))
                         .accessibilityHidden(true)
                     Button(intent: CrossIntent()) {
                         Color.clear.contentShape(Rectangle())
@@ -452,7 +457,7 @@ struct RideEmpty: View {
                 }
             }
             .foregroundStyle(Color.white)
-            .shadow(color: Color.black.opacity(0.4), radius: 3, x: 0, y: 1)
+            .shadow(color: Color.black.opacity(0.5), radius: 3, x: 0, y: 1)
         }
     }
 
