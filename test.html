@@ -1972,7 +1972,7 @@ html[data-theme="dark"] .out-top .ot-map img{filter:brightness(.82)}
 .fl-row button{font:inherit;color:inherit;cursor:pointer}
 .fl-st{width:46px;min-height:62px;border:0;background:none;display:grid;place-items:center;color:var(--muted)!important}.fl-st svg{width:20px;height:20px}
 .fl-nm{border:0;background:none;text-align:left;min-height:62px;padding:6px 0;line-height:1.3}.fl-nm b{display:block;font-size:16px}.fl-nm small{display:block;font-size:13px;color:var(--muted)}
-.fl-row button:focus-visible{outline-offset:-3px}
+.fl-row :is(.fl-st,.fl-nm):focus-visible{outline-offset:-4px;border-radius:14px}
 .fl-now{display:flex;align-items:center;gap:6px;padding-right:14px;font-weight:600}
 .fl-row .fl-del{margin-right:12px;min-height:44px;color:var(--head-t)}
 .fl-note{margin:12px 2px 0!important}.fl-dlg .exp-foot .btn{min-height:44px}
@@ -1997,7 +1997,11 @@ html[data-theme="dark"] .out-top .ot-map img{filter:brightness(.82)}
 .fc-days{background:var(--panel);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .fc-day+.fc-day{border-top:1px solid var(--line)}
 .fc-row{width:100%;border:0;background:none;color:var(--ink);display:grid;grid-template-columns:58px 26px minmax(0,1fr) 64px 54px;gap:7px;align-items:center;padding:0 12px;min-height:56px;text-align:left;font:400 14px var(--f-body);cursor:pointer}
-.fc-row:focus-visible{outline-offset:-3px}
+.fc-row:focus-visible,.fc-search li button:focus-visible{outline-offset:-3px}
+/* le contour du clavier suit les angles de la carte (sinon coupé) ; jamais montré après un clic de souris ou au doigt (.fc-ms, fcFocus) */
+.fc-day:first-child .fc-row{border-top-left-radius:16px;border-top-right-radius:16px}.fc-day:last-child .fc-row[aria-expanded="false"]{border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+.fc-search li:first-child button{border-top-left-radius:12px;border-top-right-radius:12px}.fc-search li:last-child button{border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+.fc-ms:focus-visible{outline:none}
 .fc-row>b{font-size:15px;line-height:1.25}.fc-row>b small{display:block;font-weight:400;font-size:13px;color:var(--muted);white-space:nowrap}
 .fc-tmp{display:flex;align-items:center;gap:5px}.fc-tmp span{width:26px;text-align:right;color:var(--muted)}.fc-tmp strong{width:26px;font-weight:600}
 .fc-tmp i{flex:1;height:6px;border-radius:4px;background:var(--sunk);position:relative;min-width:12px}.fc-tmp u{position:absolute;top:0;bottom:0;border-radius:4px;min-width:6px}
@@ -10792,6 +10796,9 @@ const FC_WIND = [T("vent très faible"), T("vent faible"), T("vent modéré"), T
 const fcWind = v => FC_WIND[clamp(Math.floor(v / 10), 0, 5)];
 const fcD = new Intl.DateTimeFormat(LOC, { weekday: 'short', timeZone: 'UTC' }), fcDL = new Intl.DateTimeFormat(LOC, { weekday: 'long', timeZone: 'UTC' }), fcDm = new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const fcCap = x => x.charAt(0).toUpperCase() + x.slice(1);
+function fcFocus(n, e) { // rend le focus après un nouvel affichage ; contour seulement si l'action vient du clavier (e.detail = 0)
+  if (!n) return; n.classList.toggle('fc-ms', !!(e && e.detail)); n.addEventListener('blur', () => n.classList.remove('fc-ms'), { once: true }); n.focus({ preventScroll: true });
+}
 function fcView(v) {
   $('#outPage').dataset.v = v;
   for (const b of document.querySelectorAll('#outSeg button')) b.setAttribute('aria-pressed', b.dataset.v === v);
@@ -10981,24 +10988,24 @@ function fcOpen() { logOnce('fc', 'fc'); fcRun(); if (FC.place && FC.place.here)
 $('#outSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; try { localStorage.setItem('pmr-out-view', b.dataset.v); } catch (x) {} outOpen(b.dataset.v); });
 $('#fcChips').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (!b) return; fcClear(); const l = b.dataset.l;
   if (l === 'here') fcLocate(false); else fcSet({ ...FL.a[+l] });
-  const n = document.querySelector(`#fcChips [data-l="${l}"]`); if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
-$('#fcKeep').addEventListener('click', () => { const p = fcPlace(); if (!p || !p.name || flIdx(p) >= 0) return; if (FL.a.length >= FL.MAX) flOpen(p); else { flAdd(p); $('#fcMine').focus({ preventScroll: true }); } });
+  const n = document.querySelector(`#fcChips [data-l="${l}"]`); if (n) { fcFocus(n, e); n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+$('#fcKeep').addEventListener('click', e => { const p = fcPlace(); if (!p || !p.name || flIdx(p) >= 0) return; if (FL.a.length >= FL.MAX) flOpen(p); else { flAdd(p); fcFocus($('#fcMine'), e); } });
 $('#fcMine').addEventListener('click', () => flOpen());
 $('#flX').addEventListener('click', () => $('#flDlg').close());
 $('#flEdit').addEventListener('click', () => { FL.edit = !FL.edit; flRender(); });
 $('#flDlg').addEventListener('click', e => {
   if (e.target === $('#flDlg')) return $('#flDlg').close();
   const b = e.target.closest('button'), d = b ? b.dataset : {};
-  if (d.s != null) { FL.m = +d.s; flSave(); flRender(); document.querySelector(`#flList [data-s="${FL.m}"]`).focus(); }
+  if (d.s != null) { FL.m = +d.s; flSave(); flRender(); fcFocus(document.querySelector(`#flList [data-s="${FL.m}"]`), e); }
   else if (d.o != null) { const x = { ...FL.a[+d.o] }; $('#flDlg').close(); fcSet(x); }
   else if (d.x != null) { const k = +d.x; FL.a.splice(k, 1); FL.m = k < FL.m ? FL.m - 1 : k === FL.m ? 0 : FL.m;
-    const w = FL.want; FL.want = null; if (w) { FL.edit = false; flAdd(w); $('#flDlg').close(); } else { flSave(); flRender(); $(FL.a.length ? '#flEdit' : '#flX').focus(); } }
+    const w = FL.want; FL.want = null; if (w) { FL.edit = false; flAdd(w); $('#flDlg').close(); } else { flSave(); flRender(); fcFocus($(FL.a.length ? '#flEdit' : '#flX'), e); } }
 });
 if (window.PMR_OPEN_FC && hasSbToken() && !GUEST) setTimeout(() => outOpen('fc'), 600); // ouverture par le widget « Prévisions »
-$('#fcBest').addEventListener('click', () => { FC.open = +$('#fcBest').dataset.k; fcRender(); const r = document.querySelector(`#fcList [data-d="${FC.open}"]`); if (r) { r.scrollIntoView({ block: 'center' }); r.focus({ preventScroll: true }); } });
+$('#fcBest').addEventListener('click', e => { FC.open = +$('#fcBest').dataset.k; fcRender(); const r = document.querySelector(`#fcList [data-d="${FC.open}"]`); if (r) { r.scrollIntoView({ block: 'center' }); fcFocus(r, e); } });
 $('#fcList').addEventListener('click', e => {
   const r = e.target.closest('button[data-d]'), b = e.target.closest('button[data-rank]');
-  if (r) { const k = +r.dataset.d; FC.open = FC.open === k ? -1 : k; fcRender(); const n = document.querySelector(`#fcList [data-d="${k}"]`); n.focus({ preventScroll: true }); if (FC.open === k) { const q = $('#fcDet'); if (q.getBoundingClientRect().bottom > $('#outPage').getBoundingClientRect().bottom) n.scrollIntoView({ block: 'start' }); } }
+  if (r) { const k = +r.dataset.d; FC.open = FC.open === k ? -1 : k; fcRender(); const n = document.querySelector(`#fcList [data-d="${k}"]`); fcFocus(n, e); if (FC.open === k) { const q = $('#fcDet'); if (q.getBoundingClientRect().bottom > $('#outPage').getBoundingClientRect().bottom) n.scrollIntoView({ block: 'start' }); } }
   else if (b) { const d = fcDays(FC.res)[+b.dataset.rank], i = outDays().findIndex(x => ymd(x) === new Date(d.u).toISOString().slice(0, 10)); OUT.day = Math.max(0, i); outOpen('rt'); }
 });
 let fcClear = () => {};
