@@ -101,26 +101,12 @@ struct PointMap: View {
             fill("M -5 115 L 163 115 L 163 163 L -5 163 Z", Brand.yellowInk)
             c.translateBy(x: 58.5, y: 20.5) // logo centré dans le disque blanc de la punaise
             c.scaleBy(x: 0.36, y: 0.36)
-            logo(&c)
+            sillageMark(&c, ink: Brand.hero, sun: Brand.logoSun, rain: Brand.rainDark)
         }
-    }
-
-    // Logo « nuage roulant », même dessin que l'en-tête de l'app (cadre de 110 × 100).
-    private func logo(_ c: inout GraphicsContext) {
-        func round(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
-        var cloud = Path(ellipseIn: CGRect(x: 29, y: 41, width: 30, height: 30))
-        cloud.addRoundedRect(in: CGRect(x: 18, y: 58, width: 56, height: 16), cornerSize: CGSize(width: 8, height: 8))
-        let hole = Path(ellipseIn: CGRect(x: 39, y: 17, width: 62, height: 62))
-        c.fill(cloud.subtracting(hole), with: .color(Brand.hero))
-        c.stroke(Path(ellipseIn: CGRect(x: 44, y: 22, width: 52, height: 52)), with: .color(Brand.hero), style: round(8))
-        c.stroke(draw("M 82 48 L 87 48 M 78.5 56.5 L 82 60 M 70 60 L 70 65 M 61.5 56.5 L 58 60 M 58 48 L 53 48 M 61.5 39.5 L 58 36 M 70 36 L 70 31 M 78.5 39.5 L 82 36"),
-                 with: .color(Brand.logoSun), style: round(3.5))
-        c.fill(Path(ellipseIn: CGRect(x: 62, y: 40, width: 16, height: 16)), with: .color(Brand.logoSun))
-        c.stroke(draw("M 28 82 L 25 91 M 41 82 L 38 91 M 54 82 L 51 91"), with: .color(Brand.rainDark), style: round(5))
     }
 }
 
-// Tracé écrit comme en SVG : M, L, C et Z, coordonnées absolues, tout séparé par des espaces.
+// Tracé écrit comme en SVG : M, L, Q, C et Z, coordonnées absolues, tout séparé par des espaces.
 func draw(_ d: String) -> Path {
     var path = Path()
     let t = d.split(separator: " ")
@@ -132,6 +118,7 @@ func draw(_ d: String) -> Path {
         switch t[i] {
         case "M": path.move(to: point(1)); i += 3
         case "L": path.addLine(to: point(1)); i += 3
+        case "Q": path.addQuadCurve(to: point(3), control: point(1)); i += 5
         case "C": path.addCurve(to: point(5), control1: point(1), control2: point(3)); i += 7
         default: path.closeSubpath(); i += 1
         }

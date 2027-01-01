@@ -417,6 +417,9 @@ struct RideEmpty: View {
     private var title: String { wide ? tr("Aucune sortie prévue", "No ride planned") : tr("Aucune sortie", "No ride") }
     // En petit, la phrase entière ne tient pas sur une ligne : formule courte (demande d'Antoine du 01/01/2027).
     private var hint: String { wide ? tr("Planifie un parcours dans Sillage.", "Plan a route in Sillage.") : tr("Planifie un parcours", "Plan a route") }
+    // Sur le paysage, le mot « Sillage » en blanc se perdait dans les nuages (capture d'Antoine du 01/01/2027) : il devient un badge noir
+    // au logo en deux tons, à la fin de la phrase en grand, sous la phrase en petit.
+    private var before: String { tr("Planifie un parcours dans", "Plan a route in") }
     private var tap: String { tr("Faire traverser le cycliste", "Send the cyclist across") }
 
     var body: some View {
@@ -453,7 +456,17 @@ struct RideEmpty: View {
             .padding(.bottom, -margins.bottom)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(Brand.title(16)).lineLimit(1).minimumScaleFactor(0.8)
-                Text(hint).font(.system(size: wide ? 14 : 12)).lineLimit(1).minimumScaleFactor(0.8)
+                if wide {
+                    HStack(spacing: 6) {
+                        Text(before).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.8)
+                        SillageBadge(small: false)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(hint)
+                } else {
+                    Text(hint).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.8)
+                    SillageBadge(small: true).padding(.top, 2)
+                }
             }
             .foregroundStyle(Color.white)
             .shadow(color: Color.black.opacity(0.5), radius: 3, x: 0, y: 1)
