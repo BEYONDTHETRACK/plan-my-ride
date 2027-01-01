@@ -1959,10 +1959,31 @@ html[data-theme="dark"] .out-top .ot-map img{filter:brightness(.82)}
 .fc-place h2{flex:1;min-width:0;margin:0;font:800 26px/1.15 var(--f-display);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .fc-rd{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow);cursor:pointer}
 .fc-rd svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.fc-rd.on{color:var(--accent)}
+.fc-chips{display:flex;gap:7px;overflow-x:auto;margin:0 -2px 14px;padding:2px;scrollbar-width:none}.fc-chips::-webkit-scrollbar{display:none}
+.fc-chips button{flex:none;max-width:200px;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--panel);color:var(--ink);font:600 14px var(--f-body);display:flex;align-items:center;gap:6px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.fc-chips button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.fc-chips svg,.fl-st svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fc-chips .star,.fl-st[aria-pressed="true"] .star{fill:var(--brand);stroke:var(--brand)}
+#fcKeep{flex:none;min-height:44px}
+#flMsg:empty{display:none}
+.fl-list{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:12px}
+.fl-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center}.fl-row+.fl-row{border-top:1px solid var(--line)}
+.fl-row button{font:inherit;color:inherit;cursor:pointer}
+.fl-st{width:46px;min-height:62px;border:0;background:none;display:grid;place-items:center;color:var(--muted)!important}.fl-st svg{width:20px;height:20px}
+.fl-nm{border:0;background:none;text-align:left;min-height:62px;padding:6px 0;line-height:1.3}.fl-nm b{display:block;font-size:16px}.fl-nm small{display:block;font-size:13px;color:var(--muted)}
+.fl-row button:focus-visible{outline-offset:-3px}
+.fl-now{display:flex;align-items:center;gap:6px;padding-right:14px;font-weight:600}
+.fl-row .fl-del{margin-right:12px;min-height:44px;color:var(--head-t)}
+.fl-note{margin:12px 2px 0!important}.fl-dlg .exp-foot .btn{min-height:44px}
 @media (max-width:700px){.fc-place .pg-x{display:none}}
-.fc-search{margin:0 0 12px}.fc-search input{width:100%;min-height:46px;font-size:16px;border-radius:12px}
-.fc-search ul{list-style:none;margin:6px 0 0;padding:0;background:var(--panel);border-radius:12px;overflow:hidden}
+.fc-search{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.fc-search label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;margin:0;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.fc-search label:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.fc-search label svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.fc-search input{flex:1;min-width:0;width:auto;border:0;outline:0;padding:0;margin:0;background:transparent;box-shadow:none;color:var(--ink);font:16px var(--f-body)}
+.fc-search ul:empty{display:none}
+.fc-search ul{flex:0 0 100%;list-style:none;margin:0;padding:0;background:var(--panel);border-radius:12px;overflow:hidden}
 .fc-search li+li{border-top:1px solid var(--line)}
 .fc-search li button{width:100%;min-height:48px;padding:8px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .fc-search li small{display:block;color:var(--muted);font-size:13px}.fc-search li span{display:block;padding:12px 14px;color:var(--muted)}
@@ -2467,11 +2488,13 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
 <section class="libpage out2" id="outPage" hidden aria-labelledby="outTitle">
   <div class="fc-seg fc-keep" id="outSeg" role="group" aria-label="Vue"><button type="button" data-v="fc" aria-pressed="false">Prévisions</button><button type="button" data-v="rt" aria-pressed="true">Mes parcours</button></div>
   <div class="fc-keep" id="fcBox">
+    <div class="fc-search"><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="fcQ" placeholder="Choisir une ville" autocomplete="off" enterkeyhint="search" aria-label="Choisir une ville"></label>
+      <ul id="fcQList"></ul></div>
+    <div class="fc-chips" id="fcChips" role="group" aria-label="Mes lieux"></div>
     <div class="fc-place"><h2 id="fcName">Prévisions</h2>
-      <button type="button" class="fc-rd" id="fcFind" aria-expanded="false" aria-controls="fcSearch" title="Chercher un lieu" aria-label="Chercher un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <button type="button" class="fc-rd" id="fcHere" title="Autour de moi" aria-label="Autour de moi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button type="button" class="btn small" id="fcKeep" hidden>Garder ce lieu</button>
+      <button type="button" class="fc-rd" id="fcMine" aria-haspopup="dialog" title="Gérer mes lieux" aria-label="Gérer mes lieux" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h9"/><path d="M18.500 15v5M16 17.500h5"/></svg></button>
       <button type="button" class="btn small pg-x">Fermer</button></div>
-    <div class="fc-search" id="fcSearch" hidden><input type="search" id="fcQ" placeholder="Ville ou village" autocomplete="off" aria-label="Chercher un lieu"><ul id="fcQList"></ul></div>
     <p class="hint fc-msg" id="fcMsg" aria-live="polite"></p>
     <button type="button" class="fc-best" id="fcBest" hidden></button>
     <div id="fcList"></div>
@@ -3114,6 +3137,14 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
     <button type="button" data-kind="taf" aria-pressed="false"><i class="ki" aria-hidden="true"></i><b>Commute</b><span>Mes trajets maison ⇄ travail</span></button>
   </div>
   <div class="exp-foot"><button type="button" class="btn primary" id="kindOk" disabled>Valider</button></div>
+</dialog>
+<dialog class="exp-dlg kind-dlg fl-dlg" id="flDlg" aria-labelledby="flT">
+  <button type="button" class="kd-x" id="flX" aria-label="Fermer" title="Fermer">×</button>
+  <h2 id="flT">Mes lieux</h2>
+  <p class="hint" id="flMsg" aria-live="polite"></p>
+  <div class="fl-list" id="flList"></div>
+  <p class="hint fl-note">L'étoile désigne ton lieu principal : la page s'ouvre dessus. 3 lieux au plus, gardés dans ton compte.</p>
+  <div class="exp-foot"><button type="button" class="btn" id="flEdit">Modifier</button></div>
 </dialog>
 <dialog class="exp-dlg kind-dlg imp-dlg" id="impDlg" aria-labelledby="impTitle">
   <button type="button" class="kd-x" id="impX" aria-label="Fermer" title="Fermer">×</button>
@@ -9475,6 +9506,7 @@ $('#pwForm').addEventListener('submit', async e => {
 if (/type=recovery/.test(location.hash)) sbClient().catch(() => {});
 $('#logoutLink').addEventListener('click', async e => {
   e.preventDefault(); await wgClear();
+  try { localStorage.removeItem('pmr-fc-lieux'); localStorage.removeItem('pmr-fc-place'); } catch (err) {} // lieux gardés dans le compte
   try { const sb = await sbClient(); await sb.auth.signOut({ scope: 'local' }); } catch (err) {}
   try { localStorage.removeItem(SB_TOKEN_KEY); } catch (err) {}
   location.reload();
@@ -10466,11 +10498,12 @@ async function wgSync() {
     wgPlace();
   } catch (e) {}
 }
-// Widget « Prévisions » (01/01/2027) : lieu choisi dans la page Prévisions, langue et unités, rangés dans le trousseau du téléphone.
+// Widget « Prévisions » (01/01/2027) : lieu principal de « Mes lieux » (FL.a[FL.m]), sinon le dernier lieu affiché, avec la langue
+// et les unités, rangés dans le trousseau du téléphone. Appelé par fcSet, flSave et flSync.
 function wgPlace() {
   if (!window.sillageWidget || !window.sillageWidget.place || !wgGet()) return false;
   try {
-    const p = JSON.parse(localStorage.getItem('pmr-fc-place') || 'null'); if (!p || !isFinite(p.lat) || !isFinite(p.lon)) return false;
+    const p = FL.a[FL.m] || JSON.parse(localStorage.getItem('pmr-fc-place') || 'null'); if (!p || !isFinite(p.lat) || !isFinite(p.lon)) return false;
     window.sillageWidget.place({ name: p.here ? '' : String(p.name || ''), lat: +(+p.lat).toFixed(2), lon: +(+p.lon).toFixed(2), lang: LANG, mi: !!UNITS.mi, f: !!UNITS.f }).catch(() => {});
     return true;
   } catch (e) { return false; }
@@ -10763,13 +10796,40 @@ function fcView(v) {
   $('#outPage').dataset.v = v;
   for (const b of document.querySelectorAll('#outSeg button')) b.setAttribute('aria-pressed', b.dataset.v === v);
 }
-function fcPlace() { // dernier lieu choisi, sinon le départ du parcours ouvert
+/* Lieux en mémoire (01/01/2027, demande d'Antoine) : 3 au plus, a = lieux, m = rang du lieu principal (ouverture de la page),
+   t = dernière modification, uid = compte. Gardés sur l'appareil (pmr-fc-lieux) et dans le compte (user_metadata.lieux) : le plus récent gagne. */
+const FL = { MAX: 3, LS: 'pmr-fc-lieux', a: [], m: 0, t: 0, uid: '', edit: false, want: null, synced: false };
+const flOk = x => x && typeof x.name === 'string' && x.name && isFinite(x.lat) && isFinite(x.lon);
+function flTake(o) { FL.a = (o && Array.isArray(o.a) ? o.a : []).filter(flOk).slice(0, FL.MAX).map(x => ({ name: x.name.slice(0, 80), lat: +x.lat, lon: +x.lon })); FL.m = o && FL.a[o.m] ? o.m : 0; FL.t = +(o && o.t) || 0; }
+try { const o = JSON.parse(localStorage.getItem(FL.LS) || 'null'); flTake(o); FL.uid = o && o.uid || ''; } catch (e) {}
+const flIdx = p => p && !p.here && !p.start ? FL.a.findIndex(x => Math.abs(x.lat - p.lat) < 0.006 && Math.abs(x.lon - p.lon) < 0.006) : -1;
+function flStore() { try { localStorage.setItem(FL.LS, JSON.stringify({ a: FL.a, m: FL.m, t: FL.t, uid: FL.uid })); } catch (e) {} }
+async function flPush() { // en cas d'échec, l'envoi est repris à la prochaine ouverture (t local plus récent)
+  try { const sb = await sbIfLogged(); if (!sb) return; FL.uid = SB_UID; flStore(); await sb.auth.updateUser({ data: { lieux: { a: FL.a, m: FL.m, t: FL.t } } }); } catch (e) {}
+}
+function flSave() { FL.t = Date.now(); flStore(); fcHead(); flPush(); wgPlace(); }
+async function flSync() { // une fois par visite : lieux modifiés sur un autre appareil
+  if (FL.synced || GUEST || !hasSbToken()) return; FL.synced = true;
+  try {
+    const sb = await sbIfLogged(); if (!sb) { FL.synced = false; return; }
+    const { data, error } = await sb.auth.getUser(); if (error || !data.user) { FL.synced = false; return; }
+    const other = FL.uid && FL.uid !== data.user.id, m = (data.user.user_metadata || {}).lieux;
+    if (other) { flTake(null); FC.place = null; try { localStorage.removeItem(FC_LS); } catch (e) {} } // autre compte sur le même appareil
+    FL.uid = data.user.id;
+    if (m && +m.t > FL.t) { const first = !FC.touched; flTake(m); flStore(); if (first && FL.a.length) FC.place = null; fcRun(); }
+    else { flStore(); if (other) fcRun(); else if (FL.t > +(m && m.t || 0)) flPush(); }
+    wgPlace();
+    if ($('#flDlg').open) flRender();
+  } catch (e) { FL.synced = false; }
+}
+function fcPlace() { // lieu affiché, sinon le lieu principal, sinon le dernier lieu choisi, sinon le départ du parcours ouvert
   if (FC.place) return FC.place;
+  if (FL.a.length) return (FC.place = { ...FL.a[FL.m] });
   try { const p = JSON.parse(localStorage.getItem(FC_LS) || 'null'); if (p && isFinite(p.lat) && isFinite(p.lon)) return (FC.place = p); } catch (e) {}
   if (S.P && S.P.pts && S.P.pts.length) return { start: true, lat: S.P.pts[0].lat, lon: S.P.pts[0].lon };
   return null;
 }
-function fcSet(p) { FC.place = p; FC.open = -1; try { localStorage.setItem(FC_LS, JSON.stringify(p)); } catch (e) {} wgPlace(); fcRun(); }
+function fcSet(p) { FC.place = p; FC.open = -1; FC.touched = true; try { localStorage.setItem(FC_LS, JSON.stringify(p)); } catch (e) {} wgPlace(); fcRun(); }
 // Le modèle régional par-dessus ECMWF, heure par heure, là où il a une valeur
 function fcOver(B, R) {
   const o = Math.round((R.t0 - B.t0) / 3600);
@@ -10854,12 +10914,36 @@ function fcDet(d, best) {
     return `<div class="fc-h">${l}${skySvg(A, 26)}<strong>≈ ${fT(A.temp)}°</strong></div>`; }).join('');
   return `<div class="fc-det" id="fcDet"><div class="fc-hrs" tabindex="0" role="group" aria-label="${escH(T("Détail du jour"))}">${g}</div><p>${escH(fcSay(d))}</p>${d.k < FC_3H ? `<button type="button" class="btn primary" data-rank="${d.k}">${escH(T("Classer mes parcours ce jour-là"))}</button>` : ''}</div>`;
 }
+const fcWhen = (d, best) => d.k < FC_H ? T("{0}, de {1} à {2}", [fcCap(d.long), fcHr(best.h), fcHr(best.h + 4)]) : best.h < 12 ? T("{0} matin", [fcCap(d.long)]) : T("{0} après-midi", [fcCap(d.long)]);
+const FL_STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100-5.400-3-5.400 3 1.100-6.100-4.500-4.200 6.100-.8z"/></svg>';
+function fcHead() { // pastilles des lieux, bouton « Garder ce lieu » et bouton de gestion
+  const p = fcPlace(), i = flIdx(p);
+  $('#fcChips').innerHTML = `<button type="button" data-l="here" aria-pressed="${!!(p && p.here)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>${escH(T("Autour de moi"))}</span></button>`
+    + FL.a.map((x, k) => `<button type="button" data-l="${k}" aria-pressed="${k === i}">${k === FL.m ? FL_STAR : ''}<span>${escH(x.name)}</span></button>`).join('');
+  const w = $('#fcChips'), n = w.querySelector('[aria-pressed="true"]'); if (n && n.dataset.l !== 'here') w.scrollLeft = Math.max(0, n.offsetLeft - w.offsetLeft - (w.clientWidth - n.offsetWidth) / 2); // pastille choisie toujours visible
+  $('#fcKeep').hidden = !p || p.here || p.start || i >= 0; $('#fcMine').hidden = !FL.a.length;
+}
+function flRender() {
+  $('#flEdit').textContent = FL.edit ? T("Terminé") : T("Modifier"); $('#flEdit').hidden = !FL.a.length;
+  $('#flMsg').textContent = FL.want ? T("Tu as déjà {0} lieux : retires-en un pour garder {1}.", [FL.MAX, FL.want.name]) : FL.a.length ? '' : T("Aucun lieu gardé : cherche une ville, puis touche « Garder ce lieu ».");
+  $('#flList').hidden = !FL.a.length;
+  $('#flList').innerHTML = FL.a.map((x, k) => {
+    const c = FC.cache[+x.lat.toFixed(2) + ',' + +x.lon.toFixed(2)], days = c && fcDays(c), b = days && fcBest(days);
+    const sub = [k === FL.m ? T("Principal") : '', b ? (b.bad ? T("pas de bon créneau") : fcWhen(days[b.k], b)) : ''].filter(Boolean).join(' · ');
+    return `<div class="fl-row"><button type="button" class="fl-st" data-s="${k}" aria-pressed="${k === FL.m}" aria-label="${escH(T("Lieu principal : {0}", [x.name]))}">${FL_STAR}</button><button type="button" class="fl-nm" data-o="${k}"><b>${escH(x.name)}</b><small>${escH(fcCap(sub)) || '&nbsp;'}</small></button>${FL.edit ? `<button type="button" class="btn small fl-del" data-x="${k}" aria-label="${escH(T("Retirer {0}", [x.name]))}">${escH(T("Retirer"))}</button>` : days && days[0] ? `<span class="fl-now">${skySvg({ code: days[0].D.code, day: true }, 26)}${fT(days[0].max)}°</span>` : '<span></span>'}</div>`;
+  }).join('');
+}
+function flOpen(want) { // want : lieu à garder alors que les 3 places sont prises
+  FL.want = want || null; FL.edit = !!want; flRender(); if (!$('#flDlg').open) $('#flDlg').showModal();
+  for (const x of FL.a) fcLoad(x).then(() => { if ($('#flDlg').open) flRender(); }).catch(() => {});
+}
+function flAdd(p) { FL.a.push({ name: p.name, lat: +p.lat.toFixed(2), lon: +p.lon.toFixed(2) }); flSave(); toast(T("{0} est dans tes lieux.", [p.name]), 3000); }
 function fcRender() {
   const c = FC.res; if (!c) return;
   const days = fcDays(c), best = fcBest(days), lo = Math.min(...days.map(d => d.min)), hi = Math.max(...days.map(d => d.max)), x = t => (t - lo) / Math.max(1, hi - lo) * 100;
   const B = $('#fcBest'); B.hidden = !best;
   if (best) {
-    const d = days[best.k], A = best.A, when = d.k < FC_H ? T("{0}, de {1} à {2}", [fcCap(d.long), fcHr(best.h), fcHr(best.h + 4)]) : best.h < 12 ? T("{0} matin", [fcCap(d.long)]) : T("{0} après-midi", [fcCap(d.long)]);
+    const A = best.A, when = fcWhen(days[best.k], best);
     B.dataset.k = best.k;
     B.innerHTML = `<small>${escH(best.bad ? T("Pas de bon créneau sur 6 jours, le moins mauvais") : T("Meilleur créneau des 6 prochains jours"))}</small><b>${escH(when)}</b><em>${escH(A.pr < 0.1 ? T("Au sec") : A.pr < 1 ? T("Quelques gouttes") : T("Pluie {0} mm", [fR(A.pr)]))}, ${escH(fcWind(A.ws))}</em> · ${escH(fT(A.amin) === fT(A.amax) ? T("ressenti {0} °C", [fT(A.amin)]) : T("ressenti {0} à {1} °C", [fT(A.amin), fT(A.amax)]))}${A.gust >= GUST_SHOW ? ' · ' + escH(T("rafales à {0} km/h", [fV(A.gust)])) : ''}`;
   }
@@ -10878,8 +10962,8 @@ function fcRender() {
 async function fcRun() {
   const id = ++FC.run, p = fcPlace(), msg = $('#fcMsg'), clear = () => { FC.res = null; $('#fcBest').hidden = true; $('#fcList').innerHTML = $('#fcSrc').textContent = ''; };
   $('#fcName').textContent = !p ? T("Prévisions") : p.here ? T("Autour de moi") : p.start ? T("Départ de ton parcours") : p.name;
-  $('#fcHere').classList.toggle('on', !!(p && p.here));
-  if (!p) { clear(); msg.textContent = T("Cherche une ville ou touche le repère pour voir la météo autour de toi."); return; }
+  fcHead();
+  if (!p) { clear(); msg.textContent = T("Choisis une ville, ou touche « Autour de moi »."); return; }
   msg.textContent = T("Météo en cours…");
   try { const c = await fcLoad(p); if (id !== FC.run) return; FC.res = c; msg.textContent = ''; fcRender(); }
   catch (e) { if (id !== FC.run) return; clear(); msg.textContent = T("Météo indisponible : {0}", [e.message || e]); }
@@ -10893,9 +10977,23 @@ function fcLocate(quiet) { // position du moment, demandée seulement quand on t
     if (quiet && was && was.lat === lat && was.lon === lon) return; fcSet({ here: true, lat, lon }); },
     e => no(e && e.code === 1 ? T("Position refusée : autorise-la dans les réglages, ou cherche une ville.") : T("Position introuvable, réessaie ou cherche une ville.")), { timeout: 12000, maximumAge: 600000 });
 }
-function fcOpen() { logOnce('fc', 'fc'); fcRun(); if (FC.place && FC.place.here) fcLocate(true); }
+function fcOpen() { logOnce('fc', 'fc'); fcRun(); if (FC.place && FC.place.here) fcLocate(true); flSync(); }
 $('#outSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; try { localStorage.setItem('pmr-out-view', b.dataset.v); } catch (x) {} outOpen(b.dataset.v); });
-$('#fcHere').addEventListener('click', () => { fcFind(false); fcLocate(false); });
+$('#fcChips').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if (!b) return; fcClear(); const l = b.dataset.l;
+  if (l === 'here') fcLocate(false); else fcSet({ ...FL.a[+l] });
+  const n = document.querySelector(`#fcChips [data-l="${l}"]`); if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } });
+$('#fcKeep').addEventListener('click', () => { const p = fcPlace(); if (!p || !p.name || flIdx(p) >= 0) return; if (FL.a.length >= FL.MAX) flOpen(p); else { flAdd(p); $('#fcMine').focus({ preventScroll: true }); } });
+$('#fcMine').addEventListener('click', () => flOpen());
+$('#flX').addEventListener('click', () => $('#flDlg').close());
+$('#flEdit').addEventListener('click', () => { FL.edit = !FL.edit; flRender(); });
+$('#flDlg').addEventListener('click', e => {
+  if (e.target === $('#flDlg')) return $('#flDlg').close();
+  const b = e.target.closest('button'), d = b ? b.dataset : {};
+  if (d.s != null) { FL.m = +d.s; flSave(); flRender(); document.querySelector(`#flList [data-s="${FL.m}"]`).focus(); }
+  else if (d.o != null) { const x = { ...FL.a[+d.o] }; $('#flDlg').close(); fcSet(x); }
+  else if (d.x != null) { const k = +d.x; FL.a.splice(k, 1); FL.m = k < FL.m ? FL.m - 1 : k === FL.m ? 0 : FL.m;
+    const w = FL.want; FL.want = null; if (w) { FL.edit = false; flAdd(w); $('#flDlg').close(); } else { flSave(); flRender(); $(FL.a.length ? '#flEdit' : '#flX').focus(); } }
+});
 if (window.PMR_OPEN_FC && hasSbToken() && !GUEST) setTimeout(() => outOpen('fc'), 600); // ouverture par le widget « Prévisions »
 $('#fcBest').addEventListener('click', () => { FC.open = +$('#fcBest').dataset.k; fcRender(); const r = document.querySelector(`#fcList [data-d="${FC.open}"]`); if (r) { r.scrollIntoView({ block: 'center' }); r.focus({ preventScroll: true }); } });
 $('#fcList').addEventListener('click', e => {
@@ -10903,11 +11001,11 @@ $('#fcList').addEventListener('click', e => {
   if (r) { const k = +r.dataset.d; FC.open = FC.open === k ? -1 : k; fcRender(); const n = document.querySelector(`#fcList [data-d="${k}"]`); n.focus({ preventScroll: true }); if (FC.open === k) { const q = $('#fcDet'); if (q.getBoundingClientRect().bottom > $('#outPage').getBoundingClientRect().bottom) n.scrollIntoView({ block: 'start' }); } }
   else if (b) { const d = fcDays(FC.res)[+b.dataset.rank], i = outDays().findIndex(x => ymd(x) === new Date(d.u).toISOString().slice(0, 10)); OUT.day = Math.max(0, i); outOpen('rt'); }
 });
-let fcFind = () => {};
+let fcClear = () => {};
 (function () { // recherche de ville, même service que la Carte (Nominatim)
-  const q = $('#fcQ'), ul = $('#fcQList'), box = $('#fcSearch'); let tm = 0, n = 0, rows = [];
+  const q = $('#fcQ'), ul = $('#fcQList'); let tm = 0, n = 0, rows = [];
   const msg = t => { ul.innerHTML = `<li><span>${escH(t)}</span></li>`; };
-  fcFind = on => { box.hidden = !on; $('#fcFind').setAttribute('aria-expanded', on); q.value = ''; ul.innerHTML = ''; n++; clearTimeout(tm); if (on) q.focus(); };
+  fcClear = () => { q.value = ''; ul.innerHTML = ''; n++; clearTimeout(tm); q.blur(); };
   async function go(txt) {
     const my = ++n;
     try {
@@ -10918,10 +11016,9 @@ let fcFind = () => {};
       ul.innerHTML = rows.map((x, i) => { const ad = x.address || {}; return `<li><button type="button" data-i="${i}">${escH(x.name || x.display_name.split(',')[0])}<small>${escH([ad.county || ad.state, ad.country].filter(Boolean).join(' · '))}</small></button></li>`; }).join('');
     } catch (e) { if (my === n) msg(T("Recherche indisponible")); }
   }
-  $('#fcFind').addEventListener('click', () => fcFind(box.hidden));
   q.addEventListener('input', () => { clearTimeout(tm); const v = q.value.trim(); if (v.length < 2) { n++; ul.innerHTML = ''; return; } tm = setTimeout(() => go(v), 400); });
-  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); const v = q.value.trim(); if (v.length >= 2) go(v); } else if (e.key === 'Escape') { e.stopPropagation(); fcFind(false); $('#fcFind').focus(); } });
-  ul.addEventListener('click', e => { const b = e.target.closest('button[data-i]'), x = b && rows[+b.dataset.i]; if (!x) return; fcFind(false); fcSet({ name: x.name || x.display_name.split(',')[0], lat: +x.lat, lon: +x.lon }); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); const v = q.value.trim(); if (v.length >= 2) go(v); } else if (e.key === 'Escape') { e.stopPropagation(); fcClear(); } });
+  ul.addEventListener('click', e => { const b = e.target.closest('button[data-i]'), x = b && rows[+b.dataset.i]; if (!x) return; fcClear(); fcSet({ name: x.name || x.display_name.split(',')[0], lat: +x.lat, lon: +x.lon }); });
 })();
 
 $('#libPageX').addEventListener('click', lpClose);
