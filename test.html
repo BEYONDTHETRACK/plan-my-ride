@@ -1949,6 +1949,51 @@ html[data-theme="dark"] .out-top .ot-map img{filter:brightness(.82)}
 .out2 .out-km{font:500 12.5px var(--f-mono);color:var(--ink);flex:none;text-align:right;line-height:1.3;font-variant-numeric:tabular-nums}
 .out2 .out-sec{margin:18px 4px 6px;font:500 12.5px var(--f-body);color:var(--muted)}
 .out2 .out-note{margin-top:16px}
+/* Prévisions sur 10 jours (01/01/2027) : première vue de l'onglet Sorties */
+#outPage[data-v="fc"]>:not(.fc-keep),#outPage:not([data-v="fc"]) #fcBox,body.lim #outSeg{display:none!important}
+.fc-seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);border-radius:12px;padding:3px;margin-bottom:14px}
+.fc-seg button{border:0;border-radius:10px;background:none;min-height:40px;font:600 14px var(--f-body);color:var(--muted);cursor:pointer}
+.fc-seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(14,26,36,.14)}
+#fcBox{font-variant-numeric:tabular-nums}
+.fc-place{display:flex;align-items:center;gap:8px;margin:0 2px 12px}
+.fc-place h2{flex:1;min-width:0;margin:0;font:800 26px/1.15 var(--f-display);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fc-rd{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow);cursor:pointer}
+.fc-rd svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fc-rd.on{color:var(--accent)}
+@media (max-width:700px){.fc-place .pg-x{display:none}}
+.fc-search{margin:0 0 12px}.fc-search input{width:100%;min-height:46px;font-size:16px;border-radius:12px}
+.fc-search ul{list-style:none;margin:6px 0 0;padding:0;background:var(--panel);border-radius:12px;overflow:hidden}
+.fc-search li+li{border-top:1px solid var(--line)}
+.fc-search li button{width:100%;min-height:48px;padding:8px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.fc-search li small{display:block;color:var(--muted);font-size:13px}.fc-search li span{display:block;padding:12px 14px;color:var(--muted)}
+.fc-msg{margin:0 2px 10px}.fc-msg:empty{display:none}
+.fc-best{display:block;width:100%;text-align:left;border:0;border-radius:18px;background:var(--hero);color:var(--hero-ink);padding:16px 18px;cursor:pointer;font:400 15px/1.5 var(--f-body)}
+.fc-best small{display:block;font-size:14px;color:color-mix(in srgb,var(--hero-ink) 72%,var(--hero))}
+.fc-best b{display:block;font:800 24px/1.2 var(--f-display);letter-spacing:-.02em;margin:2px 0 6px}
+.fc-best em{font-style:normal;font-weight:600;color:var(--brand)}
+:root[data-cvd="mono"] .fc-best{border:1px solid #a0a0a0}:root[data-cvd="mono"] .fc-best em{color:inherit}
+.fc-grp{display:flex;justify-content:space-between;gap:10px;margin:18px 4px 7px;font-size:14px;color:var(--muted)}.fc-grp b{color:var(--ink)}
+.fc-days{background:var(--panel);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.fc-day+.fc-day{border-top:1px solid var(--line)}
+.fc-row{width:100%;border:0;background:none;color:var(--ink);display:grid;grid-template-columns:58px 26px minmax(0,1fr) 64px 54px;gap:7px;align-items:center;padding:0 12px;min-height:56px;text-align:left;font:400 14px var(--f-body);cursor:pointer}
+.fc-row:focus-visible{outline-offset:-3px}
+.fc-row>b{font-size:15px;line-height:1.25}.fc-row>b small{display:block;font-weight:400;font-size:13px;color:var(--muted);white-space:nowrap}
+.fc-tmp{display:flex;align-items:center;gap:5px}.fc-tmp span{width:26px;text-align:right;color:var(--muted)}.fc-tmp strong{width:26px;font-weight:600}
+.fc-tmp i{flex:1;height:6px;border-radius:4px;background:var(--sunk);position:relative;min-width:12px}.fc-tmp u{position:absolute;top:0;bottom:0;border-radius:4px;min-width:6px}
+.fc-r{text-align:right;color:var(--muted);line-height:1.2}.fc-wet{color:color-mix(in srgb,var(--rain) 70%,var(--ink));font-weight:600}
+.fc-w{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-weight:600}.fc-w .arrow,.fc-h .arrow{margin:0;width:15px;height:15px}
+.fc-fav .fc-row{background:var(--nav-on)}
+.fc-fav .fc-row :is(small,.fc-tmp span,.fc-r:not(.fc-wet)){color:color-mix(in srgb,var(--ink) 78%,var(--nav-on))}
+.fc-det{padding:4px 0 14px;border-top:1px dashed var(--line)}
+.fc-hrs{display:flex;overflow-x:auto;padding:6px 8px;scrollbar-width:none}.fc-hrs::-webkit-scrollbar{display:none}
+.fc-h{flex:1 0 56px;text-align:center;font-size:13px;line-height:1.35;padding:6px 0;border-radius:10px;color:var(--muted)}
+.fc-h.win{background:var(--nav-on);color:var(--ink);border-radius:0}.fc-h.win.a{border-radius:10px 0 0 10px}.fc-h.win.z{border-radius:0 10px 10px 0}
+.fc-h strong{display:block;color:var(--ink);font-size:16px}.fc-h svg{display:block;margin:4px auto!important}.fc-h span{display:block;white-space:nowrap}
+.fc-det p{margin:6px 14px 0;font-size:14px;line-height:1.45}
+.fc-det .btn{margin:12px 14px 0;width:calc(100% - 28px);min-height:44px;justify-content:center;border-radius:12px;font-size:15px;font-weight:700}
+.fc-src{margin:14px 4px 0}
+@media (max-width:359px){.fc-row{grid-template-columns:52px 24px minmax(0,1fr) 62px 52px;gap:5px;padding:0 10px}.fc-tmp{gap:8px}.fc-tmp i{display:none}.fc-tmp span,.fc-tmp strong{width:auto}}
+@media (min-width:700px){.fc-row{grid-template-columns:90px 30px minmax(0,1fr) 90px 80px;gap:14px;padding:0 18px}}
 body.lim #outPage .out-pick,body.lim #outPage .out-top,body.lim #outPage .out-sub{display:none}
 
 /* Ultra v2.0 (07/11/2026, maquette « A · Un jour, une carte » du canevas « Sillage v2.0 · blocs Ultra ») :
@@ -2420,6 +2465,18 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
   </dialog>
 </section>
 <section class="libpage out2" id="outPage" hidden aria-labelledby="outTitle">
+  <div class="fc-seg fc-keep" id="outSeg" role="group" aria-label="Vue"><button type="button" data-v="fc" aria-pressed="false">Prévisions</button><button type="button" data-v="rt" aria-pressed="true">Mes parcours</button></div>
+  <div class="fc-keep" id="fcBox">
+    <div class="fc-place"><h2 id="fcName">Prévisions</h2>
+      <button type="button" class="fc-rd" id="fcFind" aria-expanded="false" aria-controls="fcSearch" title="Chercher un lieu" aria-label="Chercher un lieu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <button type="button" class="fc-rd" id="fcHere" title="Autour de moi" aria-label="Autour de moi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button type="button" class="btn small pg-x">Fermer</button></div>
+    <div class="fc-search" id="fcSearch" hidden><input type="search" id="fcQ" placeholder="Ville ou village" autocomplete="off" aria-label="Chercher un lieu"><ul id="fcQList"></ul></div>
+    <p class="hint fc-msg" id="fcMsg" aria-live="polite"></p>
+    <button type="button" class="fc-best" id="fcBest" hidden></button>
+    <div id="fcList"></div>
+    <p class="hint fc-src" id="fcSrc"></p>
+  </div>
   <div class="lp-head"><h2 id="outTitle">Quelle sortie ?</h2><button type="button" class="btn small pg-x">Fermer</button></div>
   <p class="hint lp-count">Tes parcours du dossier Sortie, classés selon la météo du jour et de l'heure que tu choisis.</p>
   <section class="card out-pick" aria-label="Jour et heure">
@@ -3414,11 +3471,11 @@ async function omFetch(url, ms) {
   }
   return fetch(url, { signal: sig() });
 }
-async function fetchOM(from, to, model, smp = wxSmp()) { // smp : points demandés (par défaut ceux du parcours ouvert)
+async function fetchOM(from, to, model, smp = wxSmp(), tz = 'GMT') { // smp : points demandés (par défaut ceux du parcours ouvert)
   const vars = model && !(typeof OM_PROB !== 'undefined' && OM_PROB.has(model)) ? VARS.filter(v => v !== 'precipitation_probability') : VARS;
   const lat = smp.map(s => s.lat.toFixed(4)).join(',');
   const lon = smp.map(s => s.lon.toFixed(4)).join(',');
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${vars.join(',')}${model ? '&models=' + model : ''}&wind_speed_unit=kmh&timeformat=unixtime&timezone=GMT&start_date=${from}&end_date=${to}`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${vars.join(',')}${model ? '&models=' + model : ''}&wind_speed_unit=kmh&timeformat=unixtime&timezone=${tz}&start_date=${from}&end_date=${to}`;
   // 40 s au plus : si Open-Meteo ne répond pas, les horaires sont quand même calculés (sans météo)
   let res;
   try { res = await omFetch(url, 40000); }
@@ -3432,7 +3489,7 @@ async function fetchOM(from, to, model, smp = wxSmp()) { // smp : points demand�
   if (arr.some(L => !L || !L.hourly || !Array.isArray(L.hourly.time))) throw new Error(T("réponse incomplète d'Open-Meteo (réessaie dans quelques minutes)."));
   return arr.map(L => {
     const h = L.hourly, f = k => Array.isArray(h[k]) ? Float32Array.from(h[k].map(v => v == null ? NaN : v)) : new Float32Array(h.time.length).fill(NaN);
-    return { t0: h.time[0], n: h.time.length, temp: f('temperature_2m'), app: f('apparent_temperature'), pr: f('precipitation'),
+    return { t0: h.time[0], off: L.utc_offset_seconds || 0, n: h.time.length, temp: f('temperature_2m'), app: f('apparent_temperature'), pr: f('precipitation'),
       prob: f('precipitation_probability'), code: f('weather_code'), cc: f('cloud_cover'), ws: f('wind_speed_10m'),
       wd: f('wind_direction_10m'), gust: f('wind_gusts_10m'), day: f('is_day'), sun: f('sunshine_duration') };
   }).map(skyFix);
@@ -3510,10 +3567,10 @@ WX_SRC.mb = 'meteoblue'; // hors WX_KEYS : réservé aux admins (MB_ADMIN), depu
 const WX_DAYS = { mb: MB_DAYS, met: 9 };
 for (const [k, m] of Object.entries(OM_MODELS)) WX_DAYS[k] = m.days;
 // Modèle Open-Meteo d'une source : essaie les identifiants dans l'ordre (un identifiant inconnu est refusé tout de suite).
-async function fetchOMModel(src, from, to, smp) {
+async function fetchOMModel(src, from, to, smp, tz) {
   const ids = OM_MODELS[src].models; let last;
   for (const id of ids) {
-    try { return await fetchOM(from, to, id, smp); }
+    try { return await fetchOM(from, to, id, smp, tz); }
     catch (e) { last = e; if (!/model|invalid|unknown|variant|not .*valid/i.test(String(e.message))) throw e; }
   }
   throw last;
@@ -10655,8 +10712,10 @@ function outRender(res, long) {
   }).join('') + bad.map(r => T("<li class=\"lp-empty\">{0} : météo indisponible ({1}).</li>", [escH(r.m.name), escH(r.err || T("tracé introuvable"))])).join('');
   $('#outLong').innerHTML = long.length ? T("<p class=\"out-sec\">Sur plusieurs jours, à planifier dans Ultra</p><ul class=\"lp-list out-list\">{0}</ul>", [long.map(m => `<li class="lp-item"><button type="button" class="lp-open" data-ultra="${m.id}"><span class="out-th">${pic(m.id)}</span><span class="lp-txt"><b>${escH(m.name)}</b><span class="out-v">${escH(T("Plus de {0} km : plusieurs jours", [fD(OUT_MAXKM, 0)]))}</span></span><span class="out-km">${fD(m.km || 0, 0)} ${UL.km}<br>D+ ${fE(m.dplus || 0)}</span></button></li>`).join('')]) : '';
 }
-function outOpen() {
+function outOpen(v) { // v : 'rt' = classement des parcours ; sinon la dernière vue choisie (Prévisions par défaut)
   pageOpen('outPage', '#tabOut');
+  let w = v === 'rt' || v === 'fc' ? v : ''; if (!w) try { w = localStorage.getItem('pmr-out-view') || ''; } catch (e) {}
+  w = LIM || w === 'rt' ? 'rt' : 'fc'; fcView(w); if (w === 'fc') { fcOpen(); return; }
   if (LIM) { $('#outProg').textContent = ''; $('#outLong').innerHTML = ''; const txt = T("Tous tes parcours enregistrés, classés du plus au moins favorable selon la météo du jour choisi.");
     $('#outList').innerHTML = GUEST ? guestLock(T("Mes sorties, avec un compte"), txt) : plusLock(T("Mes sorties, avec Sillage.cc +"), txt); return; }
   logOnce('out', 'out');
@@ -10672,10 +10731,186 @@ async function outGo(id, mode, h) { // ouvrir le parcours (page Sortie au jour e
   }
   if (id !== LIB.current) await libOpen(id); else schedule();
 }
-$('#outAll').addEventListener('click', outOpen);
+$('#outAll').addEventListener('click', () => outOpen('rt'));
 $('#outDays').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; OUT.day = +b.dataset.k; outDaysRender(); outRun(); });
 $('#outTime').addEventListener('change', () => { if ($('#outTime').value) outRun(); });
 $('#outPage').addEventListener('click', e => { const b = e.target.closest('button[data-go], button[data-ultra]'); if (b) outGo(b.dataset.go || b.dataset.ultra, b.dataset.ultra ? 'ultra' : 'ride', b.dataset.h != null ? +b.dataset.h : undefined); });
+
+/* Prévisions sur 10 jours (01/01/2027, demande d'Antoine) : météo d'un lieu, indépendante de tout parcours. Première vue de
+   l'onglet Sorties. Données : modèle « Le plus précis selon le lieu » (locKey) jusqu'à son horizon, puis ECMWF ; GFS en plus
+   pour dire si la tendance est partagée. Jours et heures = ceux du lieu (timezone=auto). J → J+3 heure par heure, J+4 et J+5
+   par 3 h (pas de temps d'ECMWF), J+6 → J+9 en tendance. Meilleur créneau : fcBest, règles dans docs/notes/ecrans.md
+   (le widget iPhone doit suivre les mêmes). */
+const FC = { place: null, open: -1, run: 0, cache: {}, res: null }, FC_N = 10, FC_H = 4, FC_3H = 6, FC_TTL = 30 * 60e3, FC_LS = 'pmr-fc-place';
+const fcHr = h => LANG === 'fr' ? h + ' h' : h + ':00';
+const fcSpan = (a, b) => LANG === 'fr' ? `${a}–${b} h` : `${a}–${b}`;
+const FC_WIND = [T("vent très faible"), T("vent faible"), T("vent modéré"), T("vent assez fort"), T("vent fort"), T("vent très fort")];
+const fcWind = v => FC_WIND[clamp(Math.floor(v / 10), 0, 5)];
+const fcD = new Intl.DateTimeFormat(LOC, { weekday: 'short', timeZone: 'UTC' }), fcDL = new Intl.DateTimeFormat(LOC, { weekday: 'long', timeZone: 'UTC' }), fcDm = new Intl.DateTimeFormat(LOC, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const fcCap = x => x.charAt(0).toUpperCase() + x.slice(1);
+function fcView(v) {
+  $('#outPage').dataset.v = v;
+  for (const b of document.querySelectorAll('#outSeg button')) b.setAttribute('aria-pressed', b.dataset.v === v);
+}
+function fcPlace() { // dernier lieu choisi, sinon le départ du parcours ouvert
+  if (FC.place) return FC.place;
+  try { const p = JSON.parse(localStorage.getItem(FC_LS) || 'null'); if (p && isFinite(p.lat) && isFinite(p.lon)) return (FC.place = p); } catch (e) {}
+  if (S.P && S.P.pts && S.P.pts.length) return { start: true, lat: S.P.pts[0].lat, lon: S.P.pts[0].lon };
+  return null;
+}
+function fcSet(p) { FC.place = p; FC.open = -1; try { localStorage.setItem(FC_LS, JSON.stringify(p)); } catch (e) {} fcRun(); }
+// Le modèle régional par-dessus ECMWF, heure par heure, là où il a une valeur
+function fcOver(B, R) {
+  const o = Math.round((R.t0 - B.t0) / 3600);
+  for (let j = 0; j < R.n; j++) { const i = j + o; if (i < 0 || i >= B.n || isNaN(R.temp[j])) continue;
+    for (const k of ['temp', 'app', 'pr', 'code', 'cc', 'ws', 'wd', 'gust', 'day', 'sun']) if (!isNaN(R[k][j])) B[k][i] = R[k][j]; }
+}
+async function fcLoad(p) {
+  const la = +p.lat.toFixed(2), lo = +p.lon.toFixed(2), key = la + ',' + lo, c = FC.cache[key]; // au centième de degré (1 km) : position jamais envoyée au mètre près
+  if (c && Date.now() - c.at < FC_TTL) return c;
+  const smp = [{ lat: la, lon: lo }], t = new Date(); t.setHours(12, 0, 0, 0);
+  const day = k => { const d = new Date(t); d.setDate(d.getDate() + k); return ymd(d); }, a = day(-1), z = day(FC_N); // un jour de marge de chaque côté : le lieu peut être à une autre date
+  const k = locKey(la, lo), reg = k === 'ecmwf' ? null : k;
+  const quiet = e => { if (e.quota) throw e; return null; };
+  const [base, R, G] = await Promise.all([
+    fetchOMModel('ecmwf', a, z, smp, 'auto').catch(quiet),
+    reg ? (reg === 'met' ? fetchOM(a, day(3), 'metno_seamless', smp, 'auto') : fetchOMModel(reg, a, day(Math.min(WX_DAYS[reg], FC_N) - 1), smp, 'auto')).catch(quiet) : null,
+    fetchOMModel('gfs', day(FC_3H - 1), z, smp, 'auto').catch(quiet)]);
+  let B = base, auto = false;
+  if (!B) { B = await fetchOM(a, z, null, smp, 'auto'); auto = true; }
+  const reach = R ? R[0].temp.reduce((m, v, j) => isNaN(v) ? m : R[0].t0 + j * 3600, 0) : 0;
+  if (R) fcOver(B[0], R[0]);
+  if (!auto && (omGaps(B) || B[0].gust.every(isNaN))) { const x = await fetchOM(a, z, null, smp, 'auto').catch(quiet); if (x) omFill(B, x); }
+  return (FC.cache[key] = { at: Date.now(), L: B[0], G: G && G[0], reg: R && reach ? reg : null, reach, auto });
+}
+// Une heure (ou n heures) : valeurs moyennes, pluie cumulée, ciel de l'heure la plus arrosée
+function fcAgg(H) {
+  const ok = H.filter(Boolean); if (!ok.length) return null;
+  const m = f => ok.reduce((s, w) => s + f(w), 0) / ok.length, wet = ok.reduce((a, w) => w.pr > a.pr ? w : a, ok[0]), top = ok.reduce((a, w) => w.ws > a.ws ? w : a, ok[0]);
+  const g = ok.map(w => w.gust).filter(isFinite), day = ok.filter(w => w.day).length * 2 >= ok.length, pr = ok.reduce((s, w) => s + w.pr, 0);
+  const codes = ok.map(w => w.code).filter(isFinite).sort((x, y) => x - y), storm = codes.find(c => c >= 95);
+  const dry = codes.filter(c => c <= 48), code = storm || (pr >= 0.2 && wet.code >= 51 ? wet.code : dry.length ? dry[dry.length >> 1] : 3);
+  return { temp: m(w => w.temp), amin: Math.min(...ok.map(w => w.app)), amax: Math.max(...ok.map(w => w.app)), pr, ws: top.ws, wd: top.wd, gust: g.length ? Math.max(...g) : NaN, code, day };
+}
+function fcDays(c) { // jours du lieu, à partir de sa date du moment
+  const off = c.L.off, now = Date.now() + off * 1000, d0 = Math.floor(now / 864e5) * 864e5, out = [];
+  for (let k = 0; k < FC_N; k++) {
+    const u = d0 + k * 864e5, at = L => Array.from({ length: 24 }, (_, h) => wxAtL(L, u - off * 1000 + (h + 0.5) * 3600e3)), H = at(c.L), D = fcAgg(H.slice(8, 19));
+    const tt = H.filter(Boolean).map(w => w.temp); if (!D || tt.length < 12) break;
+    const g = c.G && k >= FC_3H ? fcAgg(at(c.G).slice(8, 19)) : null;
+    const d = { k, u, H, D, min: Math.min(...tt), max: Math.max(...tt), h0: k ? 0 : Math.floor((now - d0) / 3600e3), lab: k ? fcCap(fcD.format(u)) : T("Auj."), long: k === 0 ? T("aujourd'hui") : k === 1 ? T('demain') : fcDL.format(u) };
+    if (k >= FC_3H) { const v = [D.pr, ...(g ? [g.pr] : [])], lo = Math.min(...v), hi = Math.max(...v); d.two = !!g; d.tr = hi < 0.5 ? 0 : lo >= 2 ? 2 : 1;
+      if (d.tr < 2 && D.code >= 51) D.code = 3; }
+    out.push(d);
+  }
+  return out;
+}
+// Meilleur créneau de 4 h parmi les 6 premiers jours : mêmes poids que le classement des parcours (outScore), sans le vent de face.
+function fcBest(days) {
+  let best = null;
+  for (const d of days.slice(0, FC_3H)) for (const h of d.k < FC_H ? [7, 8, 9, 10, 11, 12, 13, 14, 15] : [9, 13]) {
+    if (d.k === 0 && h <= d.h0) continue;
+    const W = d.H.slice(h, h + 4); if (W.some(w => !w)) continue;
+    const A = fcAgg(W), part = f => W.filter(f).length / 4, ws = W.reduce((s, w) => s + w.ws, 0) / 4;
+    const sc = A.pr / 4 * 20 + part(w => w.pr >= 0.1) * 10 + part(w => w.app < 3) * 6 + Math.max(0, 5 - A.amin) * 0.5 + part(w => !w.day) * 5
+      + Math.max(0, A.amax - 30) * 1.5 + Math.max(0, (A.gust || 0) - 40) * 0.3 + Math.max(0, ws - 15) * 0.3 + d.k * 0.4; // à météo égale, le jour le plus proche
+    if (!best || sc < best.sc) best = { sc, k: d.k, h, A };
+  }
+  if (best) best.bad = best.A.pr >= 1 || best.A.gust >= GUST_DANGER || best.A.code >= 95;
+  return best;
+}
+function fcSay(d) { // phrase sous le détail d'un jour
+  const A = d.D, out = [];
+  if (d.k >= FC_3H) {
+    out.push(!d.two ? T("Tendance d'un seul modèle : à revoir plus près de la date.") : d.tr === 1 ? T("Les modèles ne sont pas d'accord sur la pluie : à revoir plus près de la date.") : d.tr ? T("Les deux modèles annoncent de la pluie, horaires encore inconnus.") : T("Les deux modèles annoncent un temps sec."));
+    return out.join(' ');
+  }
+  const wet = d.H.map((w, h) => w && h >= 8 && h < 19 && w.pr >= 0.1 ? h : -1).filter(h => h >= 0);
+  if (A.pr < 0.1) out.push(T("Au sec de {0} à {1}.", [fcHr(8), fcHr(19)]));
+  else if (d.k < FC_H) out.push(T("Pluie entre {0} et {1}, {2} mm en tout.", [fcHr(wet.length ? wet[0] : 8), fcHr(wet.length ? wet[wet.length - 1] + 1 : 19), fR(A.pr)]));
+  else out.push(T("Pluie prévue en journée, {0} mm, horaires à confirmer.", [fR(A.pr)]));
+  out.push(T("Ressenti {0} à {1} °C.", [fT(A.amin), fT(A.amax)]));
+  if (A.gust >= GUST_SHOW) out.push(T("Rafales à {0} km/h.", [fV(A.gust)]));
+  return out.join(' ');
+}
+function fcDet(d, best) {
+  const win = (a, b) => { if (!best || best.k !== d.k || a >= best.h + 4 || b <= best.h) return ''; return ' win' + (a <= best.h ? ' a' : '') + (b >= best.h + 4 ? ' z' : ''); };
+  const cell = (lab, A, cls) => A ? `<div class="fc-h${cls}">${lab}${skySvg(A, 24)}<strong>${fT(A.temp)}°</strong><span class="${A.pr >= 0.1 ? 'fc-wet' : ''}">${A.pr >= 0.1 ? fR(A.pr) : 0} ${UL.mm}</span><span>${arrowSvg(A.wd + 180, windStrength(A.ws)[1])}${fV(A.ws)}</span></div>` : '';
+  let g;
+  if (d.k < FC_H) { const a = Math.min(Math.max(6, d.h0), 21); g = d.H.slice(a, Math.max(22, a + 3)).map((w, i) => cell(fcHr(a + i), fcAgg([w]), win(a + i, a + i + 1))).join(''); }
+  else if (d.k < FC_3H) g = [6, 9, 12, 15, 18].map(h => cell(fcSpan(h, h + 3), fcAgg(d.H.slice(h, h + 3)), '')).join('');
+  else g = [[T("Matin"), 6], [T("Après-midi"), 12], [T("Soir"), 18]].map(([l, h]) => { const A = fcAgg(d.H.slice(h, h + 6)); if (!A) return ''; if (d.tr < 2 && A.code >= 51) A.code = 3;
+    return `<div class="fc-h">${l}${skySvg(A, 26)}<strong>≈ ${fT(A.temp)}°</strong></div>`; }).join('');
+  return `<div class="fc-det" id="fcDet"><div class="fc-hrs" tabindex="0" role="group" aria-label="${escH(T("Détail du jour"))}">${g}</div><p>${escH(fcSay(d))}</p>${d.k < FC_3H ? `<button type="button" class="btn primary" data-rank="${d.k}">${escH(T("Classer mes parcours ce jour-là"))}</button>` : ''}</div>`;
+}
+function fcRender() {
+  const c = FC.res; if (!c) return;
+  const days = fcDays(c), best = fcBest(days), lo = Math.min(...days.map(d => d.min)), hi = Math.max(...days.map(d => d.max)), x = t => (t - lo) / Math.max(1, hi - lo) * 100;
+  const B = $('#fcBest'); B.hidden = !best;
+  if (best) {
+    const d = days[best.k], A = best.A, when = d.k < FC_H ? T("{0}, de {1} à {2}", [fcCap(d.long), fcHr(best.h), fcHr(best.h + 4)]) : best.h < 12 ? T("{0} matin", [fcCap(d.long)]) : T("{0} après-midi", [fcCap(d.long)]);
+    B.dataset.k = best.k;
+    B.innerHTML = `<small>${escH(best.bad ? T("Pas de bon créneau sur 6 jours, le moins mauvais") : T("Meilleur créneau des 6 prochains jours"))}</small><b>${escH(when)}</b><em>${escH(A.pr < 0.1 ? T("Au sec") : A.pr < 1 ? T("Quelques gouttes") : T("Pluie {0} mm", [fR(A.pr)]))}, ${escH(fcWind(A.ws))}</em> · ${escH(fT(A.amin) === fT(A.amax) ? T("ressenti {0} °C", [fT(A.amin)]) : T("ressenti {0} à {1} °C", [fT(A.amin), fT(A.amax)]))}${A.gust >= GUST_SHOW ? ' · ' + escH(T("rafales à {0} km/h", [fV(A.gust)])) : ''}`;
+  }
+  const row = d => {
+    const on = FC.open === d.k, A = d.D, wet = A.pr >= 0.1, tr = d.k >= FC_3H;
+    const rain = tr ? [T("Sec"), T("Incertain"), T("Pluvieux")][d.tr] : (wet ? fR(A.pr) : 0) + ' ' + UL.mm;
+    return `<div class="fc-day${best && best.k === d.k ? ' fc-fav' : ''}"><button type="button" class="fc-row" data-d="${d.k}" aria-expanded="${on}"><b>${escH(d.lab)}<small>${escH(fcDm.format(d.u))}</small></b>${skySvg({ code: A.code, day: true }, 26)}
+      <span class="fc-tmp"><span>${fT(d.min)}°</span><i><u style="left:${x(d.min).toFixed(1)}%;width:${(x(d.max) - x(d.min)).toFixed(1)}%;background:linear-gradient(90deg,${tempColor(d.min)},${tempColor(d.max)})"></u></i><strong>${fT(d.max)}°</strong></span>
+      <span class="fc-r${(tr ? d.tr === 2 : wet) ? ' fc-wet' : ''}">${escH(rain)}</span>${tr ? `<span class="fc-r">${escH([T("Vent|faible"), T("Vent|modéré"), T("Vent|soutenu")][A.ws < 15 ? 0 : A.ws < 30 ? 1 : 2].split('|').pop())}</span>` : `<span class="fc-w">${arrowSvg(A.wd + 180, windStrength(A.ws)[1])}${fV(A.ws)}</span>`}</button>${on ? fcDet(d, best) : ''}</div>`;
+  };
+  $('#fcList').innerHTML = [[0, FC_H, T("Heure par heure"), T("fiable")], [FC_H, FC_3H, T("Par tranche de 3 heures"), T("assez fiable")], [FC_3H, FC_N, T("Tendance"), T("à confirmer")]]
+    .filter(g => days.length > g[0]).map(([a, b, t, f]) => `<div class="fc-grp"><b>${escH(t)}</b><span>${escH(f)}</span></div><div class="fc-days">${days.slice(a, b).map(row).join('')}</div>`).join('');
+  const last = c.auto ? 'Open-Meteo' : 'ECMWF', nm = c.reg && (c.reg === 'met' ? 'MET Norway' : c.reg === 'arome' ? T("AROME et ARPEGE (Météo-France)") : OM_MODELS[c.reg].name);
+  $('#fcSrc').textContent = (nm && c.reach ? T("{0} jusqu'à {1}, {2} ensuite.", [nm, fcDL.format((c.reach + c.L.off) * 1000), last]) : T("Météo : {0}.", [last])) + (c.G ? ' ' + T("Tendance comparée à GFS.") : '') + ' ' + T("Pluie et vent le plus fort (km/h) entre {0} et {1}. Données Open-Meteo.", [fcHr(8), fcHr(19)]);
+}
+async function fcRun() {
+  const id = ++FC.run, p = fcPlace(), msg = $('#fcMsg'), clear = () => { FC.res = null; $('#fcBest').hidden = true; $('#fcList').innerHTML = $('#fcSrc').textContent = ''; };
+  $('#fcName').textContent = !p ? T("Prévisions") : p.here ? T("Autour de moi") : p.start ? T("Départ de ton parcours") : p.name;
+  $('#fcHere').classList.toggle('on', !!(p && p.here));
+  if (!p) { clear(); msg.textContent = T("Cherche une ville ou touche le repère pour voir la météo autour de toi."); return; }
+  msg.textContent = T("Météo en cours…");
+  try { const c = await fcLoad(p); if (id !== FC.run) return; FC.res = c; msg.textContent = ''; fcRender(); }
+  catch (e) { if (id !== FC.run) return; clear(); msg.textContent = T("Météo indisponible : {0}", [e.message || e]); }
+}
+function fcLocate(quiet) { // position du moment, demandée seulement quand on touche le bouton (puis relue à l'ouverture si c'est le lieu choisi)
+  const msg = $('#fcMsg'), no = t => { if (!quiet) msg.textContent = t; };
+  if (!navigator.geolocation) return no(T("Localisation indisponible sur cet appareil"));
+  if (!quiet) msg.textContent = T("Recherche de ta position…");
+  const was = FC.place;
+  navigator.geolocation.getCurrentPosition(g => { if (FC.place !== was) return; const lat = +g.coords.latitude.toFixed(2), lon = +g.coords.longitude.toFixed(2);
+    if (quiet && was && was.lat === lat && was.lon === lon) return; fcSet({ here: true, lat, lon }); },
+    e => no(e && e.code === 1 ? T("Position refusée : autorise-la dans les réglages, ou cherche une ville.") : T("Position introuvable, réessaie ou cherche une ville.")), { timeout: 12000, maximumAge: 600000 });
+}
+function fcOpen() { logOnce('fc', 'fc'); fcRun(); if (FC.place && FC.place.here) fcLocate(true); }
+$('#outSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; try { localStorage.setItem('pmr-out-view', b.dataset.v); } catch (x) {} outOpen(b.dataset.v); });
+$('#fcHere').addEventListener('click', () => { fcFind(false); fcLocate(false); });
+$('#fcBest').addEventListener('click', () => { FC.open = +$('#fcBest').dataset.k; fcRender(); const r = document.querySelector(`#fcList [data-d="${FC.open}"]`); if (r) { r.scrollIntoView({ block: 'center' }); r.focus({ preventScroll: true }); } });
+$('#fcList').addEventListener('click', e => {
+  const r = e.target.closest('button[data-d]'), b = e.target.closest('button[data-rank]');
+  if (r) { const k = +r.dataset.d; FC.open = FC.open === k ? -1 : k; fcRender(); const n = document.querySelector(`#fcList [data-d="${k}"]`); n.focus({ preventScroll: true }); if (FC.open === k) { const q = $('#fcDet'); if (q.getBoundingClientRect().bottom > $('#outPage').getBoundingClientRect().bottom) n.scrollIntoView({ block: 'start' }); } }
+  else if (b) { const d = fcDays(FC.res)[+b.dataset.rank], i = outDays().findIndex(x => ymd(x) === new Date(d.u).toISOString().slice(0, 10)); OUT.day = Math.max(0, i); outOpen('rt'); }
+});
+let fcFind = () => {};
+(function () { // recherche de ville, même service que la Carte (Nominatim)
+  const q = $('#fcQ'), ul = $('#fcQList'), box = $('#fcSearch'); let tm = 0, n = 0, rows = [];
+  const msg = t => { ul.innerHTML = `<li><span>${escH(t)}</span></li>`; };
+  fcFind = on => { box.hidden = !on; $('#fcFind').setAttribute('aria-expanded', on); q.value = ''; ul.innerHTML = ''; n++; clearTimeout(tm); if (on) q.focus(); };
+  async function go(txt) {
+    const my = ++n;
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&featuretype=settlement&accept-language=' + LANG + '&q=' + encodeURIComponent(txt));
+      if (!r.ok) throw new Error('http'); const a = await r.json(); if (my !== n) return;
+      const seen = new Set(); rows = a.filter(x => !seen.has(x.display_name) && seen.add(x.display_name));
+      if (!rows.length) return msg(T("Aucune ville trouvée"));
+      ul.innerHTML = rows.map((x, i) => { const ad = x.address || {}; return `<li><button type="button" data-i="${i}">${escH(x.name || x.display_name.split(',')[0])}<small>${escH([ad.county || ad.state, ad.country].filter(Boolean).join(' · '))}</small></button></li>`; }).join('');
+    } catch (e) { if (my === n) msg(T("Recherche indisponible")); }
+  }
+  $('#fcFind').addEventListener('click', () => fcFind(box.hidden));
+  q.addEventListener('input', () => { clearTimeout(tm); const v = q.value.trim(); if (v.length < 2) { n++; ul.innerHTML = ''; return; } tm = setTimeout(() => go(v), 400); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); const v = q.value.trim(); if (v.length >= 2) go(v); } else if (e.key === 'Escape') { e.stopPropagation(); fcFind(false); $('#fcFind').focus(); } });
+  ul.addEventListener('click', e => { const b = e.target.closest('button[data-i]'), x = b && rows[+b.dataset.i]; if (!x) return; fcFind(false); fcSet({ name: x.name || x.display_name.split(',')[0], lat: +x.lat, lon: +x.lon }); });
+})();
 
 $('#libPageX').addEventListener('click', lpClose);
 for (const a of document.querySelectorAll('.modes a, .tabbar a[data-mode]')) a.addEventListener('click', pageClose);
@@ -10882,7 +11117,7 @@ $('#themeSeg').addEventListener('click', e => { const b = e.target.closest('butt
 const TAB_ICO = { ride: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h7l2.5 7.5M9 9l3 7.5h-6.5M12 16.5 16 9M7.5 7h3M15 6.5l1 2.5"/>', ultra: '<path d="M2.5 20 9 9.5l3.5 5.5 2.5-3.5L21.5 20z"/><path d="M15.8 3.2a3 3 0 1 0 3.5 3.5 2.5 2.5 0 0 1-3.5-3.5z"/>', taf: '<rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 7.5V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5v2M3 12.5h18M10.5 12.5v2.5h3v-2.5"/>' };
 function tabModeRender() { const ic = $('#tabModeIco'); if (!ic) return; ic.innerHTML = TAB_ICO[S.mode] || TAB_ICO.ride; $('#tabModeTxt').textContent = S.mode === 'ultra' ? 'Ultra' : S.mode === 'taf' ? T("Commute") : T("Sortie"); }
 $('#tabMode').addEventListener('click', () => { const was = document.body.classList.contains('lib-open'); pageClose(); if (!was) window.scrollTo({ top: 0, behavior: 'smooth' }); });
-$('#tabOut').addEventListener('click', outOpen);
+$('#tabOut').addEventListener('click', () => outOpen());
 $('#tabMe').addEventListener('click', meOpen);
 tabModeRender();
 /* Page « Moi » (essai du 24/10/2026) : compte, réglages de vitesse par mode (Sortie, Ultra : vitesse sur le plat, VAM,
