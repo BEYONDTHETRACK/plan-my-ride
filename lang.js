@@ -1908,6 +1908,7 @@ window.PMR_I18N = {
     "On ne connaît pas encore": "We don't know",
     "Deux infos et ton compte est prêt.": "Two details and your account is ready.",
     "Presque fini": "Almost there",
+    "Connexion en cours…": "Signing you in…",
     "Un instant": "One moment",
     "Continuer avec mon e-mail": "Continue with my e-mail",
     "Compte existant ou nouveau : on te demande juste ton e-mail, le reste suit.": "Existing or new account: we only ask for your e-mail, the rest follows.",
