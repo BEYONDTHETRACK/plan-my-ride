@@ -8,6 +8,7 @@ struct RideEntry: TimelineEntry {
     let date: Date
     let state: WidgetState<RidePayload>
     var shown = 0
+    var crossing = 0.0 // change à chaque toucher du cycliste (aucune sortie prévue)
 
     // Aperçu de la galerie : sorties et tracés inventés.
     static let sample: RideEntry = {
@@ -85,6 +86,34 @@ struct ShowRideIntent: AppIntent {
     }
 }
 
+// Aucune sortie prévue : toucher le cycliste le fait traverser (choix d'Antoine du 01/01/2027, version 3 des maquettes).
+enum RideCrossing {
+    private static var file: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("widget-ride-crossing.json")
+    }
+
+    // instant du dernier toucher, 0 sinon
+    static var last: Double {
+        guard let file = file, let data = try? Data(contentsOf: file) else { return 0 }
+        return (try? JSONDecoder().decode([Double].self, from: data))?.first ?? 0
+    }
+
+    static func start() {
+        guard let file = file, let data = try? JSONEncoder().encode([Date().timeIntervalSince1970]) else { return }
+        try? data.write(to: file, options: .atomic)
+    }
+}
+
+struct CrossIntent: AppIntent {
+    static var title: LocalizedStringResource = "Faire traverser le cycliste"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        RideCrossing.start()
+        return .result()
+    }
+}
+
 struct RideProvider: TimelineProvider {
     func placeholder(in context: Context) -> RideEntry { .sample }
 
@@ -95,7 +124,7 @@ struct RideProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<RideEntry>) -> Void) {
         // juste après un toucher : dernière réponse gardée, si elle a moins d'une heure
-        if RidePage.age < 5, let payload = WidgetAPI.cached(RidePayload.self, kind: "ride"), Date().timeIntervalSince1970 - payload.at < 3600 {
+        if min(RidePage.age, Date().timeIntervalSince1970 - RideCrossing.last) < 5, let payload = WidgetAPI.cached(RidePayload.self, kind: "ride"), Date().timeIntervalSince1970 - payload.at < 3600 {
             completion(Timeline(entries: [entry(.ready(payload, stale: false))], policy: .after(Date().addingTimeInterval(900))))
             return
         }
@@ -110,7 +139,7 @@ struct RideProvider: TimelineProvider {
     private func entry(_ state: WidgetState<RidePayload>) -> RideEntry {
         var shown = 0
         if case .ready(let payload, _) = state { shown = RidePage.index(in: payload.list) }
-        return RideEntry(date: Date(), state: state, shown: shown)
+        return RideEntry(date: Date(), state: state, shown: shown, crossing: RideCrossing.last)
     }
 }
 
@@ -179,7 +208,7 @@ struct RideView: View {
                     small(ride, staleAt: stale ? payload.at : nil)
                 }
             } else {
-                WidgetNote(title: title, text: tr("Règle le jour et l'heure d'un parcours dans Sillage.", "Set a day and time for a route in Sillage."))
+                RideEmpty(crossing: entry.crossing)
             }
         }
     }
@@ -283,6 +312,101 @@ struct RideView: View {
         case "tail": return Brand.tail
         default: return Brand.heroMuted
         }
+    }
+}
+
+// Aucune sortie prévue : un cycliste attend sur la route. Le toucher le fait traverser en 2 secondes, durée maximale d'une animation
+// de widget ; iOS n'en permet pas en boucle. Toucher le texte ouvre Sillage.
+struct RideEmpty: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.widgetContentMargins) private var margins
+    @Environment(\.accessibilityReduceMotion) private var still
+    let crossing: Double
+
+    private var wide: Bool { family == .systemMedium }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(wide ? tr("Aucune sortie prévue", "No ride planned") : tr("Aucune sortie", "No ride"))
+                .font(Brand.title(16)).lineLimit(1).minimumScaleFactor(0.8)
+            if wide {
+                Text(tr("Planifie un parcours dans Sillage.", "Plan a route in Sillage."))
+                    .font(.system(size: 14)).foregroundStyle(Brand.heroMuted).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+            Button(intent: CrossIntent()) {
+                ZStack {
+                    Scenery(plain: mode != .fullColor)
+                    Rider(place: wide ? 0.74 : 0.5, scale: wide ? 1.75 : 1.6)
+                        .id(crossing) // un nouveau cycliste entre à gauche pendant que l'autre sort à droite
+                        .transition(.asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .trailing)))
+                }
+                .animation(still ? nil : .easeInOut(duration: 2), value: crossing)
+                .frame(height: 76)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(tr("Faire traverser le cycliste", "Send the cyclist across"))
+            .padding(.leading, -margins.leading)
+            .padding(.trailing, -margins.trailing)
+            .padding(.bottom, -margins.bottom)
+        }
+    }
+}
+
+// Collines et route. En mode teinté, iOS aplatit les couleurs : la route seule.
+struct Scenery: View {
+    let plain: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let road = size.height - 21
+            func hills(_ height: (Double) -> Double, _ color: Color) {
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: size.height))
+                for x in stride(from: 0.0, through: Double(size.width) + 4, by: 4) { path.addLine(to: CGPoint(x: x, y: height(x))) }
+                path.addLine(to: CGPoint(x: size.width + 4, y: size.height))
+                path.closeSubpath()
+                context.fill(path, with: .color(color))
+            }
+            if !plain {
+                hills({ 22 + 10 * sin($0 / 34) + 6 * sin($0 / 17 + 1) }, Brand.hillFar)
+                hills({ 38 + 6 * sin($0 / 25 + 2) }, Brand.hillNear)
+                context.fill(Path(CGRect(x: 0, y: road, width: size.width, height: 21)), with: .color(Brand.road))
+            }
+            context.fill(Path(CGRect(x: 0, y: road, width: size.width, height: 2)), with: .color(Brand.dot))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// Cycliste de profil, même dessin que la rose des vents de l'app ; `place` = position dans la largeur, roues sur la route.
+struct Rider: View {
+    let place: Double
+    let scale: Double
+
+    var body: some View {
+        Canvas { context, size in
+            var c = context
+            c.translateBy(x: size.width * place, y: size.height - 21)
+            c.scaleBy(x: scale, y: scale)
+            c.translateBy(x: 0, y: -11)
+            func line(_ d: String, _ width: CGFloat, _ color: Color = Brand.heroInk) {
+                c.stroke(draw(d), with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
+            for x in [-8.5, 8.5] {
+                c.stroke(Path(ellipseIn: CGRect(x: x - 5.2, y: -0.2, width: 10.4, height: 10.4)), with: .color(Brand.heroInk), style: StrokeStyle(lineWidth: 1.3))
+            }
+            line("M -1.2 -8.2 L -1.6 -0.6 L 2.6 3.6", 1.9, Brand.heroMuted)
+            line("M -8.5 5 L -3 -3 L 5.8 -3.4 L 0 5 L -8.5 5 M -3 -3 L 0 5 M -3.5 -5 L -3 -3 M 8.5 5 L 5.5 -5 L 8.6 -5.4 L 9 -3.3", 1.2)
+            line("M -3.2 -7.2 L 2.4 -2.8 L -0.6 6.2 L 1.6 6.6", 2.1)
+            line("M 5 -12.2 L 8.4 -5.8", 1.7)
+            line("M -3 -7.6 L 4.6 -12.4", 3.8, Brand.yellow)
+            c.fill(Path(ellipseIn: CGRect(x: 5.2, y: -17.5, width: 4.2, height: 4.2)), with: .color(Brand.heroInk))
+            c.fill(draw("M 4.1 -15.5 C 4.4 -19.6 10.2 -19.8 10.6 -16 Z"), with: .color(Brand.yellow))
+        }
+        .accessibilityHidden(true)
     }
 }
 

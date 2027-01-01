@@ -121,7 +121,7 @@ struct PointMap: View {
 }
 
 // Tracé écrit comme en SVG : M, L, C et Z, coordonnées absolues, tout séparé par des espaces.
-private func draw(_ d: String) -> Path {
+func draw(_ d: String) -> Path {
     var path = Path()
     let t = d.split(separator: " ")
     var i = 0
