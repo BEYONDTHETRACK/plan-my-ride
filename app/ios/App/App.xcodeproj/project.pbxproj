@@ -20,6 +20,7 @@
 		51AD9E062FA0000000C0FFEE /* SillageWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9E012FA0000000C0FFEE /* SillageWidgetsBundle.swift */; };
 		51AD9E072FA0000000C0FFEE /* AddPointWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9E022FA0000000C0FFEE /* AddPointWidget.swift */; };
 		51AD9E082FA0000000C0FFEE /* Sora-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 51AD9E042FA0000000C0FFEE /* Sora-Bold.ttf */; };
+		51AD9EF32FA0000000C0FFEE /* Scene.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 51AD9EF22FA0000000C0FFEE /* Scene.xcassets */; };
 		51AD9E092FA0000000C0FFEE /* SillageWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 51AD9E052FA0000000C0FFEE /* SillageWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		51AD9E182FA0000000C0FFEE /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9E152FA0000000C0FFEE /* WidgetData.swift */; };
 		51AD9E192FA0000000C0FFEE /* RideWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9E162FA0000000C0FFEE /* RideWidget.swift */; };
@@ -68,6 +69,7 @@
 		51AD9E022FA0000000C0FFEE /* AddPointWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddPointWidget.swift; sourceTree = "<group>"; };
 		51AD9E032FA0000000C0FFEE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		51AD9E042FA0000000C0FFEE /* Sora-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sora-Bold.ttf"; sourceTree = "<group>"; };
+		51AD9EF22FA0000000C0FFEE /* Scene.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Scene.xcassets; sourceTree = "<group>"; };
 		51AD9E052FA0000000C0FFEE /* SillageWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SillageWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		51AD9E152FA0000000C0FFEE /* WidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetData.swift; sourceTree = "<group>"; };
 		51AD9E162FA0000000C0FFEE /* RideWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideWidget.swift; sourceTree = "<group>"; };
@@ -143,6 +145,7 @@
 				51AD9E1B2FA0000000C0FFEE /* SillageWidgets.entitlements */,
 				51AD9E032FA0000000C0FFEE /* Info.plist */,
 				51AD9E042FA0000000C0FFEE /* Sora-Bold.ttf */,
+				51AD9EF22FA0000000C0FFEE /* Scene.xcassets */,
 			);
 			path = SillageWidgets;
 			sourceTree = "<group>";
@@ -251,6 +254,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				51AD9E082FA0000000C0FFEE /* Sora-Bold.ttf in Resources */,
+				51AD9EF32FA0000000C0FFEE /* Scene.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
