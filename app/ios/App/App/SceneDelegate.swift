@@ -84,22 +84,32 @@ class SillageWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     let jsName = "SillageWidget"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "place", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "reload", returnType: CAPPluginReturnPromise)
     ]
 
-    private func item() -> [String: Any]? {
+    private func item(_ account: String = "token") -> [String: Any]? {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "SillageKeychainGroup") as? String else { return nil }
         return [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: "cc.sillage.app.widget",
-            kSecAttrAccount as String: "token",
+            kSecAttrAccount as String: account,
             kSecAttrAccessGroup as String: group
         ]
     }
 
     @objc func save(_ call: CAPPluginCall) {
-        guard let token = call.getString("token"), let data = token.data(using: .utf8), var query = item() else {
+        store(call, text: call.getString("token"), account: "token")
+    }
+
+    // Lieu de la page Prévisions (JSON : nom, position, langue, unités), pour le widget « Prévisions » (01/01/2027).
+    @objc func place(_ call: CAPPluginCall) {
+        store(call, text: call.getString("json"), account: "place")
+    }
+
+    private func store(_ call: CAPPluginCall, text: String?, account: String) {
+        guard let data = text?.data(using: .utf8), var query = item(account) else {
             call.reject("Clé absente", "INVALID")
             return
         }
@@ -116,7 +126,9 @@ class SillageWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func clear(_ call: CAPPluginCall) {
-        if let query = item() { SecItemDelete(query as CFDictionary) }
+        for account in ["token", "place"] {
+            if let query = item(account) { SecItemDelete(query as CFDictionary) }
+        }
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
     }

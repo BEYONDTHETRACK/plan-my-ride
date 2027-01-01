@@ -23,6 +23,7 @@
 		51AD9E092FA0000000C0FFEE /* SillageWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 51AD9E052FA0000000C0FFEE /* SillageWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		51AD9E182FA0000000C0FFEE /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9E152FA0000000C0FFEE /* WidgetData.swift */; };
 		51AD9E192FA0000000C0FFEE /* RideWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9E162FA0000000C0FFEE /* RideWidget.swift */; };
+		51AD9EF12FA0000000C0FFEE /* ForecastWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9EF02FA0000000C0FFEE /* ForecastWidget.swift */; };
 		51AD9E1A2FA0000000C0FFEE /* CommuteWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AD9E172FA0000000C0FFEE /* CommuteWidget.swift */; };
 /* End PBXBuildFile section */
 
@@ -70,6 +71,7 @@
 		51AD9E052FA0000000C0FFEE /* SillageWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SillageWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		51AD9E152FA0000000C0FFEE /* WidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetData.swift; sourceTree = "<group>"; };
 		51AD9E162FA0000000C0FFEE /* RideWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RideWidget.swift; sourceTree = "<group>"; };
+		51AD9EF02FA0000000C0FFEE /* ForecastWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastWidget.swift; sourceTree = "<group>"; };
 		51AD9E172FA0000000C0FFEE /* CommuteWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommuteWidget.swift; sourceTree = "<group>"; };
 		51AD9E1B2FA0000000C0FFEE /* SillageWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SillageWidgets.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -136,6 +138,7 @@
 				51AD9E022FA0000000C0FFEE /* AddPointWidget.swift */,
 				51AD9E152FA0000000C0FFEE /* WidgetData.swift */,
 				51AD9E162FA0000000C0FFEE /* RideWidget.swift */,
+				51AD9EF02FA0000000C0FFEE /* ForecastWidget.swift */,
 				51AD9E172FA0000000C0FFEE /* CommuteWidget.swift */,
 				51AD9E1B2FA0000000C0FFEE /* SillageWidgets.entitlements */,
 				51AD9E032FA0000000C0FFEE /* Info.plist */,
@@ -271,6 +274,7 @@
 				51AD9E072FA0000000C0FFEE /* AddPointWidget.swift in Sources */,
 				51AD9E182FA0000000C0FFEE /* WidgetData.swift in Sources */,
 				51AD9E192FA0000000C0FFEE /* RideWidget.swift in Sources */,
+				51AD9EF12FA0000000C0FFEE /* ForecastWidget.swift in Sources */,
 				51AD9E1A2FA0000000C0FFEE /* CommuteWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

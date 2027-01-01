@@ -14,15 +14,7 @@ struct Weather: Decodable {
     let windKind: String
     let sky: String
 
-    var skySymbol: String {
-        switch sky {
-        case "sun": return "sun.max.fill"
-        case "moon": return "moon.stars.fill"
-        case "rain": return "cloud.rain.fill"
-        case "snow": return "cloud.snow.fill"
-        default: return "cloud.fill"
-        }
-    }
+    var skySymbol: String { skyIcon(sky) }
 }
 
 struct RideInfo: Decodable {
@@ -75,6 +67,60 @@ struct CommutePayload: Decodable {
     let commute: CommuteInfo?
 }
 
+// « Prévisions » : meilleur jour pour rouler et ciel des prochains jours, au lieu choisi dans la page Prévisions.
+struct ForecastDay: Decodable {
+    let label: String
+    let sky: String
+    let best: Bool
+}
+
+struct ForecastBest: Decodable {
+    let day: String
+    let slot: String
+    let short: String
+    let txt: String
+    let temp: String
+    let wind: String
+    let sky: String
+}
+
+struct ForecastPayload: Decodable {
+    let at: Double
+    let next: Double
+    let place: String
+    let head: String
+    let best: ForecastBest?
+    let note: String?
+    let days: [ForecastDay]
+}
+
+// Lieu choisi dans l'app, rangé comme la clé dans le trousseau partagé ; envoyé au service à chaque demande, sans y être enregistré.
+struct WidgetPlace: Codable, Equatable {
+    let name: String
+    let lat: Double
+    let lon: Double
+    let lang: String
+    let mi: Bool
+    let f: Bool
+
+    static func read() -> WidgetPlace? {
+        guard let text = WidgetToken.read(account: "place"), let data = text.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(WidgetPlace.self, from: data)
+    }
+}
+
+func skyIcon(_ sky: String) -> String {
+    switch sky {
+    case "sun": return "sun.max.fill"
+    case "part": return "cloud.sun.fill"
+    case "storm": return "cloud.bolt.rain.fill"
+    case "moon": return "moon.stars.fill"
+    case "rain": return "cloud.rain.fill"
+    case "snow": return "cloud.snow.fill"
+    default: return "cloud.fill"
+    }
+}
+
 enum WidgetState<Payload> {
     case ready(Payload, stale: Bool)
     case signedOut
@@ -85,7 +131,7 @@ enum WidgetAPI {
     private static let endpoint = URL(string: "https://bsypkdsnhiepvcnhmfsm.supabase.co/functions/v1/widget")!
 
     // Prochaine demande à iOS : celle conseillée par le serveur, ou dans 30 min si la météo n'a pas pu être lue.
-    static func load<Payload: Decodable>(_ type: Payload.Type, kind: String) async -> WidgetState<Payload> {
+    static func load<Payload: Decodable>(_ type: Payload.Type, kind: String, extra: [String: Any] = [:]) async -> WidgetState<Payload> {
         guard let token = WidgetToken.read() else {
             removeCache(kind)
             return .signedOut
@@ -94,7 +140,7 @@ enum WidgetAPI {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(token, forHTTPHeaderField: "x-widget-token")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: ["action": "data", "kind": kind])
+        request.httpBody = try? JSONSerialization.data(withJSONObject: extra.merging(["action": "data", "kind": kind]) { $1 })
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -133,12 +179,12 @@ enum WidgetAPI {
 }
 
 enum WidgetToken {
-    static func read() -> String? {
+    static func read(account: String = "token") -> String? {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "SillageKeychainGroup") as? String else { return nil }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: "cc.sillage.app.widget",
-            kSecAttrAccount as String: "token",
+            kSecAttrAccount as String: account,
             kSecAttrAccessGroup as String: group,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne

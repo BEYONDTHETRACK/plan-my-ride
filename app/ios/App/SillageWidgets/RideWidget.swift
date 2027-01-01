@@ -259,14 +259,6 @@ struct RideView: View {
         }
     }
 
-    private func skyColor(_ sky: String) -> Color {
-        switch sky {
-        case "sun", "moon": return Brand.yellow
-        case "rain", "snow": return Brand.rain
-        default: return Brand.heroMuted
-        }
-    }
-
     private func small(_ ride: RideInfo, staleAt: Double?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(staleAt.map(staleText) ?? ride.whenShort)

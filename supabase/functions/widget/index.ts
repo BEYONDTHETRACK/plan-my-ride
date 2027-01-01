@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { localParts, zoned, addDays, isoWd, route, weather, ride, shape, verdict, brief, LANGS, unitsOf, cv, type Stats, type Units } from './forecast.ts';
+import { forecastData } from './days.ts';
 
 // Widgets iPhone « Prochaine sortie » et « Commute » (23/12/2026). Déployée SANS vérification JWT : elle authentifie elle-même.
 // POST { action: 'token' } avec le jeton de session → { token } : clé propre au téléphone, rangée par l'app dans le trousseau
@@ -7,6 +8,8 @@ import { localParts, zoned, addDays, isoWd, route, weather, ride, shape, verdict
 // POST { action: 'revoke' } avec l'en-tête x-widget-token → clé supprimée (déconnexion).
 // POST { action: 'data', kind: 'ride' | 'commute' } avec x-widget-token → textes prêts à afficher et `next` (secondes avant la
 //   prochaine demande). Mêmes calculs et mêmes seuils que les notifications (forecast.ts).
+// POST { action: 'data', kind: 'forecast', name, lat, lon, lang, mi, f } (01/01/2027) → meilleur jour et ciel de la semaine au lieu
+//   choisi dans la page Prévisions ; le lieu n'est pas enregistré (days.ts).
 // Appels Open-Meteo : réponse gardée 50 min par compte (widget_cache) tant que les réglages ne changent pas ; 7 points au plus
 // pour la première sortie, 5 pour chacune des deux suivantes et pour un trajet ; une demande par heure à moins de 12 h du départ, sinon toutes les 3 h.
 
@@ -143,10 +146,16 @@ Deno.serve(async (req: Request) => {
   const { data: t } = await db.from('widget_tokens').select('user_id,used_at').eq('hash', h).maybeSingle();
   if (!t) return json({ error: 'auth' }, 401);
   if (b.action === 'revoke') { await db.from('widget_tokens').delete().eq('hash', h); return json({ ok: true }); }
-  if (b.action !== 'data' || (b.kind !== 'ride' && b.kind !== 'commute')) return json({ error: 'action' }, 400);
+  if (b.action !== 'data' || (b.kind !== 'ride' && b.kind !== 'commute' && b.kind !== 'forecast')) return json({ error: 'action' }, 400);
   const uid = String(t.user_id), kind = b.kind, now = Date.now();
   if (!(await active(uid))) return json({ error: 'auth' }, 401);
   if (now - Date.parse(String(t.used_at)) > 864e5) await db.from('widget_tokens').update({ used_at: new Date(now).toISOString() }).eq('hash', h);
+  if (kind === 'forecast') {
+    const lat = b.lat, lon = b.lon;
+    if (typeof lat !== 'number' || typeof lon !== 'number' || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) return json({ error: 'place' }, 400);
+    try { return json({ at: Math.round(now / 1000), ...await forecastData({ name: String(b.name ?? '').slice(0, 60), lat, lon, lang: langOf(b.lang), mi: b.mi === true, f: b.f === true }, now) }); }
+    catch (e) { console.error(String((e as Error).message ?? e).slice(0, 200)); return json({ error: 'weather' }, 502); }
+  }
   try {
     // réglages inchangés et réponse récente : pas de nouvel appel météo
     const { data: src } = kind === 'ride' ? await db.from('ride_plans').select(PLAN).eq('user_id', uid).order('route_id')

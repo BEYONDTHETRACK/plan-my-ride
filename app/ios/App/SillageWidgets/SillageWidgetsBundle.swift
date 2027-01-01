@@ -10,6 +10,7 @@ struct SillageWidgetsBundle: WidgetBundle {
         RideWidget()
         RideListWidget()
         CommuteWidget()
+        ForecastWidget()
     }
 }
 

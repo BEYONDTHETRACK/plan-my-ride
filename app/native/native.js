@@ -349,7 +349,7 @@
     }, 250);
   }
   try { if (Date.now() - Number(sessionStorage.getItem('sillage-poi-todo') || 0) < 60000) { poiAt = Date.now(); runPoi(); } } catch (e) {}
-  // Widgets « Prochaine sortie » et « Commute » : cc.sillage.app://ride?route=…&date=…&time=… et cc.sillage.app://commute?open=taf
+  // Widgets « Prochaine sortie » et « Commute » : cc.sillage.app://ride?route=…&date=…&time=… et cc.sillage.app://commute?open=taf ; « Prévisions » : cc.sillage.app://forecast?open=fc
   // → la page avec ces paramètres, comme un lien de notification. Sans paramètre : l'app s'ouvre, rien de plus.
   var wlAt = 0;
   function widgetLink(url, launch) {
@@ -359,7 +359,7 @@
     var i = url.indexOf('?'); if (i > 0) location.replace(location.pathname + url.slice(i));
   }
   function onUrl(url, launch) {
-    if (/^cc\.sillage\.app:\/\/(ride|commute)\b/i.test(url || '')) { widgetLink(url, launch); return true; }
+    if (/^cc\.sillage\.app:\/\/(ride|commute|forecast)\b/i.test(url || '')) { widgetLink(url, launch); return true; }
     if (/^cc\.sillage\.app:\/\/poi\b/i.test(url || '')) { openPoi(launch); return true; }
     if (/^(file|content):/i.test(url || '')) { openGpx(url, launch); return true; }
     if (/^cc\.sillage\.app:\/\/garmin\b/i.test(url || '')) { garminBack(url, launch); return true; }
@@ -369,6 +369,7 @@
   if (platform === 'ios' && Cap.isPluginAvailable && Cap.isPluginAvailable('SillageWidget')) {
     window.sillageWidget = {
       save: function (token) { return Cap.nativePromise('SillageWidget', 'save', { token: token }); },
+      place: function (p) { return Cap.nativePromise('SillageWidget', 'place', { json: JSON.stringify(p) }); },
       clear: function () { return Cap.nativePromise('SillageWidget', 'clear', {}); },
       reload: function () { return Cap.nativePromise('SillageWidget', 'reload', {}); }
     };

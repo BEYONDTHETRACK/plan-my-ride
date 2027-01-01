@@ -3277,6 +3277,7 @@ function hashMode(hs) { return hs === '#ultra' ? 'ultra' : hs === '#velotaf' ? '
   const q = new URLSearchParams(location.search), o = q.get('open'); if (!o) return;
   q.delete('open');
   if (o === 'plus') sessionStorage.setItem('pmr-open-plus', '1');
+  if (o === 'fc') window.PMR_OPEN_FC = true; // widget « Prévisions » : suite après outOpen
   history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + (o === 'taf' ? '#velotaf' : location.hash));
 } catch (e) {} })();
 // Lien d'une alerte météo (?route=ID&date=AAAA-MM-JJ&time=HH:MM) : ce parcours en page Sortie, à ce jour et cette heure.
@@ -10455,14 +10456,24 @@ async function wgSync() {
   if (GUEST || !hasSbToken()) return wgClear();
   try {
     const sb = await sbIfLogged(); if (!sb || !SB_UID) return;
-    if (w && w.uid === SB_UID && Date.now() - w.at < 30 * 864e5) return wgReload();
+    if (w && w.uid === SB_UID && Date.now() - w.at < 30 * 864e5) return wgPlace() || wgReload();
     if (w) await wgClear();
     const { data } = await sb.auth.getSession(), jwt = data?.session?.access_token; if (!jwt) return;
     const r = await wgCall({ action: 'token' }, { Authorization: 'Bearer ' + jwt }); if (!r.ok) return;
     const { token } = await r.json(); if (!token) return;
     await window.sillageWidget.save(token);
     localStorage.setItem('pmr-wg', JSON.stringify({ uid: SB_UID, token, at: Date.now() }));
+    wgPlace();
   } catch (e) {}
+}
+// Widget « Prévisions » (01/01/2027) : lieu choisi dans la page Prévisions, langue et unités, rangés dans le trousseau du téléphone.
+function wgPlace() {
+  if (!window.sillageWidget || !window.sillageWidget.place || !wgGet()) return false;
+  try {
+    const p = JSON.parse(localStorage.getItem('pmr-fc-place') || 'null'); if (!p || !isFinite(p.lat) || !isFinite(p.lon)) return false;
+    window.sillageWidget.place({ name: p.here ? '' : String(p.name || ''), lat: +(+p.lat).toFixed(2), lon: +(+p.lon).toFixed(2), lang: LANG, mi: !!UNITS.mi, f: !!UNITS.f }).catch(() => {});
+    return true;
+  } catch (e) { return false; }
 }
 async function wgClear() { // déconnexion : la clé quitte le téléphone et le serveur, les widgets se vident
   const w = wgGet(); if (!w || !window.sillageWidget) return;
@@ -10758,7 +10769,7 @@ function fcPlace() { // dernier lieu choisi, sinon le départ du parcours ouvert
   if (S.P && S.P.pts && S.P.pts.length) return { start: true, lat: S.P.pts[0].lat, lon: S.P.pts[0].lon };
   return null;
 }
-function fcSet(p) { FC.place = p; FC.open = -1; try { localStorage.setItem(FC_LS, JSON.stringify(p)); } catch (e) {} fcRun(); }
+function fcSet(p) { FC.place = p; FC.open = -1; try { localStorage.setItem(FC_LS, JSON.stringify(p)); } catch (e) {} wgPlace(); fcRun(); }
 // Le modèle régional par-dessus ECMWF, heure par heure, là où il a une valeur
 function fcOver(B, R) {
   const o = Math.round((R.t0 - B.t0) / 3600);
@@ -10885,6 +10896,7 @@ function fcLocate(quiet) { // position du moment, demandée seulement quand on t
 function fcOpen() { logOnce('fc', 'fc'); fcRun(); if (FC.place && FC.place.here) fcLocate(true); }
 $('#outSeg').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; try { localStorage.setItem('pmr-out-view', b.dataset.v); } catch (x) {} outOpen(b.dataset.v); });
 $('#fcHere').addEventListener('click', () => { fcFind(false); fcLocate(false); });
+if (window.PMR_OPEN_FC && hasSbToken() && !GUEST) setTimeout(() => outOpen('fc'), 600); // ouverture par le widget « Prévisions »
 $('#fcBest').addEventListener('click', () => { FC.open = +$('#fcBest').dataset.k; fcRender(); const r = document.querySelector(`#fcList [data-d="${FC.open}"]`); if (r) { r.scrollIntoView({ block: 'center' }); r.focus({ preventScroll: true }); } });
 $('#fcList').addEventListener('click', e => {
   const r = e.target.closest('button[data-d]'), b = e.target.closest('button[data-rank]');
