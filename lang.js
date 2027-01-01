@@ -1420,6 +1420,8 @@ window.PMR_I18N = {
     "Supprimer définitivement": "Delete permanently",
     "Suppression…": "Deleting…",
     "Compte supprimé": "Account deleted",
+    "Dernière étape : Sillage est encore relié à ton compte Apple.": "One last step: Sillage is still linked to your Apple account.",
+    "Couper le lien chez Apple": "Remove the link with Apple",
     "Toutes tes données ont été effacées. Merci d'avoir roulé avec Sillage.": "All your data has been erased. Thanks for riding with Sillage.",
     "Mot de passe incorrect.": "Wrong password.",
     "Tu es le seul administrateur : nomme d'abord un autre administrateur.": "You are the only administrator: make someone else an administrator first.",

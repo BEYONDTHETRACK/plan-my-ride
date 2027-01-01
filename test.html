@@ -3112,6 +3112,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
   <div id="delDone" hidden>
     <h2>Compte supprimé</h2>
     <p class="del-txt">Toutes tes données ont été effacées. Merci d'avoir roulé avec Sillage.</p>
+    <p class="del-txt" id="delApple" hidden><span>Dernière étape : Sillage est encore relié à ton compte Apple.</span> <a href="https://support.apple.com/102571" target="_blank" rel="noopener">Couper le lien chez Apple</a></p>
     <div class="acts"><button type="button" class="btn primary" id="delOk">OK</button></div>
   </div>
 </dialog>
@@ -9591,11 +9592,18 @@ async function socApp(p) {
   const sb = await sbClient();
   const { error } = await sb.auth.signInWithIdToken({ provider: p, token: tok, nonce: raw });
   if (error) throw error;
+  if (p === 'apple') await appleKeep(sb, { code: out.authorizationCode || (out.accessToken && out.accessToken.token) || '' }); // sans useProperTokenExchange, l'extension range le code d'Apple dans accessToken
   const pr = out.profile || {};
   await socDone(pr.givenName || (pr.name || '').split(' ')[0] || '');
 }
+// jeton Apple gardé côté serveur (fonction apple-link), pour révoquer la connexion Apple si le compte est supprimé ; jamais bloquant
+async function appleKeep(sb, body) {
+  if (!body.code && !body.refresh_token) return;
+  try { await Promise.race([sb.functions.invoke('apple-link', { body }), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+}
 async function socWeb(p) {
   const sb = await sbClient(), back = location.origin + location.pathname;
+  try { sessionStorage.setItem('pmr-soc', p); } catch (e) {} // relu par authReturn : l'adresse de retour ne dit pas le fournisseur
   const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: back, queryParams: p === 'google' ? { prompt: 'select_account' } : undefined } });
   if (error) throw error;
 }
@@ -9616,12 +9624,14 @@ function authReturn() {
   let h = ''; try { h = sessionStorage.getItem('pmr-auth-ret') || ''; sessionStorage.removeItem('pmr-auth-ret'); } catch (e) {}
   if (!h) return null;
   const q = new URLSearchParams(h);
+  let soc = ''; try { soc = sessionStorage.getItem('pmr-soc') || ''; sessionStorage.removeItem('pmr-soc'); } catch (e) {}
   return (async () => {
     try {
       if (!q.get('access_token')) throw new Error(q.get('error_description') || q.get('error') || '?');
       const sb = await sbClient();
       const { error } = await sb.auth.setSession({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token') || '' });
       if (error) throw error;
+      if (soc === 'apple') await appleKeep(sb, { refresh_token: q.get('provider_refresh_token') || '' });
       await socDone();
     } catch (err) { gateShow('in'); const m = socErr(String((err && err.message) || err).replace(/\+/g, ' ')); if (m) gateErr(m); }
   })();
@@ -11290,7 +11300,7 @@ $('#delForm').addEventListener('submit', async e => {
       const { error: ve } = await sb.auth.verifyOtp({ email: DEL.email, token: $('#delCode').value.replace(/\D/g, ''), type: 'email' });
       if (ve) return err(T('Code incorrect ou expiré.'));
     }
-    const { error } = await sb.functions.invoke('delete-account', { body: DEL.code ? { code: true } : { password: $('#delPw').value } });
+    const { data: del, error } = await sb.functions.invoke('delete-account', { body: DEL.code ? { code: true } : { password: $('#delPw').value } });
     if (error) {
       let code = ''; try { const j = await error.context.json(); code = j.error || ''; } catch (x) {}
       if (code === 'password') return err(DEL.code ? T('Code incorrect ou expiré.') : T('Mot de passe incorrect.'));
@@ -11303,6 +11313,7 @@ $('#delForm').addEventListener('submit', async e => {
     try { for (const k of Object.keys(localStorage)) if ((k.startsWith('pmr-') && !KEEP.includes(k)) || k === SB_TOKEN_KEY) localStorage.removeItem(k); } catch (x) {}
     try { sessionStorage.clear(); } catch (x) {}
     try { indexedDB.deleteDatabase('pmr'); } catch (x) {}
+    $('#delApple').hidden = !(del && del.apple === 'manual');
     $('#delForm').hidden = true; $('#delDone').hidden = false; $('#delOk').focus();
   } catch (x) { err(T('Suppression impossible : {0}', [x.message || x])); }
 });
