@@ -1867,6 +1867,11 @@ body.lim #outPage .out-pick,body.lim #outPage .out-top,body.lim #outPage .out-su
 .gate2 .err{text-align:center;padding:0 4px}
 .gate-foot{margin:auto 0 0;padding-top:20px;text-align:center;font-size:12.5px;color:var(--muted)}
 .gate-foot a{color:var(--muted)}
+/* retour de Google / Apple / lien e-mail : « Connexion en cours… » à la place des boutons, le temps d'ouvrir la session (body.gate-ret) */
+.gate2 #gateRet{display:none;flex-direction:row;align-items:center;justify-content:center;gap:12px;min-height:96px;font-weight:600}
+#gateRet i{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:pmSpin .8s linear infinite}
+body.gate-ret .gate2 #gateRet{display:flex}
+body.gate-ret #gateForms,body.gate-ret #gateWait{display:none!important}
 .gate2 [data-gs][hidden]{display:none}
 @media (min-width:700px){.gate-band{padding-top:22px}}
 /* Aide v2.0 (07/11/2026) : page « Aide » (accueil, une page par écran, dépannage, lexique), ouverte par « ? » et par Moi */
@@ -2026,7 +2031,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
 </style>
 </head>
 <body>
-<script>/* retour de Google / Apple / lien de connexion par e-mail (04/11/2026) : jetons gardés pour accessCheck, adresse nettoyée avant le script principal */try{var h0=location.hash;if(/access_token=|error_description=/.test(h0)&&!/type=recovery/.test(h0)){sessionStorage.setItem('pmr-auth-ret',h0.slice(1));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
+<script>/* retour de Google / Apple / lien de connexion par e-mail (04/11/2026) : jetons gardés pour accessCheck, adresse nettoyée avant le script principal */try{var h0=location.hash;if(/access_token=|error_description=/.test(h0)&&!/type=recovery/.test(h0)){sessionStorage.setItem('pmr-auth-ret',h0.slice(1));history.replaceState(null,'',location.pathname+location.search);document.body.classList.add('gate-ret')}}catch(e){}</script>
 <script>/* accès réservé : sans session, écran de connexion ; ?invite=CODE garde le code du lien testeur */try{var m=location.search.match(/[?&]invite=([\w-]{4,40})/);if(m)localStorage.setItem('pmr-invite',m[1]);if(!localStorage.getItem('sb-bsypkdsnhiepvcnhmfsm-auth-token'))document.body.classList.add('public','gated')}catch(e){document.body.classList.add('public','gated')}</script>
 <div class="gate gate2" id="gate" data-step="home">
   <div class="gate-wrap">
@@ -2056,6 +2061,7 @@ body:not([data-mode="taf"]) .verdict{letter-spacing:-.025em;font-weight:800;text
       </div>
     </div>
     <div class="gate-body">
+      <div class="gate-card" id="gateRet" role="status"><i aria-hidden="true"></i><span>Connexion en cours…</span></div>
       <div class="gate-card" id="gateWait" hidden>
         <p class="note" id="gateWaitTxt"></p>
         <p class="note" id="gateResendMsg" hidden></p>
@@ -8856,7 +8862,7 @@ function gateStep(s) {
   window.scrollTo(0, 0);
 }
 function gateShow(mode, msg) {
-  document.body.classList.add('gated');
+  document.body.classList.add('gated'); document.body.classList.remove('gate-ret');
   if (mode === 'wait') { $('#gateWaitTxt').textContent = msg || ''; $('#gateWaitTitle').textContent = $('#gateResend').hidden ? T("Un instant") : T("Presque fini"); gateStep('wait'); return; }
   socInit(); gateStep(mode === 'up' || INVITE ? 'email' : 'home');
 }
@@ -8987,12 +8993,13 @@ async function socApp(p) {
   const res = await SL.login({ provider: p, options: p === 'apple' ? { scopes: ['email', 'name'], nonce } : { nonce } });
   const out = (res && res.result) || {}, tok = out.idToken;
   if (!tok) throw new Error(T("pas de jeton reçu"));
+  document.body.classList.add('gate-ret');
   const sb = await sbClient();
   const { error } = await sb.auth.signInWithIdToken({ provider: p, token: tok, nonce: raw });
   if (error) throw error;
-  if (p === 'apple') await appleKeep(sb, { code: out.authorizationCode || (out.accessToken && out.accessToken.token) || '' }); // sans useProperTokenExchange, l'extension range le code d'Apple dans accessToken
+  const keep = p === 'apple' && appleKeep(sb, { code: out.authorizationCode || (out.accessToken && out.accessToken.token) || '' }); // sans useProperTokenExchange, l'extension range le code d'Apple dans accessToken
   const pr = out.profile || {};
-  await socDone(pr.givenName || (pr.name || '').split(' ')[0] || '');
+  await socDone(pr.givenName || (pr.name || '').split(' ')[0] || '', keep);
 }
 // jeton Apple gardé côté serveur (fonction apple-link), pour révoquer la connexion Apple si le compte est supprimé ; jamais bloquant
 async function appleKeep(sb, body) {
@@ -9005,9 +9012,10 @@ async function socWeb(p) {
   const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: back, queryParams: p === 'google' ? { prompt: 'select_account' } : undefined } });
   if (error) throw error;
 }
-async function socDone(name) {
+async function socDone(name, keep) { // keep = jeton Apple en cours d'envoi : recharger la page avant la fin le perdrait
   try { localStorage.removeItem('pmr-guest'); } catch (e) {}
   try { const sb = await sbClient(); await sb.rpc('auth_welcome', { p_code: INVITE || null, p_name: name || null }); } catch (e) {}
+  await keep;
   location.reload();
 }
 const socErr = m => /signups? not allowed/i.test(m) ? T("La création de compte n'est pas encore ouverte de cette façon. Crée ton compte avec ton e-mail.")
@@ -9015,7 +9023,7 @@ const socErr = m => /signups? not allowed/i.test(m) ? T("La création de compte 
 document.querySelectorAll('#gate [data-soc]').forEach(b => b.addEventListener('click', async () => {
   gateErr(''); b.disabled = true;
   try { if (window.SILLAGE_NATIVE) await socApp(b.dataset.soc); else await socWeb(b.dataset.soc); }
-  catch (err) { const m = socErr(String((err && err.message) || err)); if (m) gateErr(m); b.disabled = false; }
+  catch (err) { const m = socErr(String((err && err.message) || err)); document.body.classList.remove('gate-ret'); if (m) gateErr(m); b.disabled = false; }
 }));
 // retour de Google / Apple / lien de connexion de l'e-mail (jetons gardés par le petit script du début de <body>)
 function authReturn() {
@@ -9023,14 +9031,14 @@ function authReturn() {
   if (!h) return null;
   const q = new URLSearchParams(h);
   let soc = ''; try { soc = sessionStorage.getItem('pmr-soc') || ''; sessionStorage.removeItem('pmr-soc'); } catch (e) {}
+  setTimeout(() => document.body.classList.remove('gate-ret'), 20000); // réseau bloqué : on rend les boutons
   return (async () => {
     try {
       if (!q.get('access_token')) throw new Error(q.get('error_description') || q.get('error') || '?');
       const sb = await sbClient();
       const { error } = await sb.auth.setSession({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token') || '' });
       if (error) throw error;
-      if (soc === 'apple') await appleKeep(sb, { refresh_token: q.get('provider_refresh_token') || '' });
-      await socDone();
+      await socDone('', soc === 'apple' && appleKeep(sb, { refresh_token: q.get('provider_refresh_token') || '' }));
     } catch (err) { gateShow('in'); const m = socErr(String((err && err.message) || err).replace(/\+/g, ' ')); if (m) gateErr(m); }
   })();
 }
@@ -12227,7 +12235,7 @@ const force = /[?&]onboarding=1\b/.test(location.search);
 let done = null; try { done = localStorage.getItem('pmr-onb'); } catch (e) {}
 const gated = () => body.classList.contains('gated');
 if (force) { try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])onboarding=1\b&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {} }
-if (!force && (done || !gated())) { if (!done && !gated()) try { localStorage.setItem('pmr-onb', JSON.stringify({ v: 1, at: new Date().toISOString(), skip: 'compte existant' })); } catch (e) {} return; }
+if (!force && (done || !gated() || body.classList.contains('gate-ret'))) { if (!done && !gated()) try { localStorage.setItem('pmr-onb', JSON.stringify({ v: 1, at: new Date().toISOString(), skip: 'compte existant' })); } catch (e) {} return; }
 
 const LG = (() => { try { const l = localStorage.getItem('pmr-lang'); if (l) return l; } catch (e) {} return /^fr\b/i.test(navigator.language || 'fr') ? 'fr' : 'en'; })();
 const DIC = LG === 'fr' ? null : ((window.PMR_I18N || {})[LG] || null);
