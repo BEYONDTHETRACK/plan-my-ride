@@ -428,6 +428,7 @@ dialog.exp-dlg::backdrop{background:rgba(0,0,0,.4)}
 .lp-dacts .lp-gm-ic{width:22px;height:22px;border-radius:5px;flex:none}
 .route-src{display:flex;align-items:center;gap:6px;font-weight:600}
 .gm-attr{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--f-sans,inherit);color:var(--ink)}
+.qs-route .gm-attr{display:flex;margin-top:5px}.tt-sum .gm-attr{grid-column:2/-1;align-self:center}.tt-txt .gm-attr{display:flex;margin:2px 0}
 .gm-attr img{height:16px;width:auto;display:block}.gm-attr .gm-w{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gm-attr .gm-b{display:none}:root:not([data-theme="light"]) .gm-attr .gm-w{display:block}}
 :root[data-theme="dark"] .gm-attr .gm-b{display:none}:root[data-theme="dark"] .gm-attr .gm-w{display:block}
@@ -6354,7 +6355,7 @@ const xCap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 function expModel() {
   const P = S.P, tl = S.tl, st = tl.st, mode = S.mode, has = !!S.wx && st.missKm < P.total;
   const fmtL = new Intl.DateTimeFormat(LOC, { weekday: 'long', day: 'numeric', month: 'long' });
-  const M = { mode, has, name: S.name || T("Ma sortie"), when: fmtL.format(new Date(tl.start)), credit: wxCreditTxt(),
+  const M = { mode, has, name: S.name || T("Ma sortie"), gm: gmNow(), when: fmtL.format(new Date(tl.start)), credit: wxCreditTxt(),
     modeLbl: mode === 'ultra' ? 'Ultra' : mode === 'taf' ? xLow(T("VÉLOTAF")) : xLow(T("SORTIE")) };
   if (mode === 'taf' && S.laps && S.laps.taf) {
     const L = lapSummaries();
@@ -6481,6 +6482,7 @@ function xHead(c, M, P, x, y, w, ground, big = true) {
 function xTitle(c, M, P, x, y, w, size) {
   c.font = xF(800, size, P.fd); xT(c, xFit(c, M.name, w), x, y + size * 0.9, xF(800, size, P.fd), P.ink);
   y += size * 1.1 + 6; c.font = xF(400, Math.round(size * 0.36), P.fm); xT(c, xFit(c, M.sub + (M.mode === 'taf' ? '' : ' · ' + M.credit.replace(/^[^ ]+ /, '')), w), x, y + 15, c.font, P.muted);
+  if (M.gm) { y += size * 0.36 + 8; xT(c, M.gm, x, y + 15, xF(600, Math.round(size * 0.36), P.fd), P.ink); }
   return y + 24;
 }
 function xFoot(c, M, P, A, x, y, w, small) {
@@ -6619,7 +6621,7 @@ function expWide(c, M, A) {
   if (M.mode === 'taf') {
     xMark(c, x, 40, 44, P, P.bg);
     c.font = xF(800, 30, P.fd); xT(c, xFit(c, `${M.name} · ${M.when}`, 1100), x + 60, 66, c.font, P.ink);
-    xT(c, M.sub, x + 60, 92, xF(400, 14, P.fm), P.muted); xT(c, T("Prévu avec Sillage"), W - x, 66, xF(800, 14, P.fd), P.ink, 'right');
+    xT(c, (M.gm ? M.gm + ' · ' : '') + M.sub, x + 60, 92, xF(400, 14, P.fm), P.muted); xT(c, T("Prévu avec Sillage"), W - x, 66, xF(800, 14, P.fd), P.ink, 'right');
     const cw = (W - 80 - 32) / 3, y0 = 124;
     M.trips.forEach((t, k) => xTrip(c, t, A.maps[k], P, x + k * (cw + 16), y0, cw, H - 40 - y0 - 150 - 70, false));
     const lx = x + 2 * (cw + 16), lh = H - 40 - y0; xR(c, lx, y0, cw, lh, 16, P.card, P.line);
@@ -6641,6 +6643,7 @@ function expWide(c, M, A) {
   let y = xHead(c, M, P, x, 40, lw, P.bg, false) + 16;
   c.font = xF(800, 34, P.fd); xT(c, xFit(c, M.name, lw), x, y + 30, c.font, P.ink); y += 40;
   xT(c, M.sub, x, y + 16, xF(400, 14, P.fm), P.muted); y += 32;
+  if (M.gm) { xT(c, M.gm, x, y + 8, xF(600, 14, P.fd), P.ink); y += 22; }
   c.font = xF(800, 24, P.fd); const tL = Math.min(3, wrapText(c, M.title, lw - 48).length); c.font = xF(400, 15, P.fd); const aL = Math.min(M.mode === 'ultra' ? 2 : 3, wrapText(c, M.advice || '', lw - 48).length);
   const vh = 24 + 27 + 16 + tL * 27.6 + 6 + aL * 22.5 + 14; xVerdict(c, M, P, x, y, lw, vh, 24, 15, 3, M.mode === 'ultra' ? 2 : 3); y += vh + 14;
   if (M.mode === 'ultra') {
@@ -6672,6 +6675,7 @@ function expStory(c, M, A) {
   let y = xHead(c, M, P, x, 32, w, P.bg, false) + 18;
   c.font = xF(800, 30, P.fd); for (const l of xLines(c, M.name, c.font, w, 2)) { xT(c, l, x, y + 28, xF(800, 30, P.fd), P.ink); y += 33; }
   xT(c, M.sub, x, y + 14, xF(400, 13, P.fm), P.muted); y += 30;
+  if (M.gm) { xT(c, M.gm, x, y + 8, xF(600, 14, P.fd), P.ink); y += 24; }
   if (M.mode === 'taf') {
     for (const t of M.trips) {
       const h = 150; xR(c, x, y, w, h, 16, P.card);
@@ -7276,6 +7280,7 @@ function exportCsv() {
   if (!S.tl) return;
   const head = LANG === 'fr' ? ['km', 'passage', 'altitude_m', 'ciel', 'temp_C', 'ressenti_C', 'vent_dir', 'vent_kmh', 'rafales_kmh', 'vent_relatif_kmh(+face)', 'pluie_mm_h', 'proba_pluie_%']
     : ['km', 'time', 'altitude_m', 'sky', 'temp_C', 'feels_like_C', 'wind_dir', 'wind_kmh', 'gusts_kmh', 'relative_wind_kmh(+head)', 'rain_mm_h', 'rain_prob_%'];
+  const gm = gmNow(); if (gm) head.push('source'); // attribution Garmin répétée sur chaque ligne
   const lines = [head.join(';')];
   for (const r of tableRows()) {
     if (r.stop && r.stop.work) { lines.push(T("{0};retour : départ {1}", [r.stop.km.toFixed(1), new Date(r.stop.to).toLocaleString(LOC)])); continue; }
@@ -7283,7 +7288,7 @@ function exportCsv() {
     if (r.stop) { lines.push(`${r.stop.km.toFixed(1)};${isNight(r.stop) ? T('nuit') : T("arrêt")} ${new Date(r.stop.from).toLocaleString(LOC)} -> ${new Date(r.stop.to).toLocaleString(LOC)}`); continue; }
     const w = r.w;
     lines.push([r.s.km.toFixed(1), new Date(r.t).toLocaleString(LOC), Math.round(r.ele), w ? skyLabel(w.code, w.day) : '', w ? w.temp.toFixed(1) : '', w ? w.app.toFixed(1) : '',
-      w ? compass(w.wd) : '', w ? Math.round(w.ws) : '', w && isFinite(w.gust) ? Math.round(w.gust) : '', w ? Math.round(r.head) : '', w ? w.pr.toFixed(1) : '', w ? Math.round(w.prob) : ''].join(';'));
+      w ? compass(w.wd) : '', w ? Math.round(w.ws) : '', w && isFinite(w.gust) ? Math.round(w.gust) : '', w ? Math.round(r.head) : '', w ? w.pr.toFixed(1) : '', w ? Math.round(w.prob) : '', ...(gm ? [gm] : [])].join(';'));
   }
   const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -7335,7 +7340,7 @@ function handleFile(file, ext) {
       if (FREE && !(await freeUse(id0, S.mode))) return; // compte gratuit : nouvelles traces par mois
       // dossier de Mes parcours (06/11/2026) : demandé à l'import, sauf pour un parcours déjà rangé
       const known = LIB.list.find(x => x.id === id0), kind = known && known.kind ? known.kind : await kindAsk(name);
-      if (!kind) { setStatus(T("Import abandonné : « {0} » n'a pas été enregistré.", [name || T("Trace sans nom")])); return; } // croix de la fenêtre
+      if (!kind) { GM_PENDING = null; setStatus(T("Import abandonné : « {0} » n'a pas été enregistré.", [name || T("Trace sans nom")])); return; } // croix de la fenêtre
       fromSet(0); loadRoute(pts, name, false);
       libSave(pts, name, undefined, true, kind); // fixe LIB.current avant sa première attente
       revSet(LIB.current, false); // un GPX importé repart dans le sens du fichier
@@ -8829,15 +8834,15 @@ function tripsRender() {
     box.classList.toggle('closed', !TT.open);
     if (!TT.open) {
       box.innerHTML = `<button type="button" class="tt-bar" data-tt="toggle" aria-expanded="false" aria-label="${escH(T('Mes trajets : {0}, retour {1}. Modifier', [go.name, ret ? ret.name : T("à l'envers")]))}">${ico}
-        <span class="tt-sum"><span><span class="tt-lbl lbl">${T('Aller')}</span><b>${escH(go.name)}</b><span class="tt-num">${fD(+go.km || 0)} ${UL.km}</span></span>
+        <span class="tt-sum"><span><span class="tt-lbl lbl">${T('Aller')}</span><b>${escH(go.name)}</b><span class="tt-num">${fD(+go.km || 0)} ${UL.km}</span>${gmAttr(gmSrcOf(go.id))}</span>
         <svg class="tt-sep" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
-        <span><span class="tt-lbl lbl">${T('Retour')}</span><b>${ret ? escH(ret.name) : T("à l'envers")}</b><span class="tt-num">${fD(+(ret || go).km || 0)} ${UL.km}</span>${ret && days && Math.abs(dh) >= 1 / 60 ? `<span class="hint dt">${ttDelta(dh)}</span>` : ''}</span></span>
+        <span><span class="tt-lbl lbl">${T('Retour')}</span><b>${ret ? escH(ret.name) : T("à l'envers")}</b><span class="tt-num">${fD(+(ret || go).km || 0)} ${UL.km}</span>${ret ? gmAttr(gmSrcOf(ret.id)) : ''}${ret && days && Math.abs(dh) >= 1 / 60 ? `<span class="hint dt">${ttDelta(dh)}</span>` : ''}</span></span>
         ${daily ? `<span class="tt-daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>${T('Trajet quotidien')}</span>` : ''}
         <span class="tt-more"><span class="mt">${locked ? T('Voir') : T('Modifier')}</span>${chev(false)}</span></button>`;
       return;
     }
     const line = (k, m, rev) => `<div class="tt-line"><svg class="sw" viewBox="0 0 36 12" aria-hidden="true"><path class="${k ? (rev ? 'go' : 'ret') : 'go'}" d="M2 6h32"/></svg>
-      <div class="tt-txt"><span class="tt-lbl">${k ? T('Retour · travail → maison') : T('Aller · maison → travail')}</span><b>${rev ? T("Même trace, à l'envers") : escH(m.name)}</b>
+      <div class="tt-txt"><span class="tt-lbl">${k ? T('Retour · travail → maison') : T('Aller · maison → travail')}</span><b>${rev ? T("Même trace, à l'envers") : escH(m.name)}</b>${rev ? '' : gmAttr(gmSrcOf(m.id))}
       <span class="tt-num"><span class="nw">${fD(+m.km || 0)} ${UL.km}</span> · <span class="nw">D+ ${fE(+m.dplus || 0)} ${UL.m}</span>${days ? ' · <span class="nw">' + ttDur(days[k].h) + '</span>' : ''}</span>${k && ret && (Math.abs(dk) >= 0.1 || (days && Math.abs(dh) >= 1 / 60)) ? `<span class="hint">${T("{0} km et {1} par rapport à l'aller", [(dk >= 0 ? '+' : '−') + fD(Math.abs(dk)), days ? ttDelta(dh) : '—'])}</span>` : ''}</div>
       ${locked ? '' : `<button type="button" class="btn small tt-chg" data-chg="${k ? 'ret' : 'go'}">${T('Changer')}</button>`}</div>`;
     const big = typeof L !== 'undefined' && S.laps && S.laps.taf && S.P ? '' : ttMap(420, 240, true), lmap = !big && S.laps && S.laps.taf && S.P;
@@ -11079,8 +11084,9 @@ async function lpGpx(id) {
     if (!pts && m.remote) { const sb = await sbIfLogged(); if (sb) { const { data } = await sb.from('routes').select('pts').eq('user_id', SB_UID).eq('id', id).maybeSingle(); pts = data && data.pts; } } }
   if (!pts || pts.length < 2) { toast(T("Trace introuvable pour ce parcours.")); return; }
   const escX = x => String(x).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const gm = gmTxt(gmSrcOf(id)); // attribution Garmin gardée dans le fichier exporté
   const wpt = m.demo ? '' : stopsWpt(await stopsFor(id)); // étapes du tracé (15/12/2026)
-  const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n${wpt}<trk><name>${escX(m.name)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
+  const txt = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">\n${wpt}<trk><name>${escX(m.name)}</name>${gm ? `<desc>${escX(gm)}</desc><src>${escX(gm)}</src>` : ''}<trkseg>\n${pts.map(q => `<trkpt lat="${q[0]}" lon="${q[1]}">${q[2] != null ? `<ele>${q[2]}</ele>` : ''}</trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
   const name = (m.name || 'parcours').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.gpx', blob = new Blob([txt], { type: 'application/gpx+xml' });
   try { const f = new File([blob], name, { type: 'application/gpx+xml' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: m.name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -11158,7 +11164,7 @@ function chipsRender() {
   const tm = $('#time').value || '';
   const esc = v => String(v).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${CHIP_I[k]}</svg>`;
-  box.innerHTML = `<button type="button" class="chip qs-route" data-go="@lib">${ico('route')}<span>${esc(S.name || T("Parcours"))}${S.P ? `<small class="qs-meta">${fD((S.lapBase || S.P).total)} ${UL.km} · ${fE((S.lapBase || S.P).up)} ${UL.m} D+</small>` : ''}</span><svg class="qs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`
+  box.innerHTML = `<button type="button" class="chip qs-route" data-go="@lib">${ico('route')}<span>${esc(S.name || T("Parcours"))}${S.P ? `<small class="qs-meta">${fD((S.lapBase || S.P).total)} ${UL.km} · ${fE((S.lapBase || S.P).up)} ${UL.m} D+</small>` : ''}${S.mode === 'taf' ? '' : gmAttr(gmSrcOf(S.gmId))}</span><svg class="qs-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`
     + `<div class="qs-row">`
     + `<button type="button" class="chip qs-cell" data-go="${S.mode === 'ultra' ? '#planStartSlot' : '#startRow'}"><small>${S.mode === 'taf' ? T("Aller") : T("Départ")}${S.mode === 'ride' && S.fromC ? ' · ' + UL.km + ' ' + fD(S.fromC.km) : ''}</small><b>${d ? esc(dayFmt.format(d)) + ' · ' : ''}<span class="qs-num">${esc(tm)}</span></b></button>`
     + `<button type="button" class="chip qs-cell" data-go="${S.mode === 'ultra' ? '#planSpeedSlot' : '#speed'}"><small>${T("Vitesse")}</small><b class="qs-num">${fV(+$('#speed').value, 1)} ${UL.kmh}</b></button>`
@@ -11393,10 +11399,18 @@ function gmAttr(src) { // logo Garmin (kit officiel, non modifié) + modèle de 
   return `<span class="gm-attr" title="Garmin${d ? ' ' + escH(d) : ''}"><img class="gm-b" src="img/garmin-tag-black.png" alt="Garmin"><img class="gm-w" src="img/garmin-tag-white.png" alt="Garmin">${d ? escH(d) : ''}</span>`;
 }
 function gmSrcMap() { try { return JSON.parse(localStorage.getItem('pmr-gsrc') || '{}') || {}; } catch (e) { return {}; } }
+function gmSrcOf(id) { // source gardée dans le compte, sinon dans ce navigateur ; '' si le parcours ne vient pas de Garmin
+  if (!id) return ''; const lm = LIB.list.find(x => x.id === id), d = gmSrcMap()[id];
+  return lm && /^garmin:/.test(lm.src || '') ? lm.src : d ? 'garmin:' + (d === 'Garmin' ? '' : d) : '';
+}
+const gmTxt = src => /^garmin:/.test(src || '') ? ('Garmin ' + gmModel(src)).trim() : '';
+function gmNow() { // texte d'attribution des exports : trace ouverte, et trace du retour en Commute
+  return [...new Set([S.gmId, S.mode === 'taf' ? TAF.ret : ''].map(id => gmTxt(gmSrcOf(id))).filter(Boolean))].join(' + ');
+}
 function gmSrcShow(raw) {
-  const id = routeId(packPts(raw)), m = gmSrcMap();
+  const id = S.gmId = routeId(packPts(raw)), m = gmSrcMap();
   if (GM_PENDING && Date.now() - GM_PENDING.at < 5 * 60e3) { m[id] = GM_PENDING.device || 'Garmin'; GM_PENDING = null; try { localStorage.setItem('pmr-gsrc', JSON.stringify(m)); } catch (e) {} }
-  const lm = LIB.list.find(x => x.id === id), src = lm && lm.src ? lm.src : m[id] ? 'garmin:' + (m[id] === 'Garmin' ? '' : m[id]) : '', el = $('#routeSrc');
+  const src = gmSrcOf(id), el = $('#routeSrc');
   el.hidden = !src; el.innerHTML = gmAttr(src);
 }
 /* « Envoyer sur Garmin Connect » dans le menu ⋯ de Mes parcours (23/12/2026) : Courses API, web seulement, pas encore validé pour la prod */

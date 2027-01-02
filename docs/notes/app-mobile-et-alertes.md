@@ -73,6 +73,13 @@ Retours de testeurs (Kevin sur iPhone le 05/12, Antoine aussi) : après des heur
 - Avec l'import, `index.html` reçoit aussi `window.handleFile`, `sillageToast`, `sillageT` et `SILLAGE_BOOTED`, qui n'existaient que dans `test.html` : sans eux « Ouvrir avec Sillage » n'importait rien dans une app construite depuis `index.html`.
 - Vérifié avec un compte, une app et des réponses Garmin simulés. Pas vérifié : vrai iPhone, et si l'appli Garmin Connect installée intercepte la page de liaison.
 
+### Mention « Garmin [modèle] » sur les vues et les exports (02/01/2027, `test.html` seulement)
+- Sous le titre en haut des écrans Sortie et Ultra (`#chips .qs-route`), et dans la carte « Mes trajets » de Commute, repliée ou ouverte (`tripsRender`). L'ancienne ligne sous la carte (`#routeSrc`) reste.
+- `gmSrcOf(id)` donne la source d'un parcours, `gmNow()` le texte du parcours ouvert (et du retour en Commute). Rien ne s'affiche si le parcours ne vient pas de Garmin ; « Garmin » seul si le modèle est inconnu.
+- Images : pleine, 16:9 et story (`expModel.gm`). GPX de Mes parcours : `<desc>` et `<src>` dans `<trk>`. CSV : colonne `source`.
+- Import Garmin abandonné : `GM_PENDING` est remis à zéro, sinon le GPX importé ensuite prenait la mention.
+- Pas couverts : GPX de l'écran de tracé, widget iPhone, `index.html`. À faire avant d'ouvrir l'import au public.
+
 ### Retour direct de Garmin sur iPhone (23/12/2026, build 26)
 - Dans le build 25, la liaison passait par le navigateur par défaut (Chrome chez Antoine) et iOS demandait d'ouvrir l'app au retour. Sur iPhone, `native.js` expose maintenant `window.sillageAuth(url)`, qui appelle le plugin maison `SillageAuth` (`SceneDelegate.swift`, `ASWebAuthenticationSession`) : fenêtre de connexion d'iOS, refermée seule quand `garmin-callback.html` renvoie vers `cc.sillage.app://`. iOS pose une question avant d'ouvrir la fenêtre (« Sillage souhaite utiliser garmin.com »), aucune au retour. Session de Safari partagée, pas celle de Chrome.
 - Android garde le navigateur et l'adresse `cc.sillage.app://garmin`. Sans le plugin, l'iPhone aussi.
