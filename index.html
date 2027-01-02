@@ -9893,7 +9893,7 @@ function meOpen() { pageOpen('mePage', '#tabMe'); ME.mode = S.mode; meRender(); 
 // ===== Garmin Connect (22/12/2026) : liaison OAuth par la fonction garmin, retour par garmin-callback.html =====
 // Réglage de l'import Garmin. index.html : `!!window.SILLAGE_NATIVE` = seulement dans l'app (testeurs) ; `false` = coupé partout.
 // À couper avant la sortie publique tant que le préavis de 30 jours à Garmin n'est pas passé (docs/notes/app-mobile-et-alertes.md).
-const GARMIN_ON = false;
+const GARMIN_ON = !!window.SILLAGE_NATIVE;
 const GARMIN = { linked: false, busy: false, wait: 0 };
 async function garminCall(action, extra) {
   const sb = await sbIfLogged(), tok = sb && (await sb.auth.getSession()).data.session?.access_token;
