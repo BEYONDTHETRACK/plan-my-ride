@@ -7465,15 +7465,15 @@ function daySummaries() {
     const elapsedH = (d.b.t - d.a.t) / 3600e3, k = 1 + pausePct() / 100;
     d.rideH = elapsedH / k; d.pauseH = elapsedH - d.rideH;
     // météo du jour à partir des points d'échantillonnage
-    let tmin = Infinity, tmax = -Infinity, rain = 0, headKm = 0, cov = 0, prev = null;
+    let tmin = Infinity, tmax = -Infinity, rain = 0, cov = 0, prev = null;
     if (S.wx) for (let j = 0; j < S.samples.length; j++) {
       const sm = S.samples[j]; if (sm.km < d.a.km || sm.km > d.b.km) continue;
       const t = tl.times[sm.i], w = wxAt(j, t); if (!w) { prev = null; continue; }
       tmin = Math.min(tmin, w.app); tmax = Math.max(tmax, w.app);
-      if (prev) { const dk = sm.km - prev.km, dh = (t - prev.t) / 3600e3; cov += dk; rain += w.pr * Math.max(0, dh); if (w.ws * Math.cos((w.wd - P.b[sm.i]) * RAD) > WIND_REL) headKm += dk; }
+      if (prev) { const dk = sm.km - prev.km, dh = (t - prev.t) / 3600e3; cov += dk; rain += w.pr * Math.max(0, dh); }
       prev = { km: sm.km, t };
     }
-    d.wx = cov > d.dist * 0.5 ? { tmin, tmax, rain, head: Math.round(headKm / cov * 100) } : null;
+    d.wx = cov > d.dist * 0.5 ? { tmin, tmax, rain, head: Math.round((windShares(d.a.t, d.b.t) || { face: 0 }).face * 100) } : null;
   }
   return days;
 }
