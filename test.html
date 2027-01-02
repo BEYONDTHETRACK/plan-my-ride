@@ -4245,6 +4245,7 @@ function planDayStart(t0, opt, k) {
   return d.getTime();
 }
 
+const WIND_REL = 5; // km/h de vent de face (ou de dos) à partir desquels un passage compte « de face » (ou « de dos »)
 function simulate(t0, opt, useWx) {
   const P = S.P, N = P.n, times = new Float64Array(N), stops = [];
   const nDays = S.mode === 'ultra' ? (opt.planDays || 1) : 1;
@@ -4267,7 +4268,7 @@ function simulate(t0, opt, useWx) {
     let dtH = dk / (v * f) + (grade > 0.005 && !avg && opt.vam > 0 ? dh / opt.vam : 0); if (!avg) dtH *= 1 + opt.pause / 100;
     if (w) {
       st.rain += w.pr * dtH; if (w.pr >= 0.2) st.wetH += dtH;
-      if (head > 5) st.headKm += dk; else if (head < -5) st.tailKm += dk; else st.crossKm += dk;
+      if (head > WIND_REL) st.headKm += dk; else if (head < -WIND_REL) st.tailKm += dk; else st.crossKm += dk;
       st.headSum += head * dk;
       st.sunH += w.sun * dtH; if (!w.day) st.nightH += dtH; if (w.app < 3) st.coldH += dtH;
       st.tmin = Math.min(st.tmin, w.temp); st.tmax = Math.max(st.tmax, w.temp);
@@ -4503,8 +4504,8 @@ const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', '
 const compass = deg => COMPASS[Math.round(deg / 22.5) % 16];
 const arrowSvg = (deg, color) => `<svg class="arrow" viewBox="0 0 24 24" style="transform:rotate(${deg}deg)"><path d="M12 2 L19 20 L12 15.5 L5 20 Z" fill="${color}"/></svg>`;
 function relLabel(head) {
-  if (head > 5) return { cls: 'h', txt: T("Face {0} km/h", [fV(head)]) };
-  if (head < -5) return { cls: 't', txt: T("Dos {0} km/h", [fV(-head)]) };
+  if (head > WIND_REL) return { cls: 'h', txt: T("Face {0} km/h", [fV(head)]) };
+  if (head < -WIND_REL) return { cls: 't', txt: T("Dos {0} km/h", [fV(-head)]) };
   return { cls: 'c', txt: T("Travers / faible") };
 }
 function durTxt(h) { const tot = Math.round(h * 60); return `${Math.floor(tot / 60)} h ${String(tot % 60).padStart(2, '0')}`; }
@@ -4965,7 +4966,7 @@ function renderSummary(opt) {
       const dk = P.d[i] - P.d[i - 1]; if (dk <= 0) continue;
       const t = tl.times[i], w = wxAt(sIdx(P.d[i]), t); if (!w) continue;
       if (w.pr >= 0.2) { if (w0 == null) { w0 = t; k0 = P.d[i]; } w1 = t; k1 = P.d[i]; }
-      const head = w.ws * Math.cos((w.wd - P.b[i]) * RAD) > 5 ? dk : 0;
+      const head = w.ws * Math.cos((w.wd - P.b[i]) * RAD) > WIND_REL ? dk : 0;
       if (P.d[i] <= P.total / 2) { hA += head; dA += dk; } else { hB += head; dB += dk; }
     }
     const S1 = [], hh = t => hm.format(new Date(t)), deg = x => fT(x), nb = x => x.replace(/ /g, '\u00a0'); // pas de « -0 », durées insécables
@@ -8131,7 +8132,7 @@ function daySummaries() {
       const sm = S.samples[j]; if (sm.km < d.a.km || sm.km > d.b.km) continue;
       const t = tl.times[sm.i], w = wxAt(j, t); if (!w) { prev = null; continue; }
       tmin = Math.min(tmin, w.app); tmax = Math.max(tmax, w.app);
-      if (prev) { const dk = sm.km - prev.km, dh = (t - prev.t) / 3600e3; cov += dk; rain += w.pr * Math.max(0, dh); if (w.ws * Math.cos((w.wd - P.b[sm.i]) * RAD) > 5) headKm += dk; }
+      if (prev) { const dk = sm.km - prev.km, dh = (t - prev.t) / 3600e3; cov += dk; rain += w.pr * Math.max(0, dh); if (w.ws * Math.cos((w.wd - P.b[sm.i]) * RAD) > WIND_REL) headKm += dk; }
       prev = { km: sm.km, t };
     }
     d.wx = cov > d.dist * 0.5 ? { tmin, tmax, rain, head: Math.round(headKm / cov * 100) } : null;
@@ -8160,21 +8161,38 @@ function sunRiseSet(ms, lat, lon) {
    droite, 180 = de dos). windRoseStats / drawWindRose : rose sur une période (8 secteurs, longueur = part du temps,
    couleur = force, calme < 4 km/h à part). */
 const relDeg = (w, i) => ((w.wd - S.P.b[i]) % 360 + 360) % 360;
+// Parts face / travers / dos / calme entre ta et tb (ms) : MÊME calcul que simulate (part des km, seuil WIND_REL km/h
+// de vent de face ou de dos), pour que la barre « Vent ressenti » et le résumé donnent les mêmes chiffres (02/01/2027).
+// calme = vent < 4 km/h (toujours sous le seuil) ; travers = le reste, pour que les parts affichées fassent 100 %.
+function windShares(ta, tb, tl = S.tl) {
+  const P = S.P; let face = 0, tail = 0, calm = 0, tot = 0;
+  if (!S.wx) return null;
+  for (let i = 1; i < P.n; i++) {
+    const dk = P.d[i] - P.d[i - 1], t = tl.times[i - 1]; if (dk <= 0 || t < ta || t >= tb) continue;
+    const w = wxAt(sIdx(P.d[i]), t); if (!w) continue;
+    const head = w.ws * Math.cos((w.wd - P.b[i]) * RAD); tot += dk;
+    if (head > WIND_REL) face += dk; else if (head < -WIND_REL) tail += dk; else if (w.ws < 4) calm += dk;
+  }
+  if (!tot) return null;
+  face /= tot; tail /= tot; calm = calm / tot > 0.02 ? calm / tot : 0;
+  const p = x => Math.round(x * 100);
+  return { face, tail, calm, cross: Math.max(0, 100 - p(face) - p(tail) - p(calm)) / 100 };
+}
 function windRoseStats(ta, tb) {
-  const P = S.P, tl = S.tl, sec = Array.from({ length: 8 }, () => new Float64Array(WIND_SCALE.length)); let calm = 0, tot = 0;
+  const P = S.P, tl = S.tl, sec = Array.from({ length: 8 }, () => new Float64Array(WIND_SCALE.length)); let tot = 0;
   if (!S.wx) return null;
   const step = Math.max(1, Math.floor(P.n / 1500));
   for (let i = step; i < P.n; i += step) {
     const t1 = tl.times[i], t0 = tl.times[i - step]; if (t1 <= ta || t0 >= tb) continue;
     const dt = Math.min(t1, tb) - Math.max(t0, ta); if (dt <= 0 || dt > 2 * 3600e3) continue; // pas les nuits
     const w = wxAt(sIdx(P.d[i]), t1); if (!w) continue;
-    tot += dt; if (w.ws < 4) { calm += dt; continue; }
+    tot += dt; if (w.ws < 4) continue;
     const k = Math.round(relDeg(w, i) / 45) % 8, f = WIND_SCALE.findLastIndex ? WIND_SCALE.findLastIndex(s => w.ws >= s[0]) : WIND_SCALE.reduce((a, s, j) => w.ws >= s[0] ? j : a, 0);
     sec[k][f] += dt;
   }
   if (!tot) return null;
-  const share = ks => ks.reduce((s, k) => s + sec[k].reduce((a, b) => a + b, 0), 0) / tot;
-  return { sec, tot, calm: calm / tot, face: share([0, 1, 7]), cross: share([2, 6]), tail: share([3, 4, 5]) };
+  const sh = windShares(ta, tb); if (!sh) return null;
+  return { sec, tot, ...sh }; // sec : dessin de la rose seulement ; les pourcentages affichés viennent de windShares
 }
 // Rose en anneau autour d'un cycliste vu de profil : avant à droite, arrière à gauche (secteur k = vent venant
 // de k × 45° par rapport au sens de marche, 0 = de face ; 90 = de la droite du cycliste, donc vers le bas).
@@ -9228,16 +9246,16 @@ function lapSummaries(tl = S.tl) {
     const a = { km: s0 ? s0.km : 0, t: s0 ? s0.to : tl.start }, b = { km: s1 ? s1.km : P.total, t: s1 ? s1.from : tl.end };
     const due = s1 ? s1.due : (tl.stops.some(s => s.due != null) ? tl.start + S.laps.n * 3600e3 : null);
     const d = { a, b, pause: s1 ? (s1.to - s1.from) / 3600e3 : null, late: !!(s1 && s1.late), due, over: due != null ? (b.t - due) / 60e3 : null, dist: b.km - a.km, dplus: up[idxAtKm(b.km)] - up[idxAtKm(a.km)], h: (b.t - a.t) / 3600e3 };
-    let tmin = Infinity, tmax = -Infinity, rain = 0, head = 0, tot = 0, hsum = 0, prob = 0, dark = 0, mid = null, tAmin = Infinity, tAmax = -Infinity, sun = 0, gust = 0, wu = 0, wv = 0;
+    let tmin = Infinity, tmax = -Infinity, rain = 0, tot = 0, hsum = 0, prob = 0, dark = 0, mid = null, tAmin = Infinity, tAmax = -Infinity, sun = 0, gust = 0, wu = 0, wv = 0;
     if (S.wx) for (let t = a.t; t < b.t; t += 300e3) {
       const dt = Math.min(300e3, b.t - t), tm = t + dt / 2, km = kmAtT(tm), i = idxAtKm(km), w = wxAt(sIdx(km), tm); if (!w) continue;
       const hh = dt / 3600e3, hd = w.ws * Math.cos((w.wd - P.b[i]) * RAD); tot += hh; tmin = Math.min(tmin, w.app); tmax = Math.max(tmax, w.app); rain += w.pr * hh;
-      if (hd > 5) head += hh; hsum += hd * hh; prob = Math.max(prob, w.prob || 0); if (!w.day) dark += hh;
+      hsum += hd * hh; prob = Math.max(prob, w.prob || 0); if (!w.day) dark += hh;
       tAmin = Math.min(tAmin, w.temp); tAmax = Math.max(tAmax, w.temp); if (w.day) sun += (w.sun || 0) * hh; if (isFinite(w.gust)) gust = Math.max(gust, w.gust);
       wu += w.ws * Math.sin(w.wd * RAD) * hh; wv += w.ws * Math.cos(w.wd * RAD) * hh; // vent moyen (d'où il vient), par composantes
       if (!mid || Math.abs(tm - (a.t + b.t) / 2) < Math.abs(mid.t - (a.t + b.t) / 2)) mid = { t: tm, w };
     }
-    d.wx = tot > d.h * 0.5 ? { tmin, tmax, rain, head: head / tot, headAvg: hsum / tot, prob, dark: dark / tot, tAmin, tAmax, sun: sun / tot, gust, wdDom: (Math.atan2(wu, wv) / RAD + 360) % 360, wsDom: Math.hypot(wu, wv) / tot } : null;
+    d.wx = tot > d.h * 0.5 ? { tmin, tmax, rain, head: (windShares(a.t, b.t, tl) || { face: 0 }).face, headAvg: hsum / tot, prob, dark: dark / tot, tAmin, tAmax, sun: sun / tot, gust, wdDom: (Math.atan2(wu, wv) / RAD + 360) % 360, wsDom: Math.hypot(wu, wv) / tot } : null;
     d.wxMid = mid && mid.w;
     out.push(d);
   }
