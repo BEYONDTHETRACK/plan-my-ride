@@ -4308,20 +4308,20 @@ function renderSummary(opt) {
   }
   const rs = has ? windRoseStats(tl.start, tl.end) : null; // rose du vent ressenti dans la tuile Vent
   $('#stats').innerHTML = tiles.map(([l, v, s]) => l === T("Vent") && rs
-    ? T("<div class=\"stat wind\" title=\"Vent ressenti : avant du cycliste à droite ; longueur = part du temps où le vent vient de ce côté, couleur = force\"><canvas id=\"roseAll\"></canvas><div class=\"wtxt\"><span class=\"label\">Vent ressenti</span><span class=\"s\"><b>{0} %</b> de face</span><span class=\"s\"><b>{1} %</b> de travers</span><span class=\"s\"><b>{2} %</b> de dos</span>{3}{4}</div></div>", [Math.round(rs.face * 100), Math.round(rs.cross * 100), Math.round(rs.tail * 100), rs.calm > 0.02 ? T("<span class=\"s\">{0} % calme</span>", [Math.round(rs.calm * 100)]) : '', st.hasGust ? T('<span class="s">rafales {0} km/h</span>', [fV(st.gust)]) : ''])
+    ? T("<div class=\"stat wind\" title=\"Vent ressenti : avant du cycliste à droite ; longueur = part du temps où le vent vient de ce côté, couleur = force\"><canvas id=\"roseAll\"></canvas><div class=\"wtxt\"><span class=\"label\">Vent ressenti</span><span class=\"s\"><b>{0} %</b> de face</span><span class=\"s\"><b>{1} %</b> de travers</span><span class=\"s\"><b>{2} %</b> de dos</span>{3}{4}</div></div>", [Math.round(rs.face * 100), Math.round(rs.cross * 100), Math.round(rs.tail * 100), rs.weak > 0.02 ? T("<span class=\"s\">{0} % faible</span>", [Math.round(rs.weak * 100)]) : '', st.hasGust ? T('<span class="s">rafales {0} km/h</span>', [fV(st.gust)]) : ''])
     : `<div class="stat"><span class="label">${l}</span><span class="v">${v}</span><span class="s">${s}</span></div>`).join('');
   { const small = [...$('#stats').children].filter(e => !e.classList.contains('wind')); // mobile : dernière tuile seule sur sa ligne = pleine largeur
     if (small.length % 2) small[small.length - 1].classList.add('span'); }
   S.rose = rs; if (rs) roseCanvas($('#roseAll'), rs, 172, 96);
-  if (rs) { const w = $('#stats .stat.wind'); // refonte v2.0 : barre face / travers / dos / calme (la rose reste pour Vélotaf)
+  if (rs) { const w = $('#stats .stat.wind'); // refonte v2.0 : barre face / travers / dos / faible (la rose reste pour Vélotaf)
     if (w) { const p = x => Math.max(0, Math.round(x * 100)), bar = document.createElement('div');
       bar.className = 'wbar'; bar.setAttribute('role', 'img');
-      bar.setAttribute('aria-label', T("Vent : {0} % de face, {1} % de travers, {2} % de dos, {3} % calme", [p(rs.face), p(rs.cross), p(rs.tail), p(rs.calm)]));
+      bar.setAttribute('aria-label', T("Vent : {0} % de face, {1} % de travers, {2} % de dos, {3} % faible", [p(rs.face), p(rs.cross), p(rs.tail), p(rs.weak)]));
       bar.innerHTML = `<i style="width:${p(rs.face)}%;background:var(--head)"></i><i style="width:${p(rs.cross)}%;background:var(--sun)"></i><i style="width:${p(rs.tail)}%;background:var(--tail)"></i>`;
       const lb = w.querySelector('.wtxt .label'); if (lb) lb.after(bar);
       // textes surlignés de la couleur de leur part de la barre (face, travers, dos, puis calme s'il est affiché)
       const ss = [...w.querySelectorAll('.wtxt .s')], cl = ['wf', 'wc', 'wt'];
-      if (rs.calm > 0.02) cl.push('wk');
+      if (rs.weak > 0.02) cl.push('wk');
       cl.forEach((c, i) => { if (ss[i]) ss[i].classList.add('wpill', c); }); } }
   // Vélotaf : résumé coupé en deux (Aller | Retour), une rose par trajet
   $('#stats').classList.toggle('duo-stats', !!tafSum); S.roses = null;
@@ -4334,7 +4334,7 @@ function renderSummary(opt) {
         tile(k ? T("Arrivée maison") : T("Arrivée travail"), hm.format(new Date(d.b.t)), T("départ {0}", [hm.format(new Date(d.a.t))]))];
       if (w) TT.push(tile(T("Températures"), `${fT(w.tAmin)}${Math.round(w.tAmax) !== Math.round(w.tAmin) ? '–' + fT(w.tAmax) : ''} <small>${UL.C}</small>`, T("Ressenti {0} à {1} °C", [fT(w.tmin), fT(w.tmax)])),
         tile(T("Pluie"), `${fR(w.rain)} <small>${UL.mm}</small>`, (w.prob != null && isFinite(w.prob) ? T("Risque max {0} % · ", [n0(w.prob)]) : '') + (w.dark > 0.5 ? T("de nuit") : T('soleil {0} %', [n0(w.sun * 100)]))));
-      if (r) TT.push(T("<div class=\"stat wind\" title=\"Vent ressenti : avant du cycliste à droite ; longueur = part du temps où le vent vient de ce côté, couleur = force\"><canvas id=\"rose{0}\"></canvas><div class=\"wtxt\"><span class=\"label\">Vent ressenti</span><span class=\"s\"><b>{1} %</b> de face</span><span class=\"s\"><b>{2} %</b> de travers</span><span class=\"s\"><b>{3} %</b> de dos</span>{4}{5}</div></div>", [k, Math.round(r.face * 100), Math.round(r.cross * 100), Math.round(r.tail * 100), r.calm > 0.02 ? T("<span class=\"s\">{0} % calme</span>", [Math.round(r.calm * 100)]) : '', w && w.gust > 0 ? T('<span class="s">rafales {0} km/h</span>', [fV(w.gust)]) : '']));
+      if (r) TT.push(T("<div class=\"stat wind\" title=\"Vent ressenti : avant du cycliste à droite ; longueur = part du temps où le vent vient de ce côté, couleur = force\"><canvas id=\"rose{0}\"></canvas><div class=\"wtxt\"><span class=\"label\">Vent ressenti</span><span class=\"s\"><b>{1} %</b> de face</span><span class=\"s\"><b>{2} %</b> de travers</span><span class=\"s\"><b>{3} %</b> de dos</span>{4}{5}</div></div>", [k, Math.round(r.face * 100), Math.round(r.cross * 100), Math.round(r.tail * 100), r.weak > 0.02 ? T("<span class=\"s\">{0} % faible</span>", [Math.round(r.weak * 100)]) : '', w && w.gust > 0 ? T('<span class="s">rafales {0} km/h</span>', [fV(w.gust)]) : '']));
       return `<div class="sd"><div class="sd-ttl"><b>${S.laps.names[k]}</b><span>${hm.format(new Date(d.a.t))} → ${hm.format(new Date(d.b.t))}</span></div><div class="stats">${TT.join('')}</div></div>`;
     }).join('');
     S.roses.forEach((r, k) => { if (r) roseCanvas($('#rose' + k), r, 150, 84); });
@@ -7497,24 +7497,25 @@ function sunRiseSet(ms, lat, lon) {
 }
 /* Vent relatif au cycliste. relDeg = d'où vient le vent par rapport au sens de marche (0 = de face, 90 = de la
    droite, 180 = de dos). windRoseStats / drawWindRose : rose sur une période (8 secteurs, longueur = part du temps,
-   couleur = force, calme < 4 km/h à part). */
+   couleur = force ; sous 4 km/h, rien n'est dessiné). */
 const relDeg = (w, i) => ((w.wd - S.P.b[i]) % 360 + 360) % 360;
-// Parts face / travers / dos / calme entre ta et tb (ms) : MÊME calcul que simulate (part des km, seuil WIND_REL km/h
+// Parts face / travers / dos / faible entre ta et tb (ms) : MÊME calcul que simulate (part des km, seuil WIND_REL km/h
 // de vent de face ou de dos), pour que la barre « Vent ressenti » et le résumé donnent les mêmes chiffres (02/01/2027).
-// calme = vent < 4 km/h (toujours sous le seuil) ; travers = le reste, pour que les parts affichées fassent 100 %.
+// travers = pas de face ni de dos, mais plus de WIND_REL km/h de côté ; weak = vent faible (sous le seuil dans tous les sens).
+// Parts arrondies pour faire 100 % : le reste va au vent faible, ou au travers s'il n'y a pas de vent faible (2 % au plus).
 function windShares(ta, tb, tl = S.tl) {
-  const P = S.P; let face = 0, tail = 0, calm = 0, tot = 0;
+  const P = S.P; let face = 0, tail = 0, cross = 0, tot = 0;
   if (!S.wx) return null;
   for (let i = 1; i < P.n; i++) {
     const dk = P.d[i] - P.d[i - 1], t = tl.times[i - 1]; if (dk <= 0 || t < ta || t >= tb) continue;
     const w = wxAt(sIdx(P.d[i]), t); if (!w) continue;
-    const head = w.ws * Math.cos((w.wd - P.b[i]) * RAD); tot += dk;
-    if (head > WIND_REL) face += dk; else if (head < -WIND_REL) tail += dk; else if (w.ws < 4) calm += dk;
+    const a = (w.wd - P.b[i]) * RAD, head = w.ws * Math.cos(a); tot += dk;
+    if (head > WIND_REL) face += dk; else if (head < -WIND_REL) tail += dk; else if (Math.abs(w.ws * Math.sin(a)) > WIND_REL) cross += dk;
   }
   if (!tot) return null;
-  face /= tot; tail /= tot; calm = calm / tot > 0.02 ? calm / tot : 0;
-  const p = x => Math.round(x * 100);
-  return { face, tail, calm, cross: Math.max(0, 100 - p(face) - p(tail) - p(calm)) / 100 };
+  face /= tot; tail /= tot; cross /= tot;
+  const p = x => Math.round(x * 100), left = Math.max(0, 100 - p(face) - p(tail)), weak = Math.max(0, left - p(cross));
+  return weak > 2 ? { face, tail, cross, weak: weak / 100 } : { face, tail, cross: left / 100, weak: 0 };
 }
 function windRoseStats(ta, tb) {
   const P = S.P, tl = S.tl, sec = Array.from({ length: 8 }, () => new Float64Array(WIND_SCALE.length)); let tot = 0;
@@ -8359,12 +8360,12 @@ function renderDuo(laps, opt) {
       <div class="sub">${fD(d.dist)} ${UL.km} · ${durShort(d.h)} · D+ ${fE(d.dplus)} ${UL.m}</div>
       ${w ? `<div class="hd">${T('<b>{0} à {1}° ressentis · {2}</b>', [fT(w.tmin), fT(w.tmax), w.rain >= 0.1 ? T('pluie {0} mm', [fR(w.rain)]) : T('sec')])}</div><div class="adv">${tdAdvice(w)}</div>` : ''}
       <div class="sub">${FLOW.on ? T("Vent animé à {0} · ", [hm.format(new Date(duoT(k)))]) : ''}${k ? T("Départ du travail à {0}", [hm.format(new Date(d.a.t))]) : (arrT ? T("Pour être au travail à {0}{1}", [arrT, opt.tafMargin ? T(" ({0} min de marge)", [opt.tafMargin]) : '']) : T("Arrivée au travail à {0}", [hm.format(new Date(d.b.t))]))}${!k && d.pause != null ? (d.late ? T(" · ⚠ arrivée après l'heure du retour") : T(" · {0} au travail", [durShort(d.pause)])) : ''}</div>`;
-    // rangée de tuiles : arrivée, ressenti, pluie, qualité de l'air (remplie par duoAirRender), vent (barre face / travers / dos / calme)
+    // rangée de tuiles : arrivée, ressenti, pluie, qualité de l'air (remplie par duoAirRender), vent (barre face / travers / dos / faible)
     const r = S.wx ? windRoseStats(d.a.t, d.b.t) : null, pc = x => Math.max(0, Math.round(x * 100));
     $('#duoKpi' + k).innerHTML = `<div><div class="dk-l">${k ? T("Arrivée maison") : T("Arrivée travail")}</div><div class="dk-v">${hm.format(new Date(d.b.t))}</div><div class="dk-s">${T("départ {0}", [hm.format(new Date(d.a.t))])}</div></div>`
       + (w ? `<div><div class="dk-l">${T("Ressenti")}</div><div class="dk-v">${fT(w.tmin)}${Math.round(w.tmax) !== Math.round(w.tmin) ? '–' + fT(w.tmax) : ''}<small>${UL.C}</small></div><div class="dk-s">${T("air {0} °C", [fT(w.tAmin) + (Math.round(w.tAmax) !== Math.round(w.tAmin) ? '–' + fT(w.tAmax) : '')])}</div></div>
       <div><div class="dk-l">${T("Pluie")}</div><div class="dk-v">${fR(w.rain)}<small>${UL.mm}</small></div><div class="dk-s">${(w.prob != null && isFinite(w.prob) ? T("Risque max {0} % · ", [n0(w.prob)]) : '') + (w.dark > 0.5 ? T("de nuit") : T('soleil {0} %', [n0(w.sun * 100)]))}</div></div>${LIM ? '' : `<div class="dk-air" id="duoAir${k}"></div>`}` : '')
-      + (r ? `<div><div class="dk-l">${T("Vent ressenti")}</div><div class="dk-bar" role="img" aria-label="${T("Vent : {0} % de face, {1} % de travers, {2} % de dos, {3} % calme", [pc(r.face), pc(r.cross), pc(r.tail), pc(r.calm)])}"><i style="width:${pc(r.face)}%;background:var(--head)"></i><i style="width:${pc(r.cross)}%;background:var(--sun)"></i><i style="width:${pc(r.tail)}%;background:var(--tail)"></i><i style="width:${pc(r.calm)}%;background:var(--muted)"></i></div><div class="dk-p">${[[r.face, 'wf', "{0} % face"], [r.cross, 'wc', "{0} % travers"], [r.tail, 'wt', "{0} % dos"], [r.calm, 'wk', "{0} % calme"]].filter(x => pc(x[0]) >= 2).map(x => `<span class="${x[1]}">${T(x[2], [pc(x[0])])}</span>`).join('')}${w && w.gust > 0 ? `<span class="dk-g">${T('rafales ')}${fV(w.gust)}</span>` : ''}</div></div>` : '');
+      + (r ? `<div><div class="dk-l">${T("Vent ressenti")}</div><div class="dk-bar" role="img" aria-label="${T("Vent : {0} % de face, {1} % de travers, {2} % de dos, {3} % faible", [pc(r.face), pc(r.cross), pc(r.tail), pc(r.weak)])}"><i style="width:${pc(r.face)}%;background:var(--head)"></i><i style="width:${pc(r.cross)}%;background:var(--sun)"></i><i style="width:${pc(r.tail)}%;background:var(--tail)"></i><i style="width:${pc(r.weak)}%;background:var(--muted)"></i></div><div class="dk-p">${[[r.face, 'wf', "{0} % face"], [r.cross, 'wc', "{0} % travers"], [r.tail, 'wt', "{0} % dos"], [r.weak, 'wk', "{0} % faible"]].filter(x => pc(x[0]) >= 2).map(x => `<span class="${x[1]}">${T(x[2], [pc(x[0])])}</span>`).join('')}${w && w.gust > 0 ? `<span class="dk-g">${T('rafales ')}${fV(w.gust)}</span>` : ''}</div></div>` : '');
   });
   if (typeof L === 'undefined') return;
   requestAnimationFrame(() => { for (let k = 0; k < 2; k++) duoMap(k); drawPlanWx(); duoFlows();
