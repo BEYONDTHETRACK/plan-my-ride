@@ -97,3 +97,9 @@ Retours de testeurs (Kevin sur iPhone le 05/12, Antoine aussi) : après des heur
 - Version de prod : `wgSync` / `wgClear` / `wgReload`, `sillagePoi`, `route_go` vidé et l'espace au-dessus de « Notifications » (Moi) repris dans `index.html`, build iOS 29, avec la correction de la barre du bas (a288c73). En prod le 23/12/2026 avec l'ok d'Antoine (« ok pousse en prod »). Android 23 le même jour : mêmes changements de la page, sans widgets (iPhone seulement).
 - Numéro de build : le changer dans les **deux** cibles (`CURRENT_PROJECT_VERSION`, 4 endroits dans `project.pbxproj`), sinon Apple signale un écart entre l'app et le widget.
 - Police `Sora-Bold.ttf` : tirée de @fontsource/sora (latin, licence OFL). Pas dans Android.
+
+## Envoi à l'App Store (préparé le 02/01/2027)
+- Import Garmin coupé dans `index.html` (`GARMIN_ON = false`) : préavis de 30 jours à Garmin pas envoyé. Les parcours déjà importés gardent leur logo. `test.html` garde l'import. Pour le rouvrir : remettre `!!window.SILLAGE_NATIVE` et refaire un build.
+- `PrivacyInfo.xcprivacy` (cible App) : Apple demande de justifier l'accès aux dates de fichiers ; `@capacitor/filesystem` ne fournit pas ce manifeste et demande de l'écrire (motif C617.1, voir son README). Sans lui, risque de refus à l'envoi.
+- `InfoPlist.xcstrings` : textes des autorisations (position, appareil photo, photothèque) en anglais, sinon un iPhone en anglais les affiche en français. Une phrase changée dans `Info.plist` est à changer aussi ici.
+- `MARKETING_VERSION` 1.0.0 (Apple refuse un numéro différent de celui de la fiche), build 33, mêmes valeurs dans les deux cibles.
