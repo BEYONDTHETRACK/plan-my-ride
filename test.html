@@ -2163,6 +2163,8 @@ body.gate-ret .gate2 #gateRet{display:flex}
 body.gate-ret #gateForms,body.gate-ret #gateWait{display:none!important}
 .gate2 [data-gs][hidden]{display:none}
 @media (min-width:700px){.gate-band{padding-top:22px}}
+/* téléphone (02/01/2027) : le bandeau encre va jusqu'aux bords de l'écran, sous l'heure et l'îlot (marges du body retirées ; dans l'app, native.js) */
+@media (max-width:699.98px){body.gated{padding:0}.gate-band{padding-top:max(18px,calc(env(safe-area-inset-top,0px) + 12px))}.gate-body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 /* Aide v2.0 (07/11/2026) : page « Aide » (accueil, une page par écran, dépannage, lexique), ouverte par « ? » et par Moi */
 .help2 .hp{display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto;padding-bottom:24px}
 .help2>.lp-head{max-width:640px}
