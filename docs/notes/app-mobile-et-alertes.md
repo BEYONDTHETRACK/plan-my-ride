@@ -100,6 +100,7 @@ Retours de testeurs (Kevin sur iPhone le 05/12, Antoine aussi) : après des heur
 
 ## Envoi à l'App Store (préparé le 02/01/2027)
 - Import Garmin : gardé dans le build 33 pour les testeurs (Antoine, 02/01/2027 : « laisse l'import ce soir, ya des testeurs encore »). **À couper dans le build envoyé à Apple** (`GARMIN_ON = false` dans `index.html`) : préavis envoyé à Garmin le 02/01/2027, ouverture au plus tôt le 03/02/2027 et seulement après son accord écrit. Coupé, les parcours déjà importés gardent leur logo.
+- iPhone seul pour cette version (Antoine, 02/01/2027 : « iPad non que iphone ») : `TARGETED_DEVICE_FAMILY = 1` dans les deux cibles. Sur iPad, l'app reste installable en mode iPhone agrandi. Ajouter l'iPad plus tard est possible ; le retirer après publication ne l'est pas.
 - `PrivacyInfo.xcprivacy` (cible App) : Apple demande de justifier l'accès aux dates de fichiers ; `@capacitor/filesystem` ne fournit pas ce manifeste et demande de l'écrire (motif C617.1, voir son README). Sans lui, risque de refus à l'envoi.
 - `InfoPlist.xcstrings` : textes des autorisations (position, appareil photo, photothèque) en anglais, sinon un iPhone en anglais les affiche en français. Une phrase changée dans `Info.plist` est à changer aussi ici.
 - `MARKETING_VERSION` 1.0.0 (Apple refuse un numéro différent de celui de la fiche), build 33, mêmes valeurs dans les deux cibles.
