@@ -31,7 +31,9 @@
     'html.native{overscroll-behavior-y:none;background:var(--bg)}' +
     'html.native body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sa-top);background:var(--bg);z-index:2147483000;pointer-events:none}' +
     // carte en plein écran : elle passe aussi sous l'heure et l'îlot
-    'html.native body.fs-lock::before{display:none}';
+    'html.native body.fs-lock::before{display:none}' +
+    // écran de connexion sur téléphone : le bandeau encre monte jusqu'en haut, derrière l'heure et l'îlot
+    '@media (max-width:699.98px){html.native body.gated{padding-top:0}html.native body.gated::before{background:#0e1a24}}';
   document.head.appendChild(css);
 
   // iPhone (23/12/2026) : les deux marges tombaient à 0 par moments, la barre du bas se tassait et le titre passait
@@ -422,13 +424,28 @@
     var t = document.documentElement.getAttribute('data-theme');
     return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   }
+  // écran de connexion sur téléphone : bandeau encre derrière l'heure, quel que soit le thème (sauf si l'onboarding le recouvre)
+  var narrow = matchMedia('(max-width:699.98px)');
+  function gateBar() {
+    var b = document.body, onb = document.getElementById('onb');
+    return !!b && narrow.matches && b.classList.contains('gated') && !(onb && onb.open);
+  }
+  var barLast = '';
   function bar() {
     if (!P.StatusBar) return;
-    var dark = isDark();
+    var gate = gateBar(), dark = gate || isDark(), key = gate + '|' + dark;
+    if (key === barLast) return;
+    barLast = key;
     P.StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(function () {});
-    if (platform === 'android') P.StatusBar.setBackgroundColor({ color: dark ? '#121b17' : '#f1f3f0' }).catch(function () {});
+    if (platform === 'android') P.StatusBar.setBackgroundColor({ color: gate ? '#0e1a24' : dark ? '#121b17' : '#f1f3f0' }).catch(function () {});
   }
   new MutationObserver(bar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', bar);
-  document.addEventListener('DOMContentLoaded', bar);
+  narrow.addEventListener('change', bar);
+  document.addEventListener('DOMContentLoaded', function () {
+    bar();
+    var mo = new MutationObserver(bar), onb = document.getElementById('onb');
+    mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    if (onb) mo.observe(onb, { attributes: true, attributeFilter: ['open'] });
+  });
 })();

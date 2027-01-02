@@ -1246,13 +1246,15 @@ function pKind(t) {
   return K[t.amenity] || K[t.shop] || K[t.tourism] || (t.man_made === 'water_tap' ? "Robinet d'eau potable" : '');
 }
 async function pLoad() {
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, h] = await Promise.all([
     sb.from('poi').select('*').order('created_at', { ascending: false }).limit(1000),
     sb.from('poi_review').select('*').order('created_at', { ascending: false }).limit(1000),
-    pChecksLoad()
+    pChecksLoad(),
+    sb.from('poi_hide').select('author_id').limit(1000)
   ]);
   if (a.error || b.error) { P.err = (a.error || b.error).message; P.pois = []; P.revs = []; }
   else { P.err = ''; P.pois = a.data || []; P.revs = b.data || []; }
+  P.hide = {}; if (!h.error) for (const x of h.data || []) P.hide[x.author_id] = (P.hide[x.author_id] || 0) + 1; // auteurs masqués par les cyclistes (02/01/2027)
   P.checks = c.error ? [] : (c.data || []);
   // au premier chargement, ouvrir sur ce qui attend : les avis s'il n'y a aucun point à valider (03/11/2026)
   if (!P.loaded && P.sub === 'points' && !P.pois.some(p => p.status === 'pending') && P.revs.some(r => r.status === 'pending')) P.sub = 'reviews';
@@ -1299,7 +1301,7 @@ function pOsmRender() {
   $('pOsmN').textContent = st.total + ' vérification' + (st.total > 1 ? 's' : '') + ' en tout. Un point devient « vérifié » quand ses « Toujours là » (et avis validés) dépassent ses « Disparu ».';
 }
 function pBadge() {
-  const n = P.pois.filter(p => p.status === 'pending').length + P.revs.filter(r => r.status === 'pending').length;
+  const n = P.pois.filter(p => p.status === 'pending').length + P.revs.filter(r => r.status === 'pending').length + P.pois.concat(P.revs).filter(x => x.reports > 0 && x.status === 'valid').length; // en attente + signalés (02/01/2027)
   $('poiCnt').textContent = n || ''; $('poiCnt').hidden = !n;
   if (typeof renderTodo === 'function' && S.users) renderTodo();
 }
@@ -1442,31 +1444,32 @@ function pRevMapBtn(r) {
 function pRender() {
   if (!P.loaded) { $('pList').innerHTML = '<li class="muted">Chargement…</li>'; return; }
   if (P.err) { $('pList').innerHTML = '<li class="msg err">Lecture impossible : ' + esc(P.err) + (/relation|does not exist|schema cache/i.test(P.err) ? ' — le script supabase/sql/2026-10-31_poi.sql n\'est pas encore appliqué.' : '') + '</li>'; return; }
-  const pp = P.pois.filter(p => p.status === 'pending').length, pr = P.revs.filter(r => r.status === 'pending').length, rep = P.revs.filter(r => r.reports > 0 && r.status !== 'removed').length;
+  const pp = P.pois.filter(p => p.status === 'pending').length, pr = P.revs.filter(r => r.status === 'pending').length, rep = P.revs.filter(r => r.reports > 0 && r.status !== 'removed').length, repP = P.pois.filter(p => p.reports > 0 && p.status !== 'removed').length;
+  const flag = x => x.reports > 0 ? '<span class="prep">⚑ Signalé ' + x.reports + ' fois</span>' : '', hid = x => (P.hide || {})[x.user_id] ? ' · auteur masqué par ' + P.hide[x.user_id] : '';
+  const clr = (k, x) => x.reports > 0 && x.status !== 'removed' ? '<button type="button" class="b sm" data-clr="' + k + '" data-id="' + x.id + '">Classer le signalement</button>' : '';
   const k = (l, v, cls) => '<div class="kpi"><div class="l">' + l + '</div><div class="v"' + (cls ? ' style="color:var(--bad)"' : '') + '>' + v + '</div></div>';
   pOsmRender();
-  $('pKpis').innerHTML = k('Points à valider', pp) + k('Avis à valider', pr) + k('Avis signalés', rep, rep > 0);
+  $('pKpis').innerHTML = k('Points à valider', pp) + k('Avis à valider', pr) + k('Points signalés', repP, repP > 0) + k('Avis signalés', rep, rep > 0);
   for (const b of $('pSub').querySelectorAll('[data-sub]')) b.setAttribute('aria-pressed', String(b.dataset.sub === P.sub));
-  const F = [['pending', 'À valider'], ['valid', 'Validés'], ['removed', 'Retirés'], ['all', 'Tout']].concat(P.sub === 'reviews' ? [['reported', 'Signalés']] : []);
-  if (P.sub === 'points' && P.filter === 'reported') P.filter = 'pending';
+  const F = [['pending', 'À valider'], ['valid', 'Validés'], ['removed', 'Retirés'], ['all', 'Tout'], ['reported', 'Signalés']];
   $('pFilters').innerHTML = F.map(([v, l]) => '<button type="button" class="chip" data-f="' + v + '" aria-pressed="' + (P.filter === v) + '">' + l + '</button>').join('');
   const keep = x => P.filter === 'all' || (P.filter === 'reported' ? x.reports > 0 && x.status !== 'removed' : x.status === P.filter);
   let html = '';
   if (P.sub === 'points') {
     html = P.pois.filter(keep).map(p => { const t = PT[p.type] || ['?', '#888', ''];
       const nR = P.revs.filter(r => r.poi_key === 'p:' + p.id && r.status !== 'removed'), ph = nR.find(r => r.photo);
-      return '<li class="pit"><span class="dot" style="background:' + t[1] + '">' + pSvg(t[2]) + '</span><div class="main"><div class="nm"><b>' + esc(p.name) + '</b><span class="ty">' + esc(t[0]) + '</span></div>'
-        + '<span class="meta">Ajouté par ' + pWho(p.user_id) + ' · ' + pAgo(p.created_at) + ' · ' + nR.length + ' avis</span>'
+      return '<li class="pit"><span class="dot" style="background:' + t[1] + '">' + pSvg(t[2]) + '</span><div class="main"><div class="nm"><b>' + esc(p.name) + '</b><span class="ty">' + esc(t[0]) + '</span>' + flag(p) + '</div>'
+        + '<span class="meta">Ajouté par ' + pWho(p.user_id) + ' · ' + pAgo(p.created_at) + ' · ' + nR.length + ' avis' + hid(p) + '</span>'
         + (p.details ? '<span class="txt">' + esc(p.details) + '</span>' : '') + '</div>'
         + (ph ? '<a href="' + esc(PHOTO + ph.photo) + '" target="_blank" rel="noopener"><img class="ph" src="' + esc(PHOTO + ph.photo) + '" alt="Photo jointe" loading="lazy"></a>' : '')
-        + pStatus(p.status, p.osm_ref) + '<div class="acts"><a class="b sm" href="' + esc(pMapLink(p.lat, p.lon, 'p:' + p.id)) + '" target="_blank" rel="noopener">Voir</a><a class="b sm" href="https://www.openstreetmap.org/?mlat=' + p.lat + '&mlon=' + p.lon + '#map=18/' + p.lat + '/' + p.lon + '" target="_blank" rel="noopener">OSM</a>' + pActs('p', p) + '</div>' + pDupHtml(p) + '</li>'; }).join('');
+        + pStatus(p.status, p.osm_ref) + '<div class="acts"><a class="b sm" href="' + esc(pMapLink(p.lat, p.lon, 'p:' + p.id)) + '" target="_blank" rel="noopener">Voir</a><a class="b sm" href="https://www.openstreetmap.org/?mlat=' + p.lat + '&mlon=' + p.lon + '#map=18/' + p.lat + '/' + p.lon + '" target="_blank" rel="noopener">OSM</a>' + clr('p', p) + pActs('p', p) + '</div>' + pDupHtml(p) + '</li>'; }).join('');
   } else {
     const nm = r => r.poi_name || (P.pois.find(p => 'p:' + p.id === r.poi_key) || {}).name || r.poi_key;
     html = P.revs.filter(keep).map(r => '<li class="pit"><div class="main"><div class="nm">' + (r.rating ? '<span class="stars" aria-label="' + r.rating + ' sur 5">' + '★★★★★'.slice(0, r.rating) + '☆☆☆☆☆'.slice(0, 5 - r.rating) + '</span>' : '')
-      + '<b style="font-size:15px">sur « ' + esc(nm(r)) + ' »</b>' + (/^p:/.test(r.poi_key) ? '' : '<span class="ty">point OSM</span>') + (r.reports > 0 ? '<span class="prep">⚑ Signalé ' + r.reports + ' fois</span>' : '') + '</div>'
-      + (r.comment ? '<span class="txt">' + esc(r.comment) + '</span>' : '') + '<span class="meta">Par ' + pWho(r.user_id) + ' · ' + pAgo(r.created_at) + '</span></div>'
+      + '<b style="font-size:15px">sur « ' + esc(nm(r)) + ' »</b>' + (/^p:/.test(r.poi_key) ? '' : '<span class="ty">point OSM</span>') + flag(r) + '</div>'
+      + (r.comment ? '<span class="txt">' + esc(r.comment) + '</span>' : '') + '<span class="meta">Par ' + pWho(r.user_id) + ' · ' + pAgo(r.created_at) + hid(r) + '</span></div>'
       + (r.photo ? '<a href="' + esc(PHOTO + r.photo) + '" target="_blank" rel="noopener"><img class="ph" src="' + esc(PHOTO + r.photo) + '" alt="Photo jointe" loading="lazy"></a>' : '')
-      + pStatus(r.status) + '<div class="acts">' + pRevMapBtn(r) + pActs('r', r) + '</div>' + pRevMergeHtml(r) + '</li>').join('');
+      + pStatus(r.status) + '<div class="acts">' + pRevMapBtn(r) + clr('r', r) + pActs('r', r) + '</div>' + pRevMergeHtml(r) + '</li>').join('');
   }
   $('pList').innerHTML = html || '<li class="card pad empty" style="text-align:center">Rien ici. Tout est à jour.</li>';
 }
@@ -1477,10 +1480,17 @@ async function pSet(kind, id, status) {
   if (x) { x.status = status; x.reviewed_at = status === 'pending' ? null : new Date().toISOString(); }
   P.ask = ''; pBadge(); pRender();
 }
+async function pClear(kind, id) { // signalement examiné, contenu gardé : le compteur repart de zéro (02/01/2027)
+  const x = (kind === 'p' ? P.pois : P.revs).find(y => y.id === id);
+  const { error } = await sb.from(kind === 'p' ? 'poi' : 'poi_review').update({ reports: 0 }).eq('id', id);
+  if (error) return alertMsg(error.message);
+  if (x) x.reports = 0; pBadge(); pRender();
+}
 function alertMsg(m) { $('pMsg').textContent = 'Action impossible : ' + m; setTimeout(() => { $('pMsg').textContent = ''; }, 6000); }
 $('pList').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const id = b.dataset.id;
+  if (b.dataset.clr) return pClear(b.dataset.clr, id);
   if (b.dataset.val) return pSet(b.dataset.val, id, 'valid');
   if (b.dataset.blk) { if (P.ask !== 'b' + b.dataset.blk + id) { P.ask = 'b' + b.dataset.blk + id; return pRender(); } return pBlockAuthor(b.dataset.blk, id); }
   if (b.dataset.rm) { if (P.ask !== b.dataset.rm + id) { P.ask = b.dataset.rm + id; return pRender(); } return pSet(b.dataset.rm, id, 'removed'); }

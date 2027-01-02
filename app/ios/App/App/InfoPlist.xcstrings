@@ -1,0 +1,74 @@
+{
+  "sourceLanguage": "fr",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage uses the camera so you can add a photo to a useful spot on the map."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage utilise l'appareil photo pour ajouter une photo à un point utile de la carte."
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage shows your position on the map of useful spots and can turn the map in the direction you are heading. Your position stays on your phone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage affiche ta position sur la carte des points utiles et peut orienter la carte dans ton sens de déplacement. Ta position reste sur ton téléphone."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage shows your position on the map of useful spots and can turn the map in the direction you are heading. Your position stays on your phone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage affiche ta position sur la carte des points utiles et peut orienter la carte dans ton sens de déplacement. Ta position reste sur ton téléphone."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage saves the ride images you export to your photo library."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sillage enregistre dans ta photothèque les images de tes sorties que tu exportes."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

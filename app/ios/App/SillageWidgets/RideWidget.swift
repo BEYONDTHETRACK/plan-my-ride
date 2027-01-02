@@ -5,9 +5,11 @@ import WidgetKit
 // Deux widgets au choix (Antoine, 23/12/2026), sur les trois prochaines sorties réglées dans l'app (table ride_plans) :
 // « Prochaine sortie » (une à la fois, flèches ; en petit, la première seulement) et « Mes trois sorties » (liste).
 struct RideEntry: TimelineEntry {
-    let date: Date
+    var date: Date
     let state: WidgetState<RidePayload>
     var shown = 0
+    var crossing = 0.0 // change à chaque toucher du cycliste (aucune sortie prévue)
+    var phase = DayPhase.day // lumière de la scène sans sortie
 
     // Aperçu de la galerie : sorties et tracés inventés.
     static let sample: RideEntry = {
@@ -85,6 +87,77 @@ struct ShowRideIntent: AppIntent {
     }
 }
 
+// Aucune sortie prévue : toucher le cycliste le fait traverser (choix d'Antoine du 01/01/2027, version 3 des maquettes).
+enum RideCrossing {
+    private static var file: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("widget-ride-crossing.json")
+    }
+
+    // instant du dernier toucher, 0 sinon
+    static var last: Double {
+        guard let file = file, let data = try? Data(contentsOf: file) else { return 0 }
+        return (try? JSONDecoder().decode([Double].self, from: data))?.first ?? 0
+    }
+
+    static func start() {
+        guard let file = file, let data = try? JSONEncoder().encode([Date().timeIntervalSince1970]) else { return }
+        try? data.write(to: file, options: .atomic)
+    }
+}
+
+// Moment de la journée pour la lumière de la scène sans sortie (demande d'Antoine du 01/01/2027) : d'après la hauteur du soleil,
+// au-dessus de 6° le jour, sous −6° la nuit, entre les deux le lever ou le coucher (environ 45 min avant et après).
+enum DayPhase: String {
+    case night, sunrise, day, sunset
+}
+
+enum Sun {
+    // Hauteur du soleil en degrés (formule courte de l'almanach ; lever et coucher justes à la minute près à Paris, vérifié).
+    static func altitude(_ date: Date, lat: Double, lon: Double) -> Double {
+        let rad = Double.pi / 180
+        let d = date.timeIntervalSince1970 / 86400 + 2440587.5 - 2451545.0
+        let g = (357.529 + 0.98560028 * d) * rad
+        let l = (280.459 + 0.98564736 * d + 1.915 * sin(g) + 0.020 * sin(2 * g)) * rad
+        let e = (23.439 - 0.00000036 * d) * rad
+        let ascension = atan2(cos(e) * sin(l), cos(l))
+        let declination = asin(sin(e) * sin(l))
+        let hour = (18.697374558 + 24.06570982441908 * d) * 15 * rad + lon * rad - ascension
+        return asin(sin(lat * rad) * sin(declination) + cos(lat * rad) * cos(declination) * cos(hour)) / rad
+    }
+
+    static func phase(_ date: Date, lat: Double, lon: Double) -> DayPhase {
+        let now = altitude(date, lat: lat, lon: lon)
+        if now > 6 { return .day }
+        if now < -6 { return .night }
+        return altitude(date.addingTimeInterval(600), lat: lat, lon: lon) > now ? .sunrise : .sunset
+    }
+
+    // Centre du pays d'après le fuseau horaire, ou à défaut 45° nord sur le méridien du fuseau : lever et coucher justes à une
+    // demi-heure près. Aucune position n'est demandée au téléphone. Le lieu des Prévisions, plus précis, viendra avec leur widget.
+    static var place: (lat: Double, lon: Double) {
+        let zone = TimeZone.current
+        if let known = zones[zone.identifier] { return known }
+        return (45, (Double(zone.secondsFromGMT()) - zone.daylightSavingTimeOffset()) / 3600 * 15)
+    }
+
+    private static let zones: [String: (lat: Double, lon: Double)] = [
+        "Europe/Paris": (46.5, 2.5), "Europe/Brussels": (50.6, 4.6), "Europe/Luxembourg": (49.7, 6.1), "Europe/Zurich": (46.8, 8.2),
+        "Europe/Amsterdam": (52.2, 5.3), "Europe/Berlin": (51.0, 10.3), "Europe/Vienna": (47.6, 14.1), "Europe/Rome": (42.8, 12.5),
+        "Europe/Madrid": (40.2, -3.6), "Europe/Lisbon": (39.6, -8.0), "Europe/London": (53.0, -1.5), "Europe/Dublin": (53.3, -7.9),
+        "America/Montreal": (46.8, -71.2), "America/Toronto": (44.5, -79.5), "America/New_York": (40.7, -76.0)
+    ]
+}
+
+struct CrossIntent: AppIntent {
+    static var title: LocalizedStringResource = "Faire traverser le cycliste"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        RideCrossing.start()
+        return .result()
+    }
+}
+
 struct RideProvider: TimelineProvider {
     func placeholder(in context: Context) -> RideEntry { .sample }
 
@@ -95,22 +168,44 @@ struct RideProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<RideEntry>) -> Void) {
         // juste après un toucher : dernière réponse gardée, si elle a moins d'une heure
-        if RidePage.age < 5, let payload = WidgetAPI.cached(RidePayload.self, kind: "ride"), Date().timeIntervalSince1970 - payload.at < 3600 {
-            completion(Timeline(entries: [entry(.ready(payload, stale: false))], policy: .after(Date().addingTimeInterval(900))))
+        if min(RidePage.age, Date().timeIntervalSince1970 - RideCrossing.last) < 5, let payload = WidgetAPI.cached(RidePayload.self, kind: "ride"), Date().timeIntervalSince1970 - payload.at < 3600 {
+            let end = Date().addingTimeInterval(900)
+            completion(Timeline(entries: entries(.ready(payload, stale: false), until: end), policy: .after(end)))
             return
         }
         Task {
             let state = await WidgetAPI.load(RidePayload.self, kind: "ride")
             var next = Date().addingTimeInterval(1800)
             if case .ready(let payload, let stale) = state { next = nextDate(payload.next, stale: stale) }
-            completion(Timeline(entries: [entry(state)], policy: .after(next)))
+            completion(Timeline(entries: entries(state, until: next), policy: .after(next)))
         }
     }
 
     private func entry(_ state: WidgetState<RidePayload>) -> RideEntry {
         var shown = 0
         if case .ready(let payload, _) = state { shown = RidePage.index(in: payload.list) }
-        return RideEntry(date: Date(), state: state, shown: shown)
+        let place = Sun.place
+        return RideEntry(date: Date(), state: state, shown: shown, crossing: RideCrossing.last, phase: Sun.phase(Date(), lat: place.lat, lon: place.lon))
+    }
+
+    // L'affichage du moment, puis un de plus à chaque changement de lumière (lever, jour, coucher, nuit) jusqu'à la prochaine demande.
+    private func entries(_ state: WidgetState<RidePayload>, until end: Date) -> [RideEntry] {
+        let first = entry(state)
+        guard case .ready(let payload, _) = state, payload.list.isEmpty else { return [first] }
+        let place = Sun.place
+        var list = [first]
+        var date = first.date.addingTimeInterval(300)
+        while date < end && list.count < 8 {
+            let phase = Sun.phase(date, lat: place.lat, lon: place.lon)
+            if phase != list[list.count - 1].phase {
+                var next = first
+                next.date = date
+                next.phase = phase
+                list.append(next)
+            }
+            date = date.addingTimeInterval(300)
+        }
+        return list
     }
 }
 
@@ -139,6 +234,7 @@ struct RideListWidget: Widget {
 
 struct RideView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
     let entry: RideEntry
     let list: Bool
 
@@ -148,8 +244,24 @@ struct RideView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(Brand.heroInk)
-            .containerBackground(for: .widget) { Brand.hero }
+            .containerBackground(for: .widget) {
+                if let scene = scene {
+                    ZStack {
+                        Image(scene).resizable().aspectRatio(contentMode: .fill)
+                        // voile sombre en haut à gauche : le texte blanc reste lisible sur un ciel clair
+                        LinearGradient(colors: [Color.black.opacity(0.42), Color.black.opacity(0)], startPoint: .topLeading, endPoint: .center)
+                    }
+                } else {
+                    Brand.hero
+                }
+            }
             .widgetURL(link)
+    }
+
+    // Aucune sortie prévue, en couleurs : le paysage du moment en fond (illustrations de Scene.xcassets, préparées à l'avance).
+    private var scene: String? {
+        guard mode == .fullColor, case .ready(let payload, _) = entry.state, payload.list.isEmpty else { return nil }
+        return "empty-bg-\(entry.phase.rawValue)-\(family == .systemMedium ? "m" : "s")"
     }
 
     private var link: URL? {
@@ -179,7 +291,7 @@ struct RideView: View {
                     small(ride, staleAt: stale ? payload.at : nil)
                 }
             } else {
-                WidgetNote(title: title, text: tr("Règle le jour et l'heure d'un parcours dans Sillage.", "Set a day and time for a route in Sillage."))
+                RideEmpty(crossing: entry.crossing, phase: entry.phase)
             }
         }
     }
@@ -291,6 +403,160 @@ struct RideView: View {
         case "tail": return Brand.tail
         default: return Brand.heroMuted
         }
+    }
+}
+
+// Aucune sortie prévue : un cycliste attend sur la route. Le toucher le fait traverser en 2 secondes, durée maximale d'une animation
+// de widget ; iOS n'en permet pas en boucle. Toucher le texte ouvre Sillage.
+// En couleurs : paysage de montagne et cycliste illustrés, préparés à l'avance (un widget ne peut pas faire tourner de la 3D), le même
+// paysage à la lumière du moment ; le fond est posé par RideView, ici l'image du cycliste seul, de la même taille, qui glisse le long
+// de la route, horizontale dans l'image. Sources et fabrication des images : docs/notes/app-mobile-et-alertes.md.
+// En mode teinté ou en veille, iOS aplatit les couleurs : cycliste dessiné au trait.
+struct RideEmpty: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.widgetContentMargins) private var margins
+    @Environment(\.accessibilityReduceMotion) private var still
+    let crossing: Double
+    let phase: DayPhase
+
+    private var wide: Bool { family == .systemMedium }
+    private var title: String { wide ? tr("Aucune sortie prévue", "No ride planned") : tr("Aucune sortie", "No ride") }
+    // En petit, la phrase entière ne tient pas sur une ligne : formule courte (demande d'Antoine du 01/01/2027).
+    private var hint: String { wide ? tr("Planifie un parcours dans Sillage.", "Plan a route in Sillage.") : tr("Planifie un parcours", "Plan a route") }
+    // Sur le paysage, le mot « Sillage » en blanc se perdait dans les nuages (capture d'Antoine du 01/01/2027) : il devient un badge noir
+    // au logo en deux tons, à la fin de la phrase en grand, sous la phrase en petit.
+    private var before: String { tr("Planifie un parcours dans", "Plan a route in") }
+    private var tap: String { tr("Faire traverser le cycliste", "Send the cyclist across") }
+
+    var body: some View {
+        if mode == .fullColor {
+            scene
+        } else {
+            drawn
+        }
+    }
+
+    private var scene: some View {
+        ZStack(alignment: .topLeading) {
+            GeometryReader { geo in
+                let go = geo.size.width
+                ZStack(alignment: .bottom) {
+                    Image("empty-rider-\(phase.rawValue)-\(wide ? "m" : "s")")
+                        .resizable().aspectRatio(contentMode: .fill)
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .id(crossing) // un nouveau cycliste entre à gauche pendant que l'autre sort à droite
+                        .transition(.asymmetric(insertion: .offset(x: -go, y: 0), removal: .offset(x: go, y: 0)))
+                        .accessibilityHidden(true)
+                    Button(intent: CrossIntent()) {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(height: geo.size.height * 0.6)
+                    .accessibilityLabel(tap)
+                }
+                .animation(still ? nil : .easeInOut(duration: 2), value: crossing)
+            }
+            .padding(.top, -margins.top)
+            .padding(.leading, -margins.leading)
+            .padding(.trailing, -margins.trailing)
+            .padding(.bottom, -margins.bottom)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(Brand.title(16)).lineLimit(1).minimumScaleFactor(0.8)
+                if wide {
+                    HStack(spacing: 6) {
+                        Text(before).font(.system(size: 14)).lineLimit(1).minimumScaleFactor(0.8)
+                        SillageBadge(small: false)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(hint)
+                } else {
+                    Text(hint).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.8)
+                    SillageBadge(small: true).padding(.top, 2)
+                }
+            }
+            .foregroundStyle(Color.white)
+            .shadow(color: Color.black.opacity(0.5), radius: 3, x: 0, y: 1)
+        }
+    }
+
+    private var drawn: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(Brand.title(16)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(hint).font(.system(size: wide ? 14 : 12)).foregroundStyle(Brand.heroMuted).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+            Button(intent: CrossIntent()) {
+                ZStack {
+                    Scenery(plain: true)
+                    Rider(place: wide ? 0.74 : 0.5, scale: wide ? 1.75 : 1.6)
+                        .id(crossing)
+                        .transition(.asymmetric(insertion: .move(edge: .leading), removal: .move(edge: .trailing)))
+                }
+                .animation(still ? nil : .easeInOut(duration: 2), value: crossing)
+                .frame(height: 76)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(tap)
+            .padding(.leading, -margins.leading)
+            .padding(.trailing, -margins.trailing)
+            .padding(.bottom, -margins.bottom)
+        }
+    }
+}
+
+// Route du cycliste dessiné au trait (mode teinté) ; collines gardées pour un usage en couleurs.
+struct Scenery: View {
+    let plain: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            let road = size.height - 21
+            func hills(_ height: (Double) -> Double, _ color: Color) {
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: size.height))
+                for x in stride(from: 0.0, through: Double(size.width) + 4, by: 4) { path.addLine(to: CGPoint(x: x, y: height(x))) }
+                path.addLine(to: CGPoint(x: size.width + 4, y: size.height))
+                path.closeSubpath()
+                context.fill(path, with: .color(color))
+            }
+            if !plain {
+                hills({ 22 + 10 * sin($0 / 34) + 6 * sin($0 / 17 + 1) }, Brand.hillFar)
+                hills({ 38 + 6 * sin($0 / 25 + 2) }, Brand.hillNear)
+                context.fill(Path(CGRect(x: 0, y: road, width: size.width, height: 21)), with: .color(Brand.road))
+            }
+            context.fill(Path(CGRect(x: 0, y: road, width: size.width, height: 2)), with: .color(Brand.dot))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// Cycliste de profil, même dessin que la rose des vents de l'app ; `place` = position dans la largeur, roues sur la route.
+struct Rider: View {
+    let place: Double
+    let scale: Double
+
+    var body: some View {
+        Canvas { context, size in
+            var c = context
+            c.translateBy(x: size.width * place, y: size.height - 21)
+            c.scaleBy(x: scale, y: scale)
+            c.translateBy(x: 0, y: -11)
+            func line(_ d: String, _ width: CGFloat, _ color: Color = Brand.heroInk) {
+                c.stroke(draw(d), with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
+            for x in [-8.5, 8.5] {
+                c.stroke(Path(ellipseIn: CGRect(x: x - 5.2, y: -0.2, width: 10.4, height: 10.4)), with: .color(Brand.heroInk), style: StrokeStyle(lineWidth: 1.3))
+            }
+            line("M -1.2 -8.2 L -1.6 -0.6 L 2.6 3.6", 1.9, Brand.heroMuted)
+            line("M -8.5 5 L -3 -3 L 5.8 -3.4 L 0 5 L -8.5 5 M -3 -3 L 0 5 M -3.5 -5 L -3 -3 M 8.5 5 L 5.5 -5 L 8.6 -5.4 L 9 -3.3", 1.2)
+            line("M -3.2 -7.2 L 2.4 -2.8 L -0.6 6.2 L 1.6 6.6", 2.1)
+            line("M 5 -12.2 L 8.4 -5.8", 1.7)
+            line("M -3 -7.6 L 4.6 -12.4", 3.8, Brand.yellow)
+            c.fill(Path(ellipseIn: CGRect(x: 5.2, y: -17.5, width: 4.2, height: 4.2)), with: .color(Brand.heroInk))
+            c.fill(draw("M 4.1 -15.5 C 4.4 -19.6 10.2 -19.8 10.6 -16 Z"), with: .color(Brand.yellow))
+        }
+        .accessibilityHidden(true)
     }
 }
 
